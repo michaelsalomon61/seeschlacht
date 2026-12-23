@@ -1,0 +1,1595 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seeschlacht</title>
+<meta property="og:title" content="Seeschlacht">
+<meta property="og:description" content="Brettspiel für zwei: Link öffnen und mitspielen.">
+<meta name="referrer" content="no-referrer">
+<style>
+  :root { color-scheme: light; }
+  body { -webkit-user-select: none; user-select: none; }
+  html, body { margin: 0; background: #ece7dc; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #2b2b2b; }
+  main { max-width: 1180px; margin: 0 auto; padding: 20px 16px 32px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  p.sub { margin: 0 0 14px; color: #5d5a52; font-size: 14px; }
+  .bar { display: flex; gap: 18px; align-items: center; font-size: 14px; margin-bottom: 12px; flex-wrap: wrap; }
+  .bar label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+  #info { color: #5d5a52; min-height: 1.2em; }
+  #board { width: 100%; height: auto; display: block; filter: drop-shadow(0 6px 14px rgba(0,0,0,.25)); touch-action: none; }
+  .table { display: grid; grid-template-columns: 150px minmax(0, 1fr) 150px; gap: 14px; align-items: start; }
+  .tray { background: #f6f1e6; border: 1px solid #d6ccb6; border-radius: 10px; padding: 10px 8px; }
+  .tray h2 { font-size: 15px; margin: 0 0 2px; text-align: center; }
+  .tray.blau h2 { color: #2b5aa8; } .tray.rot h2 { color: #9e2b20; }
+  .tray .hint { font-size: 11.5px; color: #7a7466; text-align: center; margin: 0 0 8px; }
+  .group { margin-bottom: 10px; }
+  .group .label { font-size: 12px; color: #5d5a52; text-align: center; margin-bottom: 3px; }
+  .slots { display: flex; justify-content: center; gap: 6px; flex-wrap: wrap; }
+  .slot { box-sizing: border-box; width: 60px; height: 44px; border-radius: 6px; border: 1.5px dashed #cfc5ae; display: flex; flex-direction: column;
+          align-items: center; justify-content: center; font-size: 10.5px; font-weight: 700; color: #6b6556; }
+  .slot:has(svg) { border-style: solid; border-color: #e2d9c4; background: #fff; }
+  .slot svg { width: 54px; height: 26px; display: block; }
+  .ghost svg { width: 84px; height: 39px; display: block; }
+  .tray.active .slot svg, #board .ship.mine { cursor: grab; touch-action: none; }
+  .tray.rot.drop { outline-color: #9e2b20; }
+  .tray.drop { outline: 3px dashed #2b5aa8; outline-offset: 2px; }
+  .ghost { position: fixed; pointer-events: none; z-index: 20; transform: translate(-50%, -50%); filter: drop-shadow(0 3px 4px rgba(0,0,0,.35)); }
+  #lens { position: fixed; z-index: 10; pointer-events: none; display: none; background: #fffdf7; border: 1px solid #c9bc9c;
+          border-radius: 12px; padding: 8px; box-shadow: 0 10px 28px rgba(0,0,0,.3); width: 260px; }
+  #lens svg { width: 260px; height: 260px; display: block; border-radius: 8px; }
+  #lens .title { font-weight: 700; font-size: 14px; margin: 0 2px 6px; }
+  #lens ul { margin: 6px 2px 0; padding: 0; list-style: none; font-size: 13px; }
+  #lens li { margin: 2px 0; }
+  #lens li i { margin-right: 6px; vertical-align: 0; }
+  #lens li i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  button { font: inherit; font-size: 13px; padding: 4px 10px; border-radius: 6px; border: 1px solid #bdb29a; background: #fff; cursor: pointer; }
+  .dicebar { display: flex; justify-content: center; align-items: center; gap: 22px; margin-top: 18px; }
+  .dice-btn { display: flex; gap: 14px; padding: 12px 16px; border-radius: 14px; border: 1px solid #cfc3a6;
+              background: #f6f1e6; cursor: pointer; box-shadow: 0 3px 0 #cfc3a6; transition: transform .08s; }
+  .dice-btn:hover { background: #fffaf0; }
+  .dice-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #cfc3a6; }
+  .die { width: 58px; height: 58px; border-radius: 11px; background: linear-gradient(145deg, #ffffff, #e9e4d8);
+         box-shadow: inset 0 -3px 0 rgba(0,0,0,.08), 0 2px 5px rgba(0,0,0,.25); display: grid;
+         grid-template: repeat(3, 1fr) / repeat(3, 1fr); padding: 7px; box-sizing: border-box; }
+  .die span { width: 11px; height: 11px; border-radius: 50%; background: #222; place-self: center; box-shadow: inset 0 1px 2px rgba(0,0,0,.6); }
+  .die.rolling { animation: tumble .14s linear infinite; }
+  @keyframes tumble { 0% { transform: rotate(0) } 50% { transform: rotate(14deg) translateY(-4px) } 100% { transform: rotate(0) } }
+  .dice-result { min-width: 120px; text-align: left; }
+  .dice-result .sum { display: block; font-size: 40px; font-weight: 800; line-height: 1; color: #2b2b2b; }
+  .dice-result .detail { font-size: 13px; color: #6b6556; }
+  .status-row { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; flex-wrap: wrap; }
+  .status { flex: 1; padding: 9px 12px; border-radius: 8px; font-size: 14px; border-left: 5px solid; background: #f6f1e6; }
+  .status.blau { border-color: #2b5aa8; } .status.rot { border-color: #9e2b20; }
+  button.primary { background: #2f6b3c; color: #fff; border-color: #2f6b3c; font-weight: 600; padding: 7px 14px; }
+  button.primary:disabled { background: #b9b3a4; border-color: #b9b3a4; cursor: not-allowed; }
+  .turnmark { display: none; margin: -2px auto 8px; width: max-content; padding: 4px 12px; border-radius: 999px;
+              color: #fff; font-weight: 700; font-size: 13px; animation: pulse 1.6s ease-in-out infinite; }
+  .tray.blau .turnmark { background: #2b5aa8; } .tray.rot .turnmark { background: #9e2b20; }
+  .tray.active .turnmark { display: block; }
+  .tray.blau.active { box-shadow: 0 0 0 3px #2b5aa8; } .tray.rot.active { box-shadow: 0 0 0 3px #9e2b20; }
+  .tray:not(.active) .slot svg { cursor: default; opacity: .75; }
+  @keyframes pulse { 50% { transform: scale(1.06); } }
+  .log { list-style: none; padding: 0; margin: 12px auto 0; max-width: 520px; font-size: 13px; color: #5d5a52; text-align: center; }
+  .log li:first-child { color: #2b2b2b; font-weight: 600; }
+  .dice-btn.ready { animation: pulse 1s ease-in-out infinite; box-shadow: 0 0 0 4px #e0a100, 0 3px 0 #cfc3a6; }
+  .dice-btn:disabled { cursor: default; opacity: .8; }
+  .status .tgt { margin: 6px 6px 0 0; padding: 3px 9px; font-size: 13px; }
+  .status .tgt.sel { background: #e0a100; border-color: #b07e00; color: #fff; font-weight: 700; }
+  .slot.sunk { border-style: solid; border-color: #ddd3bd; background: repeating-linear-gradient(45deg,#f1ece0 0 6px,#e8e1d1 6px 12px); }
+  .slot.sunk svg { opacity: .35; filter: grayscale(1); cursor: default !important; }
+  .slot.sunk span { text-decoration: line-through; }
+  #board .ship.target { cursor: crosshair; }
+  .sink { transform-box: fill-box; transform-origin: 50% 70%; animation: sink 1.8s ease-in forwards; }
+  @keyframes sink { 0% { transform: none; opacity: 1 } 25% { transform: rotate(-8deg) } 60% { transform: rotate(-22deg) translateY(6px); opacity: .9 }
+                    100% { transform: rotate(-35deg) translateY(45px); opacity: 0 } }
+  .bubble { animation: bubble 1.6s ease-out forwards; transform-box: fill-box; }
+  @keyframes bubble { from { transform: translateY(0); opacity: .9 } to { transform: translateY(-14px); opacity: 0 } }
+  .flash { transform-box: fill-box; transform-origin: center; animation: flash .6s ease-out forwards; }
+  @keyframes flash { from { transform: scale(.2); opacity: 1 } to { transform: scale(1.6); opacity: 0 } }
+  .splash { transform-box: fill-box; transform-origin: center; animation: splash 1s ease-out forwards; }
+  @keyframes splash { from { transform: scale(.2); opacity: .95 } to { transform: scale(1.4); opacity: 0 } }
+  .banner { font-size: 18px; }
+  .weights-btn { align-self: center; padding: 8px 12px; font-weight: 600; }
+  .weights { max-width: 560px; margin: 12px auto 0; background: #fffdf7; border: 1px solid #d6ccb6; border-radius: 10px; padding: 10px 14px; font-size: 13.5px; }
+  .weights table { width: 100%; border-collapse: collapse; }
+  .weights th, .weights td { padding: 5px 6px; border-bottom: 1px solid #ece4d2; text-align: left; }
+  .weights td.n, .weights th.n { text-align: right; }
+  .weights p { margin: 8px 0 0; color: #5d5a52; line-height: 1.45; }
+  .ai-btn { display: block; width: 100%; margin: 4px 0 10px; padding: 7px 6px; font-weight: 600; font-size: 12.5px; }
+  .ai-btn[hidden] { display: none; }
+  .ai-btn.on { background: #9e2b20; border-color: #9e2b20; color: #fff; }
+  .whale { animation: whale 6s ease-in-out forwards; transform-box: fill-box; transform-origin: 50% 100%; }
+  @keyframes whale { 0% { transform: translateY(8px) scaleY(.2); opacity: 0 } 15% { transform: none; opacity: 1 }
+                     80% { transform: none; opacity: 1 } 100% { transform: translateY(8px) scaleY(.2); opacity: 0 } }
+  .whale-ripple { animation: ripple 6s ease-out forwards; transform-box: fill-box; transform-origin: center; }
+  @keyframes ripple { 0% { transform: scale(.3); opacity: 0 } 20% { opacity: 1 } 100% { transform: scale(1.5); opacity: 0 } }
+  .spout { opacity: 0; animation: spout 6s ease-out forwards; transform-box: fill-box; transform-origin: 50% 100%; }
+  @keyframes spout { 0%, 30% { opacity: 0; transform: translate(2px,-9px) scaleY(.1) } 38% { opacity: 1; transform: translate(2px,-9px) scaleY(1.1) }
+                     55% { opacity: .9; transform: translate(2px,-9px) scaleY(1) } 68%, 100% { opacity: 0; transform: translate(2px,-12px) scaleY(1.2) } }
+  .gull { animation: flap .55s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: center; }
+  @keyframes flap { from { transform: scaleY(1) } to { transform: scaleY(-.55) } }
+  .beacon { animation: beacon 2.2s ease-in-out infinite; }
+  @keyframes beacon { 50% { opacity: .05 } }
+  .flame { transform-box: fill-box; transform-origin: 50% 100%; animation: flicker .5s ease-in-out infinite alternate; }
+  @keyframes flicker { from { transform: scaleY(.85) } to { transform: scaleY(1.15) skewX(-4deg) } }
+  .smoke { transform-box: fill-box; transform-origin: center; animation: smoke 2.4s ease-in-out infinite; }
+  .smoke.s2 { animation-delay: -1.2s; }
+  @keyframes smoke { 0% { transform: translate(0,4px) scale(.7); opacity: .2 } 50% { opacity: .75 } 100% { transform: translate(4px,-6px) scale(1.15); opacity: 0 } }
+  .shake { transform-box: fill-box; transform-origin: center; animation: shake .5s ease-in-out 2; }
+  @keyframes shake { 25% { transform: translateX(-3px) rotate(-3deg) } 75% { transform: translateX(3px) rotate(3deg) } }
+  .pop { animation: pop 1.9s ease-out forwards; }
+  @keyframes pop { 0% { opacity: 0; transform: translateY(6px) } 15% { opacity: 1; transform: none } 80% { opacity: 1 } 100% { opacity: 0; transform: translateY(-8px) } }
+  @media (prefers-reduced-motion: reduce) { .sink, .bubble, .flash, .splash, .flame, .smoke, .shake, .dice-btn.ready, .turnmark { animation-duration: .01s !important; } }
+  .online { background: #fffdf7; border: 1px solid #d6ccb6; border-radius: 10px; padding: 10px 14px; margin: 0 0 12px; font-size: 14px; line-height: 1.45; }
+  .online[hidden] { display: none; }
+  .online .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
+  .online input { flex: 1 1 260px; min-width: 0; font: inherit; font-size: 13px; padding: 7px 8px; border: 1px solid #bdb29a; border-radius: 6px; background: #fff; }
+  .online .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #b9b3a4; margin-right: 6px; }
+  .online .dot.on { background: #2e9d47; } .online .dot.wait { background: #e0a100; }
+  .online .small { color: #5d5a52; font-size: 13px; }
+  .online button { padding: 7px 14px; }
+  .pick { margin: 6px 6px 0 0; }
+  @media (max-width: 820px) {
+    main { padding: 12px 8px 24px; }
+    .table { grid-template-columns: 1fr 1fr; gap: 8px; }
+    .center { grid-column: 1 / -1; order: 1; } .tray { order: 2; }
+    body.setup .tray.active { order: 0; grid-column: 1 / -1; }
+    body.setup .tray.active .slots { flex-wrap: nowrap; justify-content: flex-start; }
+    body.setup .tray.active .group { display: inline-block; margin: 0 10px 6px 0; }
+    body.setup .tray:not(.active) .group { display: none; }
+    .slot { width: 52px; }
+    body:not(.setup) .tray .group { display: none; }
+    .table { align-items: stretch; }
+    .tray:not(.active) .ai-btn, .tray .ai-btn { font-size: 12px; }
+    .dicebar { flex-wrap: wrap; gap: 12px; } .dice-result { min-width: 0; }
+    .weights { overflow-x: auto; }
+    button { padding: 8px 12px; }
+  }
+  .coords { font-size: 13px; fill: #6b6556; font-weight: 600; }
+  body:not(.show-coords) .coords { display: none; }
+  .cell:hover { fill: rgba(255,255,255,.28); }
+</style>
+</head>
+<body class="show-coords">
+<main>
+  <h1>Seeschlacht</h1>
+  <div class="status-row"><div id="status" class="status"></div><button id="endSetup" class="primary">Aufstellung beenden</button><button id="noShot">Nicht schießen</button></div>
+  <div class="bar">
+    <label><input type="checkbox" id="coordToggle" checked> Koordinaten anzeigen</label>
+    <button id="reset">Neues Spiel</button>
+    <button id="onlineStart" class="primary">🌐 Online-Spiel starten</button>
+    <span id="info">Schiff ziehen – oder antippen und dann das Zielfeld antippen.</span>
+  </div>
+  <div id="online" class="online" hidden></div>
+  <div class="table">
+    <aside class="tray blau" id="tray-blau"><div class="turnmark">⚓ am Zug</div><h2>Spieler 1 · Blau</h2><p class="hint" id="count-blau"></p></aside>
+    <div class="center">
+      <svg id="board" xmlns="http://www.w3.org/2000/svg" aria-label="Spielkarte"></svg>
+      <div class="dicebar">
+        <button id="roll" class="dice-btn" aria-label="Würfeln" title="Würfeln">
+          <div class="die" id="die1"></div><div class="die" id="die2"></div>
+        </button>
+        <div class="dice-result"><span class="sum" id="diceSum">–</span><span class="detail" id="diceDetail">Klick auf den Würfel</span></div>
+        <button id="weightsBtn" class="weights-btn" aria-expanded="false">⚖️ Gewichtung</button>
+      </div>
+      <div id="weights" class="weights" hidden>
+        <table>
+          <thead><tr><th>Schiff</th><th>Feuerkraft</th><th>Treffer bis versenkt</th><th>Schussweite</th><th>Fahrt</th></tr></thead>
+          <tbody id="weightsBody"></tbody>
+        </table>
+        <p>Schaden = Würfelsumme × Feuerkraft des Schützen. Gleiche Schiffe im selben Feld: zu zweit × 2, zu dritt × 3, zu viert × 4.
+           Beispiel: Kreuzer würfelt 8 → 8 Treffer = 27 % bei einem Kreuzer (30), 80 % bei einem U-Boot (10).
+           Beschädigte Schiffe fahren nur 1 Feld; im eigenen Hafen −10 % Schaden pro Zug.
+           U-Boote: Schlachtschiffe, Kreuzer und Zerstörer treffen ein U-Boot nur im selben Feld; U-Boote schießen auf jedes Schiff bis 1 Feld weit.
+           Sieg: Wer zuerst ein Schiff in den gegnerischen Hafen bringt, gewinnt. Versenken allein beendet das Spiel nicht.
+           Treibstoff: voller Tank = 60 Felder, jedes gefahrene Feld kostet 1 (Zahl rechts über dem Schiff). Mit leerem Tank kann ein Schiff nicht mehr fahren, aber noch feuern. Nach 2 Runden im eigenen Hafen ist der Tank wieder voll.</p>
+      </div>
+      <ul id="log" class="log"></ul>
+    </div>
+    <aside class="tray rot" id="tray-rot"><div class="turnmark">⚓ am Zug</div><h2>Spieler 2 · Rot</h2><p class="hint" id="count-rot"></p><button id="aiToggle" class="ai-btn"></button></aside>
+  </div>
+  <div id="lens"><div class="title"></div><svg xmlns="http://www.w3.org/2000/svg"><use href="#world"/><g id="lensLabels"></g></svg><ul></ul></div>
+</main>
+
+<script id="map">
+// Kartendaten: reines JSON, später auch für die Spiellogik nutzbar.
+// Felder als [Zeile, Spalte], 0-basiert, Zeile 0 = oben, Spalte 0 = links.
+const MAP = {
+  size: 14,
+  homeBlue: [ // Treppe oben links: 5 + 5 + 5 + 4 + 3 = 22 Felder
+    ...[0,1,2].flatMap(r => [0,1,2,3,4].map(c => [r,c])),
+    [3,0],[3,1],[3,2],[3,3],
+    [4,0],[4,1],[4,2]
+  ],
+  homeRed: [ // genau gespiegelt unten rechts
+    [9,11],[9,12],[9,13],
+    [10,10],[10,11],[10,12],[10,13],
+    ...[11,12,13].flatMap(r => [9,10,11,12,13].map(c => [r,c]))
+  ],
+  harbors: { // Häfen: A1, B1, A2 für Blau, gespiegelt N14, M14, N13 für Rot
+    blau: [[0,0],[0,1],[1,0]],
+    rot:  [[13,13],[13,12],[12,13]]
+  },
+  islands: [
+    { name: "Felseninsel",  style: "rock",  cells: [[1,7],[2,6]] },
+    { name: "Nordostinsel", style: "green", cells: [[1,11],[2,11],[3,12]] },
+    { name: "Ostinsel",     style: "green", cells: [[5,10],[5,11],[6,11],[7,11]] },
+    { name: "Westinsel",    style: "sand",  cells: [[6,1],[7,1],[7,2]] },
+    { name: "Palmeninsel",  style: "sand",  cells: [[11,1]] },
+    { name: "Südinsel",     style: "sand",  cells: [[11,4],[12,5],[12,6]] }
+  ]
+};
+</script>
+
+<script>
+(() => {
+  const N = MAP.size, S = 50, PAD = 34, FRAME = 14;
+  const W = PAD * 2 + N * S;
+  const svg = document.getElementById('board');
+  svg.setAttribute('viewBox', `0 0 ${W} ${W}`);
+  const NS = 'http://www.w3.org/2000/svg';
+  let root = svg;
+  const el = (tag, attrs = {}, parent = root) => {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    parent.appendChild(e);
+    return e;
+  };
+  const X = c => PAD + c * S, Y = r => PAD + r * S;
+  const colName = c => String.fromCharCode(65 + c);
+
+  // --- Definitionen: Wassertextur, Palme -----------------------------------
+  const defs = el('defs');
+  defs.innerHTML = `
+    <filter id="waterNoise" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.035 0.06" numOctaves="3" seed="7"/>
+      <feColorMatrix values="0 0 0 0 0.62  0 0 0 0 0.74  0 0 0 0 0.85  0 0 0 0.35 0"/>
+      <feComposite in2="SourceGraphic" operator="in"/>
+    </filter>
+    <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="3"/>
+      <feColorMatrix values="0 0 0 0 0.55 0 0 0 0 0.45 0 0 0 0 0.3 0 0 0 0.25 0"/>
+      <feComposite in2="SourceGraphic" operator="in"/></filter>
+    <linearGradient id="frameGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#e4cf98"/><stop offset="1" stop-color="#c9ad6c"/>
+    </linearGradient>
+    <symbol id="palm" viewBox="-20 -24 40 40" overflow="visible">
+      <path d="M0 14 C 2 6, 1 -2, -1 -10" stroke="#6b4a24" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+      <g fill="#2f7a35" stroke="#1f5a26" stroke-width=".6">
+        <path d="M-1 -10 C -8 -16, -15 -12, -18 -6 C -12 -10, -6 -10, -1 -10Z"/>
+        <path d="M-1 -10 C 6 -17, 14 -14, 17 -7 C 11 -11, 5 -11, -1 -10Z"/>
+        <path d="M-1 -10 C -4 -19, -1 -24, 4 -24 C 1 -19, 0 -14, -1 -10Z"/>
+        <path d="M-1 -10 C -10 -9, -14 -2, -13 4 C -9 -2, -5 -7, -1 -10Z"/>
+        <path d="M-1 -10 C 8 -9, 13 -3, 13 3 C 8 -3, 4 -7, -1 -10Z"/>
+      </g>
+    </symbol>`;
+
+  root = el('g', { id: 'world' });
+
+  // --- Rahmen und Wasser --------------------------------------------------
+  el('rect', { x: PAD - FRAME, y: PAD - FRAME, width: N * S + 2 * FRAME, height: N * S + 2 * FRAME,
+               rx: 4, fill: 'url(#frameGrad)', stroke: '#a88d52', 'stroke-width': 1.5 });
+  el('rect', { x: PAD, y: PAD, width: N * S, height: N * S, fill: '#b8cde0' });
+  el('rect', { x: PAD, y: PAD, width: N * S, height: N * S, fill: '#b8cde0', filter: 'url(#waterNoise)' });
+
+  // --- Raster -----------------------------------------------------------
+  const grid = el('g', { stroke: '#7d97b3', 'stroke-width': 1, 'stroke-opacity': .85 });
+  for (let i = 1; i < N; i++) {
+    el('line', { x1: X(i), y1: Y(0), x2: X(i), y2: Y(N) }, grid);
+    el('line', { x1: X(0), y1: Y(i), x2: X(N), y2: Y(i) }, grid);
+  }
+  // Mittellinie (Faltkante) etwas kräftiger
+  el('line', { x1: X(N / 2), y1: Y(0), x2: X(N / 2), y2: Y(N), stroke: '#6c829a', 'stroke-width': 2.2 });
+
+  // --- Heimatgebiete: nur die Grenze zum offenen Meer zeichnen ---------------
+  function borderPath(cells) {
+    const set = new Set(cells.map(([r, c]) => r + ',' + c));
+    const has = (r, c) => set.has(r + ',' + c);
+    let d = '';
+    for (const [r, c] of cells) {
+      if (r > 0 && !has(r - 1, c))     d += `M${X(c)} ${Y(r)}H${X(c + 1)}`;
+      if (r < N - 1 && !has(r + 1, c)) d += `M${X(c)} ${Y(r + 1)}H${X(c + 1)}`;
+      if (c > 0 && !has(r, c - 1))     d += `M${X(c)} ${Y(r)}V${Y(r + 1)}`;
+      if (c < N - 1 && !has(r, c + 1)) d += `M${X(c + 1)} ${Y(r)}V${Y(r + 1)}`;
+    }
+    return d;
+  }
+  el('path', { d: borderPath(MAP.homeBlue), stroke: '#2b5aa8', 'stroke-width': 3, fill: 'none', 'stroke-linecap': 'square' });
+  el('path', { d: borderPath(MAP.homeRed),  stroke: '#b23a2a', 'stroke-width': 3, fill: 'none', 'stroke-linecap': 'square' });
+
+  // --- Inseln -------------------------------------------------------------
+  const palette = {
+    sand:  { base: '#ecd7a4', edge: '#c9a868' },
+    green: { base: '#e6d39d', edge: '#b89a5c' },
+    rock:  { base: '#d79a4e', edge: '#8a5a2b' }
+  };
+  // Pseudo-Zufall, damit die Inseln bei jedem Laden gleich aussehen
+  let seed = 42; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+  function blob(cx, cy, rx, ry, pts = 10, wobble = .14) {
+    const p = [];
+    for (let i = 0; i < pts; i++) {
+      const a = i / pts * Math.PI * 2, k = 1 + (rnd() - .5) * 2 * wobble;
+      p.push([cx + Math.cos(a) * rx * k, cy + Math.sin(a) * ry * k]);
+    }
+    // geschlossene, weiche Kurve (Catmull-Rom -> Bezier)
+    let d = `M${p[0][0].toFixed(1)} ${p[0][1].toFixed(1)}`;
+    for (let i = 0; i < pts; i++) {
+      const p0 = p[(i - 1 + pts) % pts], p1 = p[i], p2 = p[(i + 1) % pts], p3 = p[(i + 2) % pts];
+      const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
+      const c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+      d += `C${c1[0].toFixed(1)} ${c1[1].toFixed(1)} ${c2[0].toFixed(1)} ${c2[1].toFixed(1)} ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`;
+    }
+    return d + 'Z';
+  }
+
+  const islandLayer = el('g');
+  for (const isl of MAP.islands) {
+    const g = el('g', { 'data-name': isl.name }, islandLayer);
+    const col = palette[isl.style];
+    const centers = isl.cells.map(([r, c]) => [X(c) + S / 2, Y(r) + S / 2]);
+    // Landbrücken zwischen benachbarten Feldern (auch diagonal)
+    let necks = '';
+    for (let i = 0; i < centers.length; i++) for (let j = i + 1; j < centers.length; j++) {
+      const [a, b] = [isl.cells[i], isl.cells[j]];
+      const dr = Math.abs(a[0] - b[0]), dc = Math.abs(a[1] - b[1]);
+      const viaOrth = dr === 1 && dc === 1 && isl.cells.some(m =>
+        (m[0] === a[0] && m[1] === b[1]) || (m[0] === b[0] && m[1] === a[1]));
+      if (dr <= 1 && dc <= 1 && !viaOrth)
+        necks += `M${centers[i][0]} ${centers[i][1]}L${centers[j][0]} ${centers[j][1]}`;
+    }
+    if (necks) el('path', { d: necks, stroke: col.edge, 'stroke-width': 30, 'stroke-linecap': 'round', fill: 'none' }, g);
+    const shapes = centers.map(([x, y]) => blob(x, y, S * .47, S * .46)).join('');
+    el('path', { d: shapes, fill: col.edge }, g);
+    if (necks) el('path', { d: necks, stroke: col.base, 'stroke-width': 25, 'stroke-linecap': 'round', fill: 'none' }, g);
+    const inner = centers.map(([x, y]) => blob(x, y, S * .42, S * .41)).join('');
+    el('path', { d: inner, fill: col.base }, g);
+    el('path', { d: inner, fill: '#fff', filter: 'url(#grain)', opacity: .7 }, g);
+
+    centers.forEach(([x, y], i) => {
+      if (isl.style === 'sand') {
+        el('use', { href: '#palm', x: x - 2 - 18, y: y - 4 - 20, width: 26, height: 26 }, g);
+        el('use', { href: '#palm', x: x + 9 - 13, y: y + 2 - 16, width: 22, height: 22 }, g);
+        el('ellipse', { cx: x - 10, cy: y + 12, rx: 7, ry: 3, fill: '#b38d52', opacity: .6 }, g);
+      } else if (isl.style === 'green') {
+        el('path', { d: blob(x + 3, y, S * .28, S * .3, 9, .22), fill: '#7fae4c' }, g);
+        el('path', { d: blob(x + 6, y - 3, S * .14, S * .16, 7, .25), fill: '#5c8f37' }, g);
+        el('path', { d: `M${x + 16} ${y - 18}q6 9 1 18t2 18`, stroke: '#8b4a2b', 'stroke-width': 3, fill: 'none', 'stroke-linecap': 'round' }, g);
+        if (i === 0) el('path', { d: blob(x - 10, y + 6, 6, 4, 6, .2), fill: '#9b4e33' }, g);
+      } else { // Fels
+        el('path', { d: blob(x, y, S * .3, S * .28, 9, .25), fill: '#a8642c' }, g);
+        for (let k = 0; k < 5; k++) {
+          const a = k / 5 * Math.PI * 2 + .4;
+          el('path', { d: blob(x + Math.cos(a) * 11, y + Math.sin(a) * 10, 6, 4.5, 6, .3), fill: '#3e2a1a', opacity: .75 }, g);
+        }
+        el('path', { d: blob(x - 2, y - 2, 7, 6, 7, .2), fill: '#e3b06a' }, g);
+      }
+    });
+  }
+
+  // --- Häfen ----------------------------------------------------------------
+  // Gezeichnet in Feld-Einheiten (u, v) ab der eigenen Ecke; Rot wird punktgespiegelt.
+  const harborLayer = el('g');
+  for (const owner of Object.keys(MAP.harbors)) {
+    const mir = owner === 'rot';
+    const P = (u, v) => mir ? [PAD + (N - u) * S, PAD + (N - v) * S] : [PAD + u * S, PAD + v * S];
+    const pts = list => list.map(([u, v]) => P(u, v).join(',')).join(' ');
+    const col = owner === 'blau' ? '#2b5aa8' : '#9e2b20';
+    const g = el('g', { class: 'harbor' }, harborLayer);
+    // ruhiges, etwas dunkleres Hafenbecken mit feinen Wellen
+    el('polygon', { points: pts([[0,0],[2,0],[2,1],[1,1],[1,2],[0,2]]), fill: '#7fa9c6', 'fill-opacity': .38 }, g);
+    for (let i = 0; i < 6; i++) {
+      const [x, y] = P(0.25 + (i % 3) * 0.55, 0.3 + Math.floor(i / 3) * 0.95);
+      el('path', { d: `M${x} ${y}q3 -2 6 0t6 0`, stroke: '#fff', 'stroke-width': .8, fill: 'none', opacity: .55 }, g);
+    }
+    // Kaimauer an den Brettkanten mit Pollern
+    const quay = (a, b) => {
+      el('polyline', { points: pts([a, b]), stroke: '#8d8576', 'stroke-width': 9, fill: 'none', 'stroke-linecap': 'square' }, g);
+      el('polyline', { points: pts([a, b]), stroke: '#b9b1a0', 'stroke-width': 6, fill: 'none', 'stroke-linecap': 'square', 'stroke-dasharray': '9 1.2' }, g);
+    };
+    quay([0, 0.06], [2, 0.06]); quay([0.06, 0], [0.06, 2]);
+    for (const [u, v] of [[0.6,0.12],[1.2,0.12],[1.8,0.12],[0.12,0.75],[0.12,1.5]]) {
+      const [x, y] = P(u, v); el('circle', { cx: x, cy: y, r: 1.8, fill: '#3b3b3b' }, g);
+    }
+    // Holzsteg zwischen A1 und A2
+    {
+      const [x1, y1] = P(0.1, 1), [x2] = P(0.62, 1);
+      const x = Math.min(x1, x2), w = Math.abs(x2 - x1);
+      el('rect', { x, y: y1 - 3, width: w, height: 6, fill: '#b07d45', stroke: '#6e4a22', 'stroke-width': .7, rx: 1 }, g);
+      for (let i = 1; i < 6; i++) el('line', { x1: x + i * w / 6, y1: y1 - 3, x2: x + i * w / 6, y2: y1 + 3, stroke: '#7c5428', 'stroke-width': .6 }, g);
+      for (const px of [x + 2, x + w - 2]) el('circle', { cx: px, cy: y1, r: 1.6, fill: '#5b3b18' }, g);
+    }
+    // Molen aus Steinblöcken, Hafeneinfahrt zur offenen See
+    const mole = list => {
+      el('polyline', { points: pts(list), stroke: '#6f685b', 'stroke-width': 8, fill: 'none', 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, g);
+      el('polyline', { points: pts(list), stroke: '#a9a191', 'stroke-width': 5.5, fill: 'none', 'stroke-linejoin': 'round', 'stroke-linecap': 'round', 'stroke-dasharray': '5 1.3' }, g);
+      el('polyline', { points: pts(list), stroke: '#d9d2c2', 'stroke-width': 1.2, fill: 'none', 'stroke-linejoin': 'round', opacity: .8, transform: 'translate(-.8 -1.2)' }, g);
+    };
+    mole([[2, 0.08], [2, 1], [1.42, 1]]);
+    mole([[0.08, 2], [1, 2], [1, 1.42]]);
+    // Positionslichter an der Einfahrt (rot/grün) mit Schein
+    for (const [[u, v], c] of [[[1.42, 1], '#e53935'], [[1, 1.42], '#2e9d47']]) {
+      const [x, y] = P(u, v);
+      el('circle', { cx: x, cy: y, r: 5, fill: c, opacity: .25, class: 'beacon' }, g);
+      el('circle', { cx: x, cy: y, r: 2.4, fill: c, stroke: '#fff', 'stroke-width': .8 }, g);
+    }
+    // Leuchtturm auf der Molenecke
+    {
+      const [x, y] = P(2, 1);
+      const lt = el('g', { transform: `translate(${x} ${y})` }, g);
+      lt.innerHTML = `
+        <ellipse cx="0" cy="1" rx="7" ry="3" fill="#6f685b"/>
+        <circle cx="0" cy="-23" r="11" fill="#ffe27a" opacity=".35" class="beacon"/>
+        <path d="M-4.5 0 L-3 -18 L3 -18 L4.5 0 Z" fill="#fff" stroke="#555" stroke-width=".6"/>
+        <path d="M-4.1 -5 L-3.7 -9.5 L3.7 -9.5 L4.1 -5 Z M-3.4 -13 L-3.2 -16 L3.2 -16 L3.4 -13 Z" fill="${col}"/>
+        <rect x="-3.6" y="-23" width="7.2" height="5" rx="1" fill="#ffe27a" stroke="#555" stroke-width=".6"/>
+        <path d="M-4.5 -23 L0 -27.5 L4.5 -23 Z" fill="${col}" stroke="#555" stroke-width=".5"/>
+        <line x1="0" y1="-27.5" x2="0" y2="-33" stroke="#555" stroke-width=".7"/>
+        <path d="M0 -33 L6 -31.5 L0 -30 Z" fill="${col}" class="flag"/>`;
+    }
+    // Hafenhäuser auf dem Rahmen über/neben der Kaimauer
+    for (const [u, v, w] of [[0.15, -0.2, 0.5], [0.85, -0.2, 0.42], [1.45, -0.2, 0.36], [-0.2, 0.9, 0.36], [-0.2, 1.45, 0.4]]) {
+      const [x, y] = P(u, v);
+      const hw = w * S * 0.5, hh = 7;
+      const hx = mir ? x - hw : x;
+      el('rect', { x: hx, y: y - hh / 2, width: hw, height: hh, fill: '#efe6d2', stroke: '#7a6a50', 'stroke-width': .5 }, g);
+      el('path', { d: `M${hx - 1} ${y - hh / 2}L${hx + hw / 2} ${y - hh / 2 - 4}L${hx + hw + 1} ${y - hh / 2}Z`, fill: col, opacity: .85 }, g);
+    }
+  }
+
+  // --- Koordinaten ------------------------------------------------------
+  const coords = el('g', { class: 'coords', 'text-anchor': 'middle', 'dominant-baseline': 'central' });
+  for (let i = 0; i < N; i++) {
+    for (const y of [PAD - FRAME - 10, PAD + N * S + FRAME + 10]) {
+      const t = el('text', { x: X(i) + S / 2, y }, coords); t.textContent = colName(i);
+    }
+    for (const x of [PAD - FRAME - 10, PAD + N * S + FRAME + 10]) {
+      const t = el('text', { x, y: Y(i) + S / 2 }, coords); t.textContent = i + 1;
+    }
+  }
+
+  // --- Schiffe ---------------------------------------------------------------
+  const key = (r, c) => r + ',' + c;
+  const islandAt = new Map();
+  MAP.islands.forEach(isl => isl.cells.forEach(([r, c]) => islandAt.set(key(r, c), isl.name)));
+  const blue = new Set(MAP.homeBlue.map(([r, c]) => key(r, c)));
+  const red = new Set(MAP.homeRed.map(([r, c]) => key(r, c)));
+  const MAX_PER_CELL = 4;
+
+  const TYPES = [
+    { id: 'SS', name: 'Schlachtschiff' },
+    { id: 'KR', name: 'Kreuzer' },
+    { id: 'ZR', name: 'Zerstörer' },
+    { id: 'UB', name: 'U-Boot' }
+  ];
+  const TYPE = Object.fromEntries(TYPES.map(t => [t.id, t]));
+  const SIDE = {
+    blau: { name: 'Blau', face: '#d3dbe5', rim: '#2b4a7a', ink: '#1f3558' },
+    rot:  { name: 'Rot',  face: '#ecd2c0', rim: '#8a2a1c', ink: '#5e1c12' }
+  };
+
+  // Spielzustand: reines JSON (später für Spiellogik / Netzwerk nutzbar)
+  let STORE = 'seeschlacht-v7';   // im Online-Spiel eigener Speicherplatz je Partie
+  const COUNT = { SS: 2, KR: 2, ZR: 2, UB: 4 };   // Schiffe je Typ und Spieler
+  const FLEET = Object.values(COUNT).reduce((a, b) => a + b, 0);
+  const freshState = () => ({
+    phase: 'setup',      // 'setup' = Aufstellung, 'move' = Bewegen, 'over' = Spielende
+    step: 'move',        // im Bewegen: 'move' = Schiff ziehen, 'shoot' = schießen
+    target: null, winner: null,
+    turn: 'blau',        // wer ist am Zug
+    moveNo: 0,
+    log: [],
+    ships: ['blau', 'rot'].flatMap(owner => TYPES.flatMap(t => Array.from({ length: COUNT[t.id] }, (_, i) => i + 1).map(n => ({
+      id: `${owner}-${t.id}-${n}`, owner, type: t.id, n, pos: null
+    }))))
+  });
+  let net = null;   // laufende Online-Partie, sonst null (siehe Abschnitt „Online zu zweit“)
+  let state;
+  try { state = JSON.parse(localStorage.getItem(STORE)) || freshState(); } catch { state = freshState(); }
+  const OTHER = { blau: 'rot', rot: 'blau' };
+  const PLAYER = { blau: 'Spieler 1 (Blau)', rot: 'Spieler 2 (Rot)' };
+  // Trefferwertung mit 2 Würfeln: 2–6 daneben, 7–10 50 % Schaden, 11–12 versenkt.
+  // Ein schon beschädigtes Schiff (50 %) sinkt beim nächsten Schaden-Treffer.
+  // Schadenssystem (Salo): Treffer = Würfelsumme × Feuerkraft des Schützen × Gruppenfaktor.
+  // Ein Schiff sinkt, wenn seine Treffer die Standfestigkeit erreichen. Schaden wird in % angezeigt.
+  const POWER = { UB: .5, ZR: .75, KR: 1, SS: 1.25 };   // Feuerkraft
+  const HP = { UB: 10, ZR: 20, KR: 30, SS: 40 };        // Treffer bis versenkt
+  const HIT_TEXT = 'Schaden = Würfelsumme × Feuerkraft';
+  const pct = v => Math.round(v);
+  const RANGE = { SS: 2, KR: 3, ZR: 3, UB: 1 };   // Felder pro Zug je Schiffstyp
+  const rangeOf = s => Math.min(s.damage > 0 ? 1 : RANGE[s.type], fuelOf(s));   // beschädigt: 1 Feld; nie mehr als der Tank
+  // Treibstoff (Salo): voll = 60 Felder, jedes gefahrene Feld kostet 1. Auftanken im eigenen Hafen dauert 2 Runden.
+  const FUEL_MAX = 60, REFUEL_ROUNDS = 2;
+  const fuelOf = s => s.fuel ?? FUEL_MAX;
+  const isHome = (owner, [r, c]) => (owner === 'blau' ? blue : red).has(key(r, c));
+  const cellName = ([r, c]) => colName(c) + (r + 1);
+  const esc = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+  const save = () => { try { localStorage.setItem(STORE, JSON.stringify(state)); } catch {} };
+  const shipName = s => `${TYPE[s.type].name} ${s.n}`;
+  const shipsAt = (r, c) => state.ships.filter(s => s.pos && s.pos[0] === r && s.pos[1] === c);
+
+  // Schiffssilhouetten (Seitenansicht), Koordinaten -50..50, Wasserlinie bei y = 10
+  const SIL = {
+    SS: `M-48 4 L-44 12 L42 12 L49 2 L30 2 L30 -2 L22 -2 L21 -5 L36 -7 L36 -6 L22 -4 L22 -2 L16 -2 L16 -11 L10 -11 L10 -4
+         L6 -4 L5 -14 L3 -22 L1 -22 L0 -14 L-3 -10 L-8 -10 L-8 -4 L-14 -4 L-14 -2 L-22 -2 L-23 -5 L-38 -7 L-38 -6 L-24 -4
+         L-24 -2 L-32 -2 L-32 2 Z`,
+    KR: `M-44 4 L-40 12 L38 12 L45 2 L24 2 L24 -1 L18 -1 L17 -4 L31 -6 L31 -5 L18 -3 L18 -1 L12 -1 L12 -9 L7 -9 L7 -3
+         L3 -3 L2 -12 L0 -18 L-1 -18 L-2 -12 L-6 -8 L-10 -8 L-10 -1 L-18 -1 L-19 -4 L-33 -6 L-33 -5 L-20 -3 L-20 -1
+         L-27 -1 L-27 4 Z`,
+    ZR: `M-40 5 L-37 12 L35 12 L42 4 L24 4 L24 1 L19 1 L18 -1 L30 -3 L30 -2 L19 0 L19 1 L12 1 L12 -7 L8 -7 L8 1
+         L4 1 L3 -8 L1 -14 L0 -14 L-1 -8 L-6 -5 L-12 -5 L-12 1 L-24 1 L-24 5 Z`,
+    UB: `M-46 8 Q-46 3 -36 2 L32 2 Q44 3 47 7 Q44 12 32 12 L-36 12 Q-46 12 -46 8 Z
+         M-8 2 L-6 -8 L7 -8 L9 2 Z M-1 -8 L-1 -16 L1 -16 L1 -8 Z`
+  };
+  const SIDE_FILL = { blau: '#1f4f9c', rot: '#a3241a' };
+  function shipInner(s, withLabel = false) {
+    return `<rect x="-50" y="-26" width="100" height="44" fill="transparent"/>
+      <path d="${SIL[s.type]}" fill="${SIDE_FILL[s.owner]}" stroke="#fff" stroke-width="2.4" stroke-linejoin="round" paint-order="stroke"/>` +
+      (s.pos ? `<text x="30" y="-12" text-anchor="middle" font-size="17" font-weight="800" fill="${fuelOf(s) <= 10 ? '#c0261a' : '#1d4d6b'}"
+          stroke="#fff" stroke-width="4" paint-order="stroke" font-family="system-ui, sans-serif">${fuelOf(s)}</text>` : '') +
+      (s.damage ? `<g class="dmg">
+        <circle cx="16" cy="-16" r="7" fill="#7a7a7a" opacity=".75" class="smoke"/>
+        <circle cx="24" cy="-25" r="9" fill="#9a9a9a" opacity=".6" class="smoke s2"/>
+        <path d="M10 2 C 8 -6, 14 -8, 13 -14 C 18 -9, 22 -6, 20 2 Z" fill="#ff7a00" stroke="#fff" stroke-width="1.5" paint-order="stroke" class="flame"/>
+        <path d="M13 2 C 12 -3, 15 -5, 15 -9 C 18 -5, 19 -3, 18 2 Z" fill="#ffd23a" class="flame"/>
+        <rect x="-50" y="13" width="100" height="5" rx="2.5" fill="#fff"/><rect x="-50" y="13" width="${Math.min(100, s.damage)}" height="5" rx="2.5" fill="${s.damage >= 50 ? '#e05a00' : '#e0a100'}"/>
+        <text x="-30" y="-12" text-anchor="middle" font-size="19" font-weight="800" fill="${s.damage >= 50 ? '#c0261a' : '#b36200'}"
+          stroke="#fff" stroke-width="4" paint-order="stroke" font-family="system-ui, sans-serif">${pct(s.damage)} %</text>
+      </g>` : '') +
+      (withLabel ? `<text y="30" text-anchor="middle" font-size="15" font-weight="800" fill="${SIDE_FILL[s.owner]}"
+        stroke="#fff" stroke-width="3" paint-order="stroke" font-family="system-ui, sans-serif">${s.type}${s.n}</text>` : '');
+  }
+  const shipSvg = s => `<svg viewBox="-50 -26 100 46" xmlns="${NS}">${shipInner(s)}</svg>`;
+
+  // Schiffe auf dem Brett: bis zu 4 pro Feld, je ein Viertel
+  const SLOT = [[-1, -1], [1, -1], [-1, 1], [1, 1]];
+  // 4 Schiffe untereinander pro Feld (so können sie fast die ganze Feldbreite nutzen)
+  const SHIP_SCALE = S * .78 / 100;
+  const slotCenter = ([r, c], i, count) => {
+    const row = i + (MAX_PER_CELL - count) / 2;           // wenige Schiffe mittig stapeln
+    return [X(c) + S * .44, Y(r) + S * (row + .5) / MAX_PER_CELL + 5 * SHIP_SCALE];
+  };
+  const shipLayer = el('g', { id: 'ships' });
+  function renderBoardShips() {
+    shipLayer.innerHTML = '';
+    const byCell = new Map();
+    state.ships.filter(s => s.pos).forEach(s => {
+      const k = key(...s.pos); if (!byCell.has(k)) byCell.set(k, []); byCell.get(k).push(s);
+    });
+    for (const list of byCell.values()) {
+      list.forEach((s, i) => {
+        const [cx, cy] = slotCenter(s.pos, i, list.length);
+        const scale = SHIP_SCALE; // immer gleich groß: 4 passen untereinander auf ein Feld
+        const isT = state.phase === 'move' && !busy && shotTargets().some(t => t.id === s.id);
+        const g = el('g', { class: 'ship' + (s.owner === state.turn && state.step === 'move' ? ' mine' : '') + (isT ? ' target' : ''), 'data-id': s.id,
+                            transform: `translate(${cx} ${cy}) scale(${scale})` }, shipLayer);
+        g.innerHTML = shipInner(s);
+        if (isT) {  // Fadenkreuz über möglichen Zielen
+          const sel = state.target === s.id;
+          g.insertAdjacentHTML('beforeend', `<g fill="none" stroke="${sel ? '#e0a100' : '#ffd24a'}" stroke-width="${sel ? 8 : 5}">
+            <circle r="38" cy="-3"/><path d="M-54 -3h28M26 -3h28M0 -57v24M0 27v24"/></g>`);
+        }
+      });
+    }
+  }
+
+  // Ablagen links (Blau) und rechts (Rot)
+  function renderTray(owner) {
+    const tray = document.getElementById('tray-' + owner);
+    tray.querySelectorAll('.group').forEach(g => g.remove());
+    for (const t of TYPES) {
+      const grp = document.createElement('div'); grp.className = 'group';
+      grp.innerHTML = `<div class="label">${t.name} · ${RANGE[t.id]} ${RANGE[t.id] === 1 ? 'Feld' : 'Felder'}</div><div class="slots"></div>`;
+      const slots = grp.querySelector('.slots');
+      state.ships.filter(s => s.owner === owner && s.type === t.id).forEach(s => {
+        const slot = document.createElement('div'); slot.className = 'slot';
+        if (s.sunk) { slot.classList.add('sunk'); slot.innerHTML = shipSvg(s) + `<span>${s.type}${s.n}</span>`; slot.title = shipName(s) + ' (versenkt)'; }
+        else if (!s.pos) { slot.innerHTML = shipSvg(s) + `<span>${s.type}${s.n}</span>`; slot.firstChild.dataset.id = s.id; slot.title = shipName(s); }
+        slots.appendChild(slot);
+      });
+      tray.appendChild(grp);
+    }
+    const on = state.ships.filter(s => s.owner === owner && s.pos).length;
+    const sunk = state.ships.filter(s => s.owner === owner && s.sunk).length;
+    document.getElementById('count-' + owner).textContent = `Auf dem Brett: ${on} von ${FLEET}` + (sunk ? ` · versenkt: ${sunk}` : '');
+    tray.classList.toggle('active', state.turn === owner);
+  }
+  function renderStatus() {
+    const p = PLAYER[state.turn];
+    const left = state.ships.filter(s => s.owner === state.turn && !s.pos).length;
+    const st = document.getElementById('status'), btn = document.getElementById('endSetup');
+    st.className = 'status ' + state.turn;
+    if (state.phase === 'setup') {
+      st.innerHTML = `<b>${p} ist am Zug:</b> Alle Schiffe im eigenen Heimatgebiet aufstellen` +
+        (left ? ` (noch ${left} von ${FLEET}).` : '. Fertig? Dann Aufstellung beenden.');
+      btn.hidden = false; btn.disabled = left > 0;
+    } else if (state.phase === 'over') {
+      st.className = 'status ' + state.winner;
+      st.innerHTML = `<span class="banner">🏆 <b>${state.winner ? PLAYER[state.winner] + ' hat gewonnen!' : 'Unentschieden – kein Spieler kann mehr ziehen.'}</b> ${state.winner ? 'Ein Schiff ist in den gegnerischen Hafen eingelaufen.' : ''}</span>`;
+      btn.hidden = true;
+    } else if (isShooting()) {
+      const ts = shotTargets();
+      const ret = state.step === 'return';
+      const from = ret ? state.ships.find(x => x.id === state.returnFrom) : null;
+      st.className = 'status ' + shooterOwner();
+      st.innerHTML = (ret
+        ? `<b>${PLAYER[shooterOwner()]} darf zurückschießen</b> mit ${from.type}${from.n} auf ${cellName(from.pos)}: Ziel wählen, dann würfeln. ${HIT_TEXT}.<br>`
+        : state.shooterId
+          ? `<b>${p} darf mit ${state.ships.find(x => x.id === state.shooterId).type}${state.ships.find(x => x.id === state.shooterId).n} feuern:</b> Ziel wählen, dann würfeln. ${HIT_TEXT}.<br>`
+          : `<b>${p} feuert:</b> Ziel wählen, dann würfeln. ${HIT_TEXT}. Feuern zählt als Zug.<br>`) +
+        ts.map(t => `<button class="tgt${state.target === t.id ? ' sel' : ''}" data-t="${t.id}">🎯 ${t.type}${t.n} auf ${cellName(t.pos)}${multFor(t) > 1 ? ` · ×${multFor(t)}` : ''}</button>`).join('');
+      btn.hidden = true;
+    } else {
+      const ts = shotTargets();
+      st.innerHTML = `<b>${p} ist am Zug:</b> Ein Schiff bewegen (Schlachtschiff 2, Kreuzer 3, Zerstörer 3, U-Boot 1 Feld; beschädigt nur 1 Feld)` +
+        (ts.length ? ` <b>oder</b> feuern: Ziel mit Fadenkreuz anklicken (Schussweite: Schlachtschiff 3, Kreuzer/Zerstörer 2, U-Boot 1 Feld; U-Boote sind nur aus dem selben Feld zu treffen, außer von U-Booten).<br>` +
+          ts.map(t => `<button class="tgt" data-t="${t.id}">🎯 ${t.type}${t.n} auf ${cellName(t.pos)}${multFor(t) > 1 ? ` · ×${multFor(t)}` : ''}</button>`).join('') : '.');
+      btn.hidden = true;
+    }
+    if (aiActive()) st.innerHTML = `<b>🤖 Computer (Rot) ist dran</b> und überlegt …`;
+    const ns = document.getElementById('noShot');
+    ns.hidden = !isShooting();
+    if (aiActive()) { ns.hidden = true; btn.hidden = true; }
+    if (onlineWait()) {   // online: der Mitspieler ist dran
+      ns.hidden = true; btn.hidden = true;
+      if (state.phase !== 'over') st.innerHTML = `<b>${p} ist am Zug.</b> ${state.phase === 'setup' ? 'Die Schiffe werden gerade aufgestellt.' : 'Warte auf den Zug.'}`;
+    }
+    st.insertAdjacentHTML('beforeend', pickHtml());
+    ns.textContent = state.step === 'return' ? 'Nicht zurückschießen' : state.shooterId ? 'Nicht feuern, Zug beenden' : 'Doch nicht feuern';
+    const ready = isShooting() && !!state.target;
+    document.getElementById('roll').classList.toggle('ready', ready);
+    document.getElementById('roll').disabled = busy || onlineWait() || (state.phase === 'move' && !(isShooting() && state.target));
+    document.getElementById('log').innerHTML = state.log.slice(-6).reverse().map(l => `<li>${esc(l)}</li>`).join('');
+  }
+  // Kann der Spieler am Zug weder ziehen noch feuern, ist automatisch der Gegner dran
+  const canAct = owner => state.ships.some(s => s.owner === owner && s.pos && !s.sunk &&
+      (reachable(s.pos, rangeOf(s)).some(([r, c]) => shipsAt(r, c).length < MAX_PER_CELL) ||
+       state.ships.some(t => t.owner !== owner && !t.sunk && inFireRange(s, t))));
+  function checkStuck() {
+    if (state.phase !== 'move' || state.step !== 'move' || busy) return;
+    if (canAct(state.turn)) return;
+    if (!canAct(OTHER[state.turn])) { state.phase = 'over'; state.winner = null; return; }
+    state.log.push(`${PLAYER[state.turn]} kann nicht ziehen – Gegner ist dran.`);
+    endTurn();
+  }
+  function render() {
+    checkStuck(); renderBoardShips(); renderTray('blau'); renderTray('rot'); renderStatus(); renderAI();
+    document.body.classList.toggle('setup', state.phase === 'setup');
+    onlineChanged(); save(); maybeAI();
+  }
+
+  // --- Schießen ----------------------------------------------------------------
+  let afterShot = null;   // Online-Spiel: Zustand des Mitspielers nach der Animation übernehmen
+  let busy = false;   // während Würfel/Animation laufen
+  const near = (a, b) => Math.abs(a[0] - b[0]) <= 1 && Math.abs(a[1] - b[1]) <= 1;
+  // Schussweite je Typ (Salo): Felder in jede Richtung, auch diagonal, über Inseln hinweg
+  const FIRE_RANGE = { SS: 3, KR: 2, ZR: 2, UB: 1 };
+  const dist = (a, b) => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]));
+  // Salo: U-Boote treffen andere Schiffe nur im selben Feld; U-Boote schießen selbst bis 1 Feld weit
+  const fireReach = (type, targetType) => type !== 'UB' && targetType === 'UB' ? 0 : FIRE_RANGE[type];
+  const inFireRange = (sh, t) => !!sh.pos && !!t.pos && dist(sh.pos, t.pos) <= fireReach(sh.type, t.type);
+  // Gegnerische Schiffe im selben oder einem benachbarten Feld (auch diagonal) eines eigenen Schiffes
+  // Pro Runde schießt höchstens ein Schiff je Seite: erst der Spieler am Zug,
+  // dann darf das beschossene Schiff (wenn es überlebt) einmal zurückschießen.
+  const isShooting = () => state.phase === 'move' && (state.step === 'shoot' || state.step === 'return');
+  const shooterOwner = () => state.step === 'return' ? OTHER[state.turn] : state.turn;
+  function shotTargets() {
+    if (state.step === 'return') {
+      const from = state.ships.find(s => s.id === state.returnFrom);
+      if (!from || !from.pos) return [];
+      return state.ships.filter(s => s.owner === state.turn && s.pos && near(from.pos, s.pos));
+    }
+    // Nach einem Zug darf nur das gezogene Schiff feuern, sonst jedes eigene Schiff in Position
+    const mine = state.ships.filter(s => s.owner === state.turn && s.pos && (!state.shooterId || s.id === state.shooterId));
+    return state.ships.filter(s => s.owner !== state.turn && s.pos && mine.some(m => inFireRange(m, s)));
+  }
+  const inHarbor = s => !!s.pos && MAP.harbors[s.owner].some(([r, c]) => r === s.pos[0] && c === s.pos[1]);
+  const REPAIR = 10;   // Prozent pro eigenem Zug im eigenen Hafen
+  function repairInHarbor(owner) {
+    state.ships.filter(s => s.owner === owner && s.damage > 0 && inHarbor(s)).forEach(s => {
+      s.damage = Math.max(0, s.damage - REPAIR);
+      state.log.push(`⚓ Hafen: ${PLAYER[owner]} repariert ${s.type}${s.n}, Schaden jetzt ${pct(s.damage)} %`);
+    });
+  }
+  // Ziehen: kostet so viel Treibstoff, wie Felder gefahren werden (kürzester Weg um Inseln herum)
+  function moveShip(ship, cell) {
+    const step = reachable(ship.pos, rangeOf(ship)).find(([a, b]) => a === cell[0] && b === cell[1]);
+    const cost = step ? step[2] : 1;
+    ship.fuel = Math.max(0, fuelOf(ship) - cost);
+    state.log.push(`${state.moveNo + 1}. ${PLAYER[ship.owner]}: ${ship.type}${ship.n} ${cellName(ship.pos)} → ${cellName(cell)} (⛽ ${ship.fuel})`);
+    ship.pos = cell;
+    ship.refuel = 0;            // wer fährt, unterbricht das Tanken
+    ship.movedThisTurn = true;
+  }
+  // Tanken: nach REFUEL_ROUNDS vollen eigenen Runden im eigenen Hafen ist der Tank wieder voll
+  function refuelInHarbor(owner) {
+    state.ships.filter(s => s.owner === owner && s.pos).forEach(s => {
+      if (!inHarbor(s) || fuelOf(s) >= FUEL_MAX) { s.refuel = 0; }
+      else if (!s.movedThisTurn) {
+        s.refuel = (s.refuel || 0) + 1;
+        if (s.refuel >= REFUEL_ROUNDS) {
+          s.fuel = FUEL_MAX; s.refuel = 0;
+          state.log.push(`⛽ Hafen: ${PLAYER[owner]} hat ${s.type}${s.n} vollgetankt (${FUEL_MAX})`);
+        } else state.log.push(`⛽ Hafen: ${s.type}${s.n} tankt (${s.refuel}/${REFUEL_ROUNDS} Runden)`);
+      }
+      s.movedThisTurn = false;
+    });
+  }
+  function endTurn() {
+    repairInHarbor(state.turn);   // Reparatur am Ende jedes eigenen Zuges
+    refuelInHarbor(state.turn);
+    state.step = 'move'; state.target = null; state.returnFrom = null; state.shooterId = null;
+    state.moveNo++; state.turn = OTHER[state.turn];
+  }
+  // Nach dem Ziehen darf das gezogene Schiff sofort feuern (falls ein Gegner daneben steht)
+  // Salo: wer ein Schiff in den gegnerischen Hafen bringt, hat sofort gewonnen
+  const inEnemyHarbor = s => !!s.pos && MAP.harbors[OTHER[s.owner]].some(([r, c]) => r === s.pos[0] && c === s.pos[1]);
+  function afterMove(ship) {
+    if (inEnemyHarbor(ship)) {
+      state.phase = 'over'; state.winner = ship.owner; state.winReason = 'hafen';
+      state.step = 'move'; state.target = null; state.shooterId = null;
+      state.log.push(`🏆 ${PLAYER[ship.owner]} läuft mit ${ship.type}${ship.n} in den gegnerischen Hafen ein und gewinnt!`);
+      return;
+    }
+    state.shooterId = ship.id;
+    if (shotTargets().length) { state.step = 'shoot'; state.target = null; }
+    else endTurn();
+  }
+  function selectTarget(id) {
+    if (locked()) return;
+    if (busy || state.phase !== 'move' || !shotTargets().some(t => t.id === id)) return;
+    if (state.step === 'move') state.step = 'shoot';   // Feuern statt Bewegen
+    selected = null; showTargets(null);
+    state.target = id; render();
+  }
+  // Zwei Schiffe gleichen Typs im selben Feld feuern gemeinsam: Würfelergebnis × 2
+  const partnerOf = sh => sh && state.ships.find(s => s !== sh && s.owner === sh.owner && s.type === sh.type && s.pos &&
+                                               s.pos[0] === sh.pos[0] && s.pos[1] === sh.pos[1]);
+  function pickShooter(t) {
+    const who = shooterOwner();
+    if (state.step === 'return') return state.ships.find(s => s.id === state.returnFrom);
+    if (state.shooterId) return state.ships.find(s => s.id === state.shooterId);
+    const cands = state.ships.filter(s => s.owner === who && s.pos && inFireRange(s, t));
+    return cands.sort((a, b) => POWER[b.type] * multOf(b) - POWER[a.type] * multOf(a))[0];   // stärkste Feuerkraft
+  }
+  // Feuerkraft: gleiche Schiffe im selben Feld. Paar × 2; U-Boote zu dritt × 3, zu viert × 4.
+  function multOf(sh) {
+    if (!sh || !sh.pos) return 1;
+    const n = state.ships.filter(s => s.owner === sh.owner && s.type === sh.type && s.pos &&
+                                      s.pos[0] === sh.pos[0] && s.pos[1] === sh.pos[1]).length;
+    return Math.min(n, 4);   // alle Typen: zu zweit ×2, zu dritt ×3, zu viert ×4
+  }
+  const multFor = t => multOf(pickShooter(t));
+  // Schaden in % am Ziel für eine Würfelsumme
+  function damageFor(t, sum) {
+    const sh = pickShooter(t), mult = multOf(sh);
+    const pts = sum * POWER[sh.type] * mult;
+    return { sh, mult, pts, add: pts / HP[t.type] * 100 };
+  }
+  const fmt = v => (Math.round(v * 100) / 100).toString().replace('.', ',');
+  function shoot(raw) {
+    const t = state.ships.find(s => s.id === state.target);
+    const { sh: shooter, mult, pts, add } = damageFor(t, raw);
+    const newDamage = (t.damage || 0) + add;
+    const sinks = newDamage >= 100 - 1e-9;
+    const hit = true;
+    const who = shooterOwner(), ret = state.step === 'return';
+    state.log.push(`${ret || state.shooterId ? '↳' : (state.moveNo + 1) + '.'} ${PLAYER[who]} ${ret ? 'schießt zurück' : 'feuert'} von ${cellName(shooter.pos)} auf ${t.type}${t.n} in ${cellName(t.pos)}: ${raw} × ${pct(POWER[shooter.type] * 100)} %${mult > 1 ? ` × ${mult} (${mult}× ${shooter.type})` : ''} = ${fmt(pts)} Treffer (${t.type} hält ${HP[t.type]}) – ${sinks ? 'versenkt!' : `+${pct(add)} % (jetzt ${pct(newDamage)} %)`}`);
+    const g = shipLayer.querySelector(`[data-id="${t.id}"]`);
+    const box = g.getBBox(), m = g.transform.baseVal.consolidate().matrix;
+    const cx = m.e, cy = m.f;
+    g.querySelectorAll('g[fill="none"]').forEach(x => x.remove());
+    const fx = el('g', {}, svg);
+    if (hit) {
+      el('circle', { cx, cy: cy - 2, r: 20, fill: '#ffb020', class: 'flash' }, fx);
+      el('circle', { cx, cy: cy - 2, r: 11, fill: '#fff3c4', class: 'flash' }, fx);
+    }
+    if (hit && !sinks) {
+      g.innerHTML = `<g class="shake">${g.innerHTML}</g>`;
+    } else if (sinks) {
+      g.innerHTML = `<g class="sink">${g.innerHTML}</g>`;
+      for (let i = 0; i < 5; i++) {
+        const b = el('circle', { cx: cx - 8 + i * 4, cy: cy + 4, r: 1.6 + (i % 2), fill: 'none', stroke: '#fff', 'stroke-width': 1, class: 'bubble' }, fx);
+        b.style.animationDelay = (0.5 + i * 0.18) + 's';
+      }
+    } else {
+      const dx = (raw % 2 ? 1 : -1) * 9;
+      for (let i = 0; i < 3; i++) {
+        const c = el('circle', { cx: cx + dx, cy: cy + 2, r: 3 + i * 3, fill: 'none', stroke: '#fff', 'stroke-width': 1.5, class: 'splash' }, fx);
+        c.style.animationDelay = i * 0.15 + 's';
+      }
+    }
+    const word = el('text', { x: cx, y: cy - 16, 'text-anchor': 'middle', 'font-size': 15, 'font-weight': 800,
+      fill: sinks ? '#c0261a' : hit ? '#c46a00' : '#1f4f9c', stroke: '#fff', 'stroke-width': 3, 'paint-order': 'stroke', class: 'pop',
+      'font-family': 'system-ui, sans-serif' }, fx);
+    word.textContent = sinks ? 'Versenkt!' : `+${pct(add)} %`;
+    setTimeout(() => {
+      fx.remove();
+      if (sinks) { t.sunk = true; t.damage = 100; t.pos = null; }
+      else t.damage = newDamage;
+      endTurn();   // Sieg nur über den gegnerischen Hafen (Salo); danach ist der Gegner dran
+      busy = false; if (afterShot) { const f = afterShot; afterShot = null; f(); } else render();
+    }, sinks ? 2000 : hit ? 1500 : 1100);
+  }
+
+  // Erreichbare Felder: bis zu 'steps' Schritte (auch diagonal), nicht über Inseln
+  function reachable(from, steps) {
+    const dist = new Map([[key(...from), 0]]), queue = [from], out = [];
+    while (queue.length) {
+      const [r, c] = queue.shift(), d = dist.get(key(r, c));
+      if (d === steps) continue;
+      for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+        const nr = r + dr, nc = c + dc, k = key(nr, nc);
+        if ((!dr && !dc) || nr < 0 || nc < 0 || nr >= N || nc >= N || islandAt.has(k) || dist.has(k)) continue;
+        dist.set(k, d + 1); queue.push([nr, nc]); out.push([nr, nc, d + 1]);
+      }
+    }
+    return out;
+  }
+
+  // --- Koordinaten-Hilfen -----------------------------------------------------
+  function cellFromClient(x, y) {
+    const pt = svg.createSVGPoint(); pt.x = x; pt.y = y;
+    const p = pt.matrixTransform(svg.getScreenCTM().inverse());
+    const c = Math.floor((p.x - PAD) / S), r = Math.floor((p.y - PAD) / S);
+    return (r >= 0 && r < N && c >= 0 && c < N) ? [r, c] : null;
+  }
+  const hover = el('rect', { width: S, height: S, fill: 'rgba(255,255,255,.25)', stroke: '#fff', 'stroke-width': 2.5,
+                             'pointer-events': 'none', visibility: 'hidden' }, svg);
+  const info = document.getElementById('info');
+  const lens = document.getElementById('lens');
+  const lensSvg = lens.querySelector('svg');
+
+  function describe(r, c) {
+    const k = key(r, c);
+    return islandAt.has(k) ? 'Insel (' + islandAt.get(k) + ')'
+      : blue.has(k) ? 'Heimatgebiet Blau' : red.has(k) ? 'Heimatgebiet Rot' : 'offenes Meer';
+  }
+  function showHover(cell, clientX, clientY) {
+    if (!cell) { hover.setAttribute('visibility', 'hidden'); lens.style.display = 'none'; return; }
+    const [r, c] = cell;
+    hover.setAttribute('x', X(c)); hover.setAttribute('y', Y(r)); hover.setAttribute('visibility', 'visible');
+    const here = shipsAt(r, c);
+    info.textContent = `Feld ${colName(c)}${r + 1}: ${describe(r, c)}` + (here.length ? ` · ${here.length} Schiff(e)` : '');
+    if (!here.length || dragging) { lens.style.display = 'none'; return; }
+    // Lupe: zeigt dasselbe Feld vergrößert
+    const m = S * .12;
+    lensSvg.setAttribute('viewBox', `${X(c) - m} ${Y(r) - m} ${S + 2 * m} ${S + 2 * m}`);
+    document.getElementById('lensLabels').innerHTML = here.map((s, i) => {
+      const [x, y] = slotCenter([r, c], i, here.length);
+      return `<text x="${X(c) + S - 1}" y="${y - 2}" text-anchor="end" font-size="3.6" font-weight="800"
+        fill="${SIDE_FILL[s.owner]}" stroke="#fff" stroke-width=".7" paint-order="stroke" font-family="system-ui, sans-serif">${s.type}${s.n}</text>`;
+    }).join('');
+    lens.querySelector('.title').textContent = `Feld ${colName(c)}${r + 1}`;
+    lens.querySelector('ul').innerHTML = here.map(s =>
+      `<li><i style="background:${SIDE_FILL[s.owner]}"></i>${s.type}${s.n} · ${shipName(s)} (${SIDE[s.owner].name})${s.damage ? ` · <b style="color:#c46a00">${pct(s.damage)} % beschädigt</b>` + (inHarbor(s) ? ' · im Hafen' : '') : ''} · ⛽ ${fuelOf(s)}${s.refuel ? ` (tankt ${s.refuel}/${REFUEL_ROUNDS})` : ''}</li>`).join('');
+    lens.style.display = 'block';
+    const w = lens.offsetWidth, h = lens.offsetHeight;
+    let lx = clientX + 24, ly = clientY - h / 2;
+    if (lx + w > innerWidth - 8) lx = clientX - w - 24;
+    ly = Math.max(8, Math.min(ly, innerHeight - h - 8));
+    lens.style.left = lx + 'px'; lens.style.top = ly + 'px';
+  }
+  svg.addEventListener('pointermove', e => { if (!dragging) showHover(cellFromClient(e.clientX, e.clientY), e.clientX, e.clientY); });
+  svg.addEventListener('pointerleave', () => { if (!dragging) showHover(null); });
+
+  // --- Ziehen und Ablegen (nur Blau, Testmodus) ---------------------------------
+  let dragging = null;
+  const trayOf = owner => document.getElementById('tray-' + owner);
+  function whyNot(ship, cell) {  // null = erlaubt, sonst Begründung
+    if (!cell) return 'außerhalb';
+    const [r, c] = cell;
+    if (ship.owner !== state.turn) return 'nicht am Zug';
+    if (islandAt.has(key(r, c))) return 'Insel, nicht erlaubt';
+    if (shipsAt(r, c).filter(s => s.id !== ship.id).length >= MAX_PER_CELL) return 'Feld ist voll (4 Schiffe)';
+    if (state.phase === 'setup') return isHome(ship.owner, cell) ? null : 'nur im eigenen Heimatgebiet';
+    if (ship.pos && ship.pos[0] === r && ship.pos[1] === c) return 'gleiches Feld';
+    if (fuelOf(ship) <= 0) return 'Tank leer – erst im eigenen Hafen auftanken';
+    return reachable(ship.pos, rangeOf(ship)).some(([a, b]) => a === r && b === c) ? null
+      : fuelOf(ship) < (ship.damage > 0 ? 1 : RANGE[ship.type]) ? `zu weit (nur noch ${fuelOf(ship)} Treibstoff)`
+      : ship.damage > 0 ? 'zu weit (beschädigt: nur 1 Feld)'
+      : `zu weit (${TYPE[ship.type].name}: max. ${RANGE[ship.type]} ${RANGE[ship.type] === 1 ? 'Feld' : 'Felder'})`;
+  }
+  const canDrop = (ship, cell) => !whyNot(ship, cell);
+  const targets = el('g', { 'pointer-events': 'none' }, svg);
+  function showTargets(ship) {
+    targets.innerHTML = '';
+    if (!ship) return;
+    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (canDrop(ship, [r, c]))
+      el('rect', { x: X(c) + 1.5, y: Y(r) + 1.5, width: S - 3, height: S - 3, rx: 4, fill: 'rgba(80,200,120,.28)',
+                   stroke: 'rgba(40,150,80,.8)', 'stroke-width': 1.5 }, targets);
+  }
+  function overTray(x, y) {
+    const b = trayOf(dragging.ship.owner).getBoundingClientRect();
+    return x >= b.left && x <= b.right && y >= b.top && y <= b.bottom;
+  }
+  function startDrag(e, id) {
+    if (locked()) return;
+    const ship = state.ships.find(s => s.id === id);
+    if (!ship || ship.owner !== state.turn) return;
+    if (state.phase === 'over' || busy) return;
+    if (state.phase === 'move' && (!ship.pos || state.step !== 'move')) return;
+    e.preventDefault();
+    showTargets(ship);
+    const ghost = document.createElement('div'); ghost.className = 'ghost'; ghost.innerHTML = shipSvg(ship);
+    document.body.appendChild(ghost);
+    dragging = { ship, ghost, x: e.clientX, y: e.clientY, moved: false };
+    lens.style.display = 'none';
+    moveDrag(e);
+  }
+  function moveDrag(e) {
+    if (!dragging) return;
+    if (Math.hypot(e.clientX - dragging.x, e.clientY - dragging.y) > 8) dragging.moved = true;
+    dragging.ghost.style.left = e.clientX + 'px'; dragging.ghost.style.top = e.clientY + 'px';
+    const cell = cellFromClient(e.clientX, e.clientY);
+    const ok = canDrop(dragging.ship, cell);
+    if (cell) {
+      hover.setAttribute('x', X(cell[1])); hover.setAttribute('y', Y(cell[0])); hover.setAttribute('visibility', 'visible');
+      hover.setAttribute('stroke', ok ? '#fff' : '#d33'); hover.setAttribute('fill', ok ? 'rgba(255,255,255,.3)' : 'rgba(220,50,50,.25)');
+      info.textContent = `Feld ${cellName(cell)}: ` + (ok ? 'hier ablegen' : whyNot(dragging.ship, cell));
+    } else hover.setAttribute('visibility', 'hidden');
+    trayOf(dragging.ship.owner).classList.toggle('drop', !cell && overTray(e.clientX, e.clientY) && !!dragging.ship.pos && state.phase === 'setup');
+  }
+  // --- Antippen statt Ziehen (Handy): Schiff antippen, dann das Zielfeld --------
+  let selected = null, choices = [];
+  function placeShip(ship, cell) {
+    if (state.phase === 'move') {
+      moveShip(ship, cell);
+      afterMove(ship);   // gezogenes Schiff darf feuern, sonst Zugwechsel
+    } else ship.pos = cell;
+  }
+  function selectShip(ship, cell) {
+    if (selected === ship.id) { selected = null; choices = []; return; }
+    selected = ship.id;
+    // mehrere eigene Schiffe im Feld: Auswahl oben anbieten, weil sie auf dem Handy klein sind
+    choices = cell ? shipsAt(...cell).filter(s => s.owner === state.turn).map(s => s.id) : [];
+  }
+  function pickHtml() {
+    const sh = selected && state.ships.find(s => s.id === selected);
+    if (!sh || sh.owner !== state.turn || onlineWait()) return '';
+    return `<div class="small"><b>${sh.type}${sh.n} gewählt:</b> grünes Feld antippen.` +
+      (choices.length > 1 ? '<br>' + choices.map(id => { const s = state.ships.find(x => x.id === id);
+        return `<button class="pick" data-pick="${id}"${id === selected ? ' disabled' : ''}>${s.type}${s.n}</button>`; }).join('') : '') + '</div>';
+  }
+  function tapCell(cell) {   // true = Antippen hat ein Schiff gesetzt
+    const sh = selected && state.ships.find(s => s.id === selected);
+    if (!sh || locked() || busy || !canDrop(sh, cell) || (state.phase === 'move' && state.step !== 'move')) return false;
+    selected = null; choices = []; showTargets(null);
+    placeShip(sh, cell); render();
+    return true;
+  }
+  function endDrag(e) {
+    if (!dragging) return;
+    const { ship, ghost, moved } = dragging;
+    const cell = cellFromClient(e.clientX, e.clientY);
+    if (e.type === 'pointercancel') { /* abgebrochen: nichts ablegen */ }
+    else if (!moved) selectShip(ship, cell);          // nur angetippt: auswählen statt ziehen
+    else if (canDrop(ship, cell)) {
+      placeShip(ship, cell);
+    } else if (!cell && state.phase === 'setup' && overTray(e.clientX, e.clientY)) ship.pos = null;
+    if (moved) selected = null;
+    showTargets(selected && state.ships.find(s => s.id === selected));
+    ghost.remove(); trayOf(ship.owner).classList.remove('drop');
+    hover.setAttribute('stroke', '#fff'); hover.setAttribute('fill', 'rgba(255,255,255,.25)');
+    dragging = null;
+    render();
+    showHover(cellFromClient(e.clientX, e.clientY), e.clientX, e.clientY);
+  }
+  document.addEventListener('pointerdown', e => {
+    if (selected && e.target.closest('#board')) {
+      const cell = cellFromClient(e.clientX, e.clientY);
+      if (cell && tapCell(cell)) { e.preventDefault(); return; }
+      if (!e.target.closest('#board .ship')) { selected = null; choices = []; showTargets(null); render(); }
+    }
+    const tg = e.target.closest('#board .ship.target');
+    if (tg) { e.preventDefault(); selectTarget(tg.dataset.id); return; }
+    const coin = e.target.closest('#board .ship, .tray .slot svg');
+    if (coin) { e.preventDefault(); startDrag(e, coin.dataset.id); }
+  });
+  document.addEventListener('pointermove', moveDrag);
+  document.addEventListener('pointerup', endDrag);
+  document.addEventListener('pointercancel', endDrag);
+
+  document.getElementById('reset').addEventListener('click', () => {
+    if (busy || (net && !net.side) || !confirmNew()) return;
+    const { ai, rev, stamp } = state; selected = null; showTargets(null);
+    state = freshState(); state.ai = ai;
+    if (net) { state.rev = rev || 0; state.stamp = stamp; net.force = true; }   // neue Partie gilt für beide
+    render();
+  });
+  // Neues Spiel nur nach zweitem Klick (ohne Browser-Dialog)
+  let armed = 0;
+  function confirmNew() {
+    const b = document.getElementById('reset');
+    if (Date.now() - armed < 3000) { armed = 0; b.textContent = 'Neues Spiel'; return true; }
+    armed = Date.now(); b.textContent = net ? 'Neu für beide? Nochmal klicken' : 'Wirklich neu? Nochmal klicken';
+    setTimeout(() => { if (armed && Date.now() - armed >= 3000) { armed = 0; b.textContent = 'Neues Spiel'; } }, 3100);
+    return false;
+  }
+  document.getElementById('status').addEventListener('click', e => {
+    const b = e.target.closest('[data-t]'); if (b) selectTarget(b.dataset.t);
+    const pk = e.target.closest('[data-pick]');
+    if (pk && !locked() && !busy) { selected = pk.dataset.pick; showTargets(state.ships.find(s => s.id === selected)); render(); }
+  });
+  document.getElementById('noShot').addEventListener('click', () => {
+    if (locked()) return;
+    if (busy || !isShooting()) return;
+    if (state.step === 'shoot' && state.shooterId) {   // nach dem Ziehen auf den Schuss verzichten
+      state.log.push(`↳ ${PLAYER[state.turn]} verzichtet auf den Schuss.`); endTurn(); render(); return;
+    }
+    if (state.step === 'shoot') { state.step = 'move'; state.target = null; render(); return; }  // zurück: doch bewegen
+    state.log.push(`↳ ${PLAYER[shooterOwner()]} verzichtet auf den Rückschuss.`);
+    endTurn(); render();
+  });
+  document.getElementById('endSetup').addEventListener('click', () => {
+    if (onlineWait()) return;
+    selected = null; choices = []; showTargets(null);
+    if (state.phase !== 'setup' || state.ships.some(s => s.owner === state.turn && !s.pos)) return;
+    state.log.push(`${PLAYER[state.turn]} hat aufgestellt.`);
+    if (state.turn === 'blau') state.turn = 'rot';
+    else { state.phase = 'move'; state.turn = 'blau'; }
+    render();
+  });
+  document.getElementById('coordToggle').addEventListener('change', e =>
+    document.body.classList.toggle('show-coords', e.target.checked));
+
+  // --- Würfel (2 W6) ------------------------------------------------------
+  // Echter Zufall aus dem Kryptografie-Generator des Browsers, ohne Verzerrung (Rejection Sampling)
+  function d6() {
+    const buf = new Uint8Array(1);
+    do { crypto.getRandomValues(buf); } while (buf[0] >= 252); // 252 = 6 * 42
+    return buf[0] % 6 + 1;
+  }
+  const PIPS = { 1: [5], 2: [1, 9], 3: [1, 5, 9], 4: [1, 3, 7, 9], 5: [1, 3, 5, 7, 9], 6: [1, 3, 4, 6, 7, 9] };
+  function showDie(elm, v) {
+    elm.innerHTML = PIPS[v].map(p => `<span style="grid-area:${Math.ceil(p / 3)}/${(p - 1) % 3 + 1}"></span>`).join('');
+  }
+  const die1 = document.getElementById('die1'), die2 = document.getElementById('die2');
+  const rollBtn = document.getElementById('roll');
+  showDie(die1, 6); showDie(die2, 6);
+  rollBtn.addEventListener('click', () => { if (!locked()) doRoll(); });
+  // forced: Augen eines schon gefallenen Wurfs (Online-Spiel zeigt den Schuss des Mitspielers nach)
+  function doRoll(forced) {
+    if (busy) return;
+    const shooting = isShooting();
+    if (shooting && !state.target) return;
+    busy = true; rollBtn.disabled = true;
+    die1.classList.add('rolling'); die2.classList.add('rolling');
+    document.getElementById('diceSum').textContent = '…';
+    document.getElementById('diceDetail').textContent = 'wird gewürfelt';
+    let ticks = 0;
+    const timer = setInterval(() => {
+      showDie(die1, d6()); showDie(die2, d6());
+      if (++ticks < 10) return;
+      clearInterval(timer);
+      const [a, b] = Array.isArray(forced) ? forced : [d6(), d6()];  // der eigentliche Wurf: jeder Würfel einzeln
+      showDie(die1, a); showDie(die2, b);
+      die1.classList.remove('rolling'); die2.classList.remove('rolling');
+      const sum = a + b;
+      document.getElementById('diceSum').textContent = sum;
+      if (shooting) {
+        const t = state.ships.find(s => s.id === state.target), d = damageFor(t, sum);
+        document.getElementById('diceDetail').textContent = `${a} + ${b} · × ${pct(POWER[d.sh.type] * 100)} % ${d.sh.type}` +
+          (d.mult > 1 ? ` × ${d.mult}` : '') + ` = ${fmt(d.pts)} Treffer → ` +
+          ((t.damage || 0) + d.add >= 100 - 1e-9 ? 'versenkt!' : `+${pct(d.add)} %`);
+      } else document.getElementById('diceDetail').textContent = `${a} + ${b}`;
+      state.lastRoll = [a, b];
+      if (shooting && net && !forced) state.shot = { no: (state.shot ? state.shot.no : 0) + 1, dice: [a, b], target: state.target,
+        shooterId: state.shooterId || null, turn: state.turn, ships: JSON.parse(JSON.stringify(state.ships)) };
+      if (shooting) shoot(sum); else { busy = false; render(); }
+    }, 60);
+  }
+
+  // --- Umgebung: Wal und Möwen (nur Optik, kein Einfluss aufs Spiel) ---------
+  const ambient = el('g', { 'pointer-events': 'none' }, svg);
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const rand = (a, b) => a + Math.random() * (b - a);
+  function freeWaterCell() {
+    for (let k = 0; k < 40; k++) {
+      const r = Math.floor(rand(0, N)), c = Math.floor(rand(0, N)), kk = key(r, c);
+      if (islandAt.has(kk) || shipsAt(r, c).length) continue;
+      if (MAP.harbors.blau.concat(MAP.harbors.rot).some(([a, b]) => Math.abs(a - r) <= 1 && Math.abs(b - c) <= 1)) continue;
+      return [r, c];
+    }
+    return null;
+  }
+  function spawnWhale() {
+    const cell = freeWaterCell();
+    if (cell && !document.hidden) {
+      const [r, c] = cell, x = X(c) + S / 2, y = Y(r) + S * .62, flip = Math.random() < .5 ? -1 : 1;
+      const g = el('g', { transform: `translate(${x} ${y}) scale(${flip} 1)` }, ambient);
+      g.innerHTML = `
+        <g class="whale-ripple"><ellipse rx="20" ry="4.5" fill="none" stroke="#fff" stroke-width="1" opacity=".7"/>
+          <ellipse rx="13" ry="3" fill="none" stroke="#fff" stroke-width=".8" opacity=".5"/></g>
+        <g class="whale">
+          <path d="M-17 0 C -15 -9, 6 -11, 13 -3 L 15 0 Z" fill="#3d5568"/>
+          <path d="M-12 -2 C -8 -6, 2 -7, 8 -4" stroke="#6f8aa0" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+          <circle cx="8" cy="-3.6" r=".8" fill="#111"/>
+          <path d="M-17 0 C -20 -3, -21 -7, -19 -10 C -22 -9, -25 -9, -27 -11 C -25 -6, -22 -3, -17 0 Z" fill="#3d5568"/>
+        </g>
+        <g class="spout" transform="translate(2 -9)">
+          <path d="M0 0 C -1 -6, -1 -10, 0 -14 C 1 -10, 1 -6, 0 0 Z" fill="#fff" opacity=".9"/>
+          <path d="M0 -12 C -4 -16, -8 -16, -10 -13" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".85"/>
+          <path d="M0 -12 C 4 -16, 8 -16, 10 -13" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".85"/>
+          <circle cx="-9" cy="-10" r="1.1" fill="#fff"/><circle cx="9" cy="-10" r="1.1" fill="#fff"/>
+          <circle cx="-5" cy="-17" r=".9" fill="#fff"/><circle cx="5" cy="-17" r=".9" fill="#fff"/>
+        </g>`;
+      setTimeout(() => g.remove(), 6200);
+    }
+    setTimeout(spawnWhale, rand(12000, 30000));
+  }
+
+  const gulls = [];
+  function spawnGulls() {
+    if (!document.hidden && gulls.length < 4) {
+      const n = 1 + Math.floor(rand(0, 3));
+      const fromLeft = Math.random() < .5, y0 = rand(PAD + 40, PAD + N * S - 40), vy = rand(-.25, .25);
+      for (let i = 0; i < n; i++) {
+        const g = el('g', {}, ambient);
+        g.innerHTML = `<ellipse class="gshadow" cx="0" cy="22" rx="5" ry="1.6" fill="#1b3550" opacity=".18"/>
+          <g class="gull" style="animation-delay:${-i * .17}s">
+            <path d="M-11 0 Q -6 -6 0 0 Q 6 -6 11 0 Q 6 -3 0 1.5 Q -6 -3 -11 0 Z" fill="#fff" stroke="#5a6670" stroke-width=".7"/>
+            <path d="M-11 0 L -9 -1.3 M 11 0 L 9 -1.3" stroke="#333" stroke-width="1"/>
+            <circle cx="0" cy="1" r="1.3" fill="#f6f6f6" stroke="#5a6670" stroke-width=".5"/></g>`;
+        gulls.push({ g, x: fromLeft ? -20 - i * 22 : W + 20 + i * 22, y: y0 + (i % 2 ? 12 : -8) * i,
+                     vx: (fromLeft ? 1 : -1) * rand(.9, 1.3), vy, phase: rand(0, 6) });
+      }
+    }
+    setTimeout(spawnGulls, rand(8000, 18000));
+  }
+  function flyGulls() {
+    for (let i = gulls.length - 1; i >= 0; i--) {
+      const b = gulls[i];
+      b.x += b.vx; b.phase += .03; b.y += b.vy + Math.sin(b.phase) * .35;
+      b.g.setAttribute('transform', `translate(${b.x.toFixed(1)} ${b.y.toFixed(1)}) scale(${b.vx < 0 ? -1.4 : 1.4} 1.4)`);
+      if (b.x < -60 || b.x > W + 60) { b.g.remove(); gulls.splice(i, 1); }
+    }
+    requestAnimationFrame(flyGulls);
+  }
+  if (!calm) {
+    setTimeout(spawnWhale, 4000);
+    setTimeout(spawnGulls, 1500);
+    requestAnimationFrame(flyGulls);
+  }
+
+  // --- Computergegner für Rot ------------------------------------------------
+  const AI_SIDE = 'rot';
+  const actor = () => state.step === 'return' ? OTHER[state.turn] : state.turn;
+  const aiActive = () => !!state.ai && !net && state.phase !== 'over' && actor() === AI_SIDE;
+  let aiTimer = null;
+  const locked = () => aiActive() || onlineWait();
+  function maybeAI() {
+    if (aiTimer || !aiActive() || busy || dragging) return;
+    aiTimer = setTimeout(() => { aiTimer = null; if (aiActive() && !busy && !dragging) aiStep(); }, 900);
+  }
+  const cheb = (a, b) => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]));
+  const aiShips = () => state.ships.filter(s => s.owner === AI_SIDE && s.pos);
+  const foeShips = () => state.ships.filter(s => s.owner !== AI_SIDE && s.pos);
+  const TYPE_VALUE = { SS: 4, KR: 3, ZR: 2, UB: 1 };
+  // bestes Ziel: das am stärksten beschädigte, dann das wertvollste
+  // Ziel mit dem größten erwarteten Erfolg (Durchschnittswurf 7): versenkbar zuerst, dann meister Schaden
+  const aiScore = t => { const after = (t.damage || 0) + damageFor(t, 7).add;
+                         return (after >= 100 ? 1000 + TYPE_VALUE[t.type] * 10 : Math.min(100, after)) + TYPE_VALUE[t.type]; };
+  const bestTarget = list => list.slice().sort((a, b) => aiScore(b) - aiScore(a))[0];
+  function aiFire(t) {
+    if (state.step === 'move') state.step = 'shoot';
+    state.target = t.id; render();
+    setTimeout(() => doRoll(), 700);
+  }
+  function aiMove(ship, cell) {
+    moveShip(ship, cell);
+    afterMove(ship);
+    render();
+  }
+  function aiStep() {
+    // 1) Aufstellung: zufällig im Heimatgebiet, Schlachtschiffe eher hinten
+    if (state.phase === 'setup') {
+      const home = MAP.homeRed.filter(c => !islandAt.has(key(...c)));
+      for (const s of state.ships.filter(s => s.owner === AI_SIDE && !s.pos)) {
+        const free = home.filter(([r, c]) => shipsAt(r, c).length < MAX_PER_CELL);
+        free.sort(() => Math.random() - .5);
+        s.pos = free[0];
+      }
+      render();
+      setTimeout(() => document.getElementById('endSetup').click(), 600);
+      return;
+    }
+    // 2) Rückfeuer und Feuern nach dem Ziehen: immer schießen, wenn möglich
+    if (state.step === 'return' || state.step === 'shoot') {
+      const ts = shotTargets();
+      if (ts.length) aiFire(bestTarget(ts));
+      else { endTurn(); render(); }
+      return;
+    }
+    // 3) Normaler Zug: feuern oder ziehen
+    const ts = shotTargets();
+    // Sieg: ein Schiff kann den gegnerischen Hafen erreichen
+    for (const sh of aiShips().filter(x => x.pos && fuelOf(x) > 0)) {
+      const win = MAP.harbors[OTHER[AI_SIDE]].find(h => canDrop(sh, h));
+      if (win) return aiMove(sh, win);
+    }
+    // Abwehr: Gegner, der nächsten Zug unseren Hafen erreichen könnte, zuerst beschießen
+    const threat = s => MAP.harbors[AI_SIDE].some(h => reachable(s.pos, rangeOf(s)).some(([a, b]) => a === h[0] && b === h[1]));
+    const threats = ts.filter(threat);
+    if (threats.length) return aiFire(bestTarget(threats));
+    const killable = ts.filter(t => (t.damage || 0) + damageFor(t, 7).add >= 100);   // mit Durchschnittswurf versenkbar
+    if (killable.length) return aiFire(bestTarget(killable));     // angeschlagenen Gegner erledigen
+    // beschädigtes Schiff außerhalb des Hafens in Sicherheit bringen
+    const toHarbor = s => Math.min(...MAP.harbors[AI_SIDE].map(h => cheb(s.pos, h)));
+    const thirsty = s => fuelOf(s) > 0 && fuelOf(s) <= toHarbor(s) + 6;   // rechtzeitig zum Tanken
+    const hurt = aiShips().filter(s => (s.damage > 0 || thirsty(s)) && !inHarbor(s) && fuelOf(s) > 0)
+                          .sort((a, b) => (b.damage || 0) - (a.damage || 0) || fuelOf(a) - fuelOf(b))[0];
+    if (hurt) {
+      const dest = bestMove(hurt, cell => -Math.min(...MAP.harbors[AI_SIDE].map(h => cheb(cell, h)))
+                                          - .3 * foeShips().filter(f => cheb(f.pos, cell) <= fireReach(f.type, hurt.type)).length);
+      if (dest && dest.score > -Math.min(...MAP.harbors[AI_SIDE].map(h => cheb(hurt.pos, h)))) return aiMove(hurt, dest.cell);
+    }
+    if (ts.length) return aiFire(bestTarget(ts));
+    // sonst: ein gesundes Schiff auf den nächsten Gegner zufahren, möglichst gleich in Schussposition
+    let best = null;
+    const resting = s => inHarbor(s) && (s.damage > 0 || fuelOf(s) < FUEL_MAX);   // im Hafen bleiben, bis fertig
+    for (const s of aiShips().filter(s => !s.damage && !resting(s) && !thirsty(s))) {
+      const m = bestMove(s, cell => {
+        const d = Math.min(99, ...foeShips().map(f => cheb(f.pos, cell)));
+        const adj = foeShips().filter(f => cheb(f.pos, cell) <= fireReach(s.type, f.type));   // in eigener Schussweite
+        const same = shipsAt(...cell).filter(o => o.owner === s.owner && o.type === s.type && o !== s).length;
+        const pair = s.type === 'UB' ? Math.min(same, 3) * 3 : (same ? 3 : 0);   // Gruppen bilden
+        const guard = foeShips().some(threat) && MAP.harbors[AI_SIDE].some(h => cheb(h, cell) <= FIRE_RANGE[s.type]) ? 30 : 0;
+        const raid = -.15 * Math.min(...MAP.harbors[OTHER[AI_SIDE]].map(h => cheb(h, cell)));   // Richtung gegnerischer Hafen
+        return guard + raid + (adj.length ? 10 + Math.max(...adj.map(f => f.damage || 0)) / 10 - adj.length + pair : -d + pair * .3)
+               + TYPE_VALUE[s.type] * .1 + Math.random() * .5;
+      });
+      if (m && (!best || m.score > best.score)) best = { ship: s, ...m };
+    }
+    if (!best) {  // nur beschädigte Schiffe übrig: irgendein erlaubter Zug
+      for (const s of aiShips()) { const m = bestMove(s, () => Math.random()); if (m) { best = { ship: s, ...m }; break; } }
+    }
+    if (best) return aiMove(best.ship, best.cell);
+    endTurn(); render();   // kein Zug möglich
+  }
+  function bestMove(ship, scoreFn) {
+    let best = null;
+    for (const cell of reachable(ship.pos, rangeOf(ship))) {
+      if (!canDrop(ship, cell)) continue;
+      const score = scoreFn(cell);
+      if (!best || score > best.score) best = { cell, score };
+    }
+    return best;
+  }
+  const aiBtn = document.getElementById('aiToggle');
+  function renderAI() {
+    aiBtn.hidden = !!net;
+    aiBtn.textContent = state.ai ? '🤖 Computer spielt Rot: an' : '🤖 Computer spielt Rot: aus';
+    aiBtn.classList.toggle('on', !!state.ai);
+  }
+  aiBtn.addEventListener('click', () => { state.ai = !state.ai; render(); });
+
+  // Gewichtungstabelle neben den Würfeln
+  document.getElementById('weightsBody').innerHTML = TYPES.map(t => `<tr><td>${t.name}</td><td>${pct(POWER[t.id] * 100)} %</td>
+    <td>${HP[t.id]}</td><td>${FIRE_RANGE[t.id]} ${FIRE_RANGE[t.id] === 1 ? 'Feld' : 'Felder'}</td><td>${RANGE[t.id]} ${RANGE[t.id] === 1 ? 'Feld' : 'Felder'}</td></tr>`).join('');
+  document.getElementById('weightsBtn').addEventListener('click', e => {
+    const p = document.getElementById('weights'); p.hidden = !p.hidden;
+    e.currentTarget.setAttribute('aria-expanded', String(!p.hidden));
+  });
+
+  // --- Online zu zweit ----------------------------------------------------------
+  // Der Link enthält hinter dem # einen Zufallsschlüssel. Daraus entstehen das "Postfach" und die
+  // Verschlüsselung (AES-GCM); der Teil hinter # wird nie an einen Server gesendet.
+  // Jeder Zug wird als vollständiger Spielstand in mehrere öffentliche MQTT-Postfächer gelegt (retained),
+  // zusätzlich liegt er in beiden Browsern. Wer den neueren Stand hat, legt ihn bei Bedarf neu ab.
+  const SITE = 'https://michaelsalomon61.github.io/seeschlacht/';   // öffentliche Adresse des Spiels
+  const BROKERS = window.SEESCHLACHT_BROKERS ||
+    ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
+  const LIVE_ONLY = /emqx/;   // stellt sofort zu, bewahrt aber nichts auf (getestet 2026-12-23)
+  const utf8 = new TextEncoder(), fromUtf8 = new TextDecoder();
+  const LAST = 'seeschlacht-online-letzte';
+  const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+                  set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
+  const onlineWait = () => !!net && (!net.side || state.turn !== net.side);
+  // Neuer ist die höhere Nummer; bei Gleichstand entscheidet ein Zufallsstempel, damit beide dasselbe wählen
+  const newer = (a, b) => (a.rev || 0) !== (b.rev || 0) ? (a.rev || 0) > (b.rev || 0) : (a.stamp || '') > (b.stamp || '');
+  const randomId = n => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(n))))
+    .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+
+  // Minimaler MQTT-3.1.1-Client über WebSocket (nur QoS 0; der Empfang der eigenen Nachricht gilt als Quittung)
+  function mqttConnect(url, topics, on) {
+    let ws, buf = new Uint8Array(0), ping = null, retry = 1000, closed = false, lastIn = 0, timer = null;
+    const str = t => { const b = utf8.encode(t); return [b.length >> 8, b.length & 255, ...b]; };
+    const packet = (type, body) => {
+      const len = []; let n = body.length;
+      do { let d = n % 128; n = n >> 7; if (n) d |= 128; len.push(d); } while (n);
+      const out = new Uint8Array(1 + len.length + body.length);
+      out[0] = type; out.set(len, 1); out.set(body, 1 + len.length); return out;
+    };
+    const send = p => { if (ws && ws.readyState === 1) ws.send(p); };
+    function handle(type, body) {
+      if (type >> 4 === 2) {                       // CONNACK
+        if (body[1] !== 0) { ws.close(); return; }
+        send(packet(0x82, [0, 1, ...topics.flatMap(t => [...str(t), 0])]));
+      } else if (type >> 4 === 9) { retry = 1000; on.ready(); }                       // SUBACK
+      else if (type >> 4 === 3) {                  // PUBLISH
+        const tl = body[0] << 8 | body[1], skip = 2 + tl + ((type & 6) ? 2 : 0);
+        on.message(fromUtf8.decode(body.subarray(2, 2 + tl)), body.slice(skip));
+      }
+    }
+    function read(chunk) {
+      const all = new Uint8Array(buf.length + chunk.length); all.set(buf); all.set(chunk, buf.length); buf = all;
+      for (;;) {
+        let len = 0, mul = 1, i = 1, d;
+        do { if (i >= buf.length) return; d = buf[i++]; len += (d & 127) * mul; mul *= 128; } while (d & 128 && i < 5);
+        if (len > 200000) { ws.close(); return; }
+        if (buf.length < i + len) return;
+        const type = buf[0], body = buf.slice(i, i + len);
+        buf = buf.slice(i + len); handle(type, body);
+      }
+    }
+    function open() {
+      if (closed) return;
+      buf = new Uint8Array(0); lastIn = Date.now();
+      let mine;
+      try { mine = ws = new WebSocket(url, 'mqtt'); } catch { timer = setTimeout(open, 30000); return; }
+      ws.binaryType = 'arraybuffer';
+      ws.onopen = () => send(packet(0x10, [...str('MQTT'), 4, 2, 0, 50, ...str('s' + randomId(12).replace(/[-_]/g, 'x'))]));
+      ws.onmessage = e => { if (ws === mine) { lastIn = Date.now(); read(new Uint8Array(e.data)); } };
+      ws.onclose = () => {
+        if (ws !== mine) return;
+        ws = null; clearInterval(ping); on.down();
+        if (!closed) { timer = setTimeout(open, retry); retry = Math.min(retry * 2, 30000); }
+      };
+      clearInterval(ping);
+      ping = setInterval(() => {
+        if (Date.now() - lastIn > 45000) { const w = ws; if (w) { w.onclose(); w.close(); } }   // Verbindung hängt (z. B. nach Standby)
+        else send(packet(0xc0, []));
+      }, 15000);
+    }
+    open();
+    return {
+      publish: (topic, data, retain) => send(packet(retain ? 0x31 : 0x30, [...str(topic), ...data])),
+      wake() { if (!ws && !closed) { clearTimeout(timer); retry = 1000; open(); } },
+      close() { closed = true; clearTimeout(timer); clearInterval(ping); if (ws) ws.close(); }
+    };
+  }
+
+  // Fremde Daten nie ungeprüft übernehmen: nur bekannte Schiffe, Zahlen und Felder
+  function cleanShips(list) {
+    const num = (v, max) => Math.max(0, Math.min(max, Number(v) || 0));
+    return freshState().ships.map(s => {
+      const x = Array.isArray(list) && list.find(y => y && y.id === s.id);
+      if (!x) throw new Error('Schiff fehlt');
+      const p = x.pos;
+      if (Array.isArray(p) && p.length === 2 && p.every(v => Number.isInteger(v) && v >= 0 && v < N) && !islandAt.has(key(...p))) s.pos = [p[0], p[1]];
+      if (x.sunk) { s.sunk = true; s.pos = null; }
+      s.damage = num(x.damage, 100); s.fuel = Math.round(num(x.fuel ?? FUEL_MAX, FUEL_MAX)); s.refuel = Math.round(num(x.refuel, REFUEL_ROUNDS));
+      s.movedThisTurn = !!x.movedThisTurn;
+      return s;
+    });
+  }
+  function cleanState(x) {
+    const f = freshState(), one = (v, ok, dflt) => ok.includes(v) ? v : dflt, ids = f.ships.map(s => s.id);
+    f.ships = cleanShips(x.ships);
+    f.phase = one(x.phase, ['setup', 'move', 'over'], 'setup'); f.step = one(x.step, ['move', 'shoot'], 'move');
+    f.turn = one(x.turn, ['blau', 'rot'], 'blau'); f.winner = one(x.winner, ['blau', 'rot'], null);
+    f.target = one(x.target, ids, null); f.shooterId = one(x.shooterId, ids, null);
+    f.moveNo = Math.max(0, Math.floor(Number(x.moveNo) || 0));
+    f.log = (Array.isArray(x.log) ? x.log : []).slice(-30).map(l => String(l).slice(0, 400));
+    f.rev = Math.max(0, Math.min(1e9, Math.floor(Number(x.rev) || 0))); f.stamp = String(x.stamp || '').slice(0, 40);
+    const die = v => Number.isInteger(v) && v >= 1 && v <= 6, sh = x.shot;
+    if (sh && Array.isArray(sh.dice) && sh.dice.length === 2 && sh.dice.every(die) && ids.includes(sh.target))
+      f.shot = { no: Math.floor(Number(sh.no) || 0), dice: [...sh.dice], target: sh.target, shooterId: one(sh.shooterId, ids, null),
+                 turn: one(sh.turn, ['blau', 'rot'], 'blau'), ships: cleanShips(sh.ships) };
+    if (state.lastRoll) f.lastRoll = state.lastRoll;
+    return f;
+  }
+
+  // Nach jedem eigenen Schritt: Nummer erhöhen und verschicken. Während der Aufstellung erst, wenn sie fertig ist.
+  const fingerprint = () => { const { rev, stamp, ai, lastRoll, ...rest } = state; return JSON.stringify(rest); };
+  function onlineChanged() {
+    if (!net || !net.side || busy || net.adopting) return;
+    document.title = state.phase !== 'over' && !onlineWait() ? '● Du bist dran – Seeschlacht' : 'Seeschlacht';
+    const fp = fingerprint();
+    if (fp === net.sent && !net.force) return;
+    const ownSetup = state.phase === 'setup' && state.turn === net.side;
+    if (ownSetup && !net.force) return;
+    if (!net.force && !net.mayWrite) return;   // nur wer gerade dran war, darf den Stand ändern
+    if (state.log.length > 30) state.log = state.log.slice(-30);
+    state.rev = (state.rev || 0) + 1; state.stamp = randomId(9);
+    net.sent = fingerprint(); net.force = false; net.mayWrite = !onlineWait();
+    pushState();
+  }
+  async function seal(obj) {
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, net.key, utf8.encode(JSON.stringify(obj))));
+    const out = new Uint8Array(12 + ct.length); out.set(iv); out.set(ct, 12); return out;
+  }
+  async function unseal(data, k) {
+    return JSON.parse(fromUtf8.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: data.subarray(0, 12) }, k, data.subarray(12))));
+  }
+  // Jedes Postfach, das noch nicht den aktuellen Stand hat, bekommt ihn (wieder)
+  async function pushState() {
+    const me = net;
+    if (!me || !me.key || !(state.rev > 0)) return;
+    const cur = me.pending || state, due = me.links.filter(l => l.settled && newer(cur, l.known));
+    if (!due.length) return renderOnline();
+    const { ai, lastRoll, ...rest } = cur;
+    const data = await seal(rest);
+    if (net === me) due.forEach(l => l.mq.publish(me.topic, data, true));
+  }
+  async function hello(reply) {
+    const me = net;
+    if (!me || !me.key || !me.side) return;
+    const data = await seal({ hi: me.side, rev: state.rev || 0, stamp: state.stamp || '', reply: !!reply, t: Date.now() });
+    if (net === me) me.links.forEach(l => l.settled && l.mq.publish(me.topic + '/p', data, false));
+  }
+  async function onMessage(me, link, topic, data) {
+    let msg;
+    try { msg = await unseal(data, me.key); } catch { if (topic === me.topic) link.known = {}; return; }   // fremde oder kaputte Nachricht: beim nächsten Takt neu ablegen
+    if (net !== me || !msg) return;
+    if (topic.endsWith('/p')) {
+      if (msg.hi !== OTHER[me.side]) return;
+      const was = peerOnline(); me.peerSeen = Date.now(); me.met = true;
+      if (msg.reply) hello(false);
+      if (newer(state, msg)) me.links.forEach(l => { l.known = {}; });   // Mitspieler hat einen alten Stand: neu ablegen
+      if (newer(state, msg)) pushState();
+      if (!was) renderOnline();
+      return;
+    }
+    if (newer(msg, link.known)) link.known = { rev: msg.rev, stamp: msg.stamp };
+    else if (newer(link.known, msg)) link.known = { rev: msg.rev, stamp: msg.stamp };
+    const cur = me.pending || state;
+    if (newer(msg, cur)) { try { adopt(cleanState(msg)); } catch { return; } }
+    else if (newer(cur, msg)) pushState();
+    renderOnline();
+  }
+  // Stand des Mitspielers übernehmen; ein neuer Schuss wird vorher mit seinen Würfeln nachgespielt
+  function adopt(next) {
+    const me = net;
+    if (busy) { me.pending = next; return; }
+    const finish = () => {
+      if (net !== me) return;
+      const use = me.pending && newer(me.pending, next) ? me.pending : next;
+      me.pending = null; state = use; me.sent = fingerprint(); me.mayWrite = !onlineWait();
+      selected = null; choices = []; showTargets(null);
+      if (dragging) { dragging.ghost.remove(); dragging = null; }
+      render(); renderOnline();
+    };
+    const s = next.shot, seen = state.shot ? state.shot.no : 0;
+    if (s && s.no === seen + 1 && s.turn !== me.side && state.phase === 'move' && !document.hidden) {
+      const before = { ...state, ships: s.ships, target: s.target, shooterId: s.shooterId, step: 'shoot', turn: s.turn };
+      const old = state; state = before;
+      if (shotTargets().some(t => t.id === s.target)) {
+        me.pending = next;
+        me.adopting = true; render(); me.adopting = false;
+        afterShot = finish; doRoll(s.dice); return;
+      }
+      state = old;
+    }
+    finish();
+  }
+
+  const peerOnline = () => !!net && Date.now() - (net.peerSeen || 0) < 50000;
+  // Nur auf der eigenen Webseite (oder beim Testen lokal) funktionieren Links; Datei- und Vorschau-Kopien leiten dorthin
+  const onSite = location.href.startsWith(SITE) || ['localhost', '127.0.0.1'].includes(location.hostname);
+  const onlineBox = document.getElementById('online');
+  const inviteLink = id => (onSite ? location.href.split('#')[0] : SITE) + '#spiel=' + id;
+  let boxHtml = '';
+  function renderOnline() {
+    let html = '';
+    if (net && !net.side) {
+      html = `<b>Du bist zu einer Seeschlacht eingeladen!</b>
+        <div class="row"><button id="joinRot" class="primary">Als Rot mitspielen</button>
+        <button id="joinBlau">Ich bin Blau und wechsle nur das Gerät</button></div>`;
+    } else if (net) {
+      const up = net.links.some(l => l.settled), peer = peerOnline();
+      const synced = !(state.rev > 0) || net.links.some(l => l.settled && !newer(state, l.known));
+      const kept = net.links.some(l => l.keeps && l.settled && !newer(state, l.known));
+      const text = !up ? 'Verbindung wird aufgebaut …' : !synced ? 'Zug wird übertragen …'
+        : peer ? 'Mitspieler ist online.' : 'Mitspieler ist gerade nicht da. ' + (kept ? 'Der Spielstand liegt bereit.' : 'Der Spielstand kommt an, sobald ihr beide gleichzeitig online seid.');
+      html = `<span class="dot ${!up || !synced ? 'wait' : peer ? 'on' : ''}"></span><b>Online-Spiel:</b> Du spielst ${SIDE[net.side].name}. ${text}` +
+        (net.side === 'blau' && !peer ? `<div class="row"><input id="link" readonly aria-label="Einladungslink" value="${esc(inviteLink(net.id))}">
+          <button id="copyLink" class="primary">Link kopieren</button>${navigator.share ? '<button id="shareLink">Teilen …</button>' : ''}</div>
+          <div class="small">Schick diesen Link deinem Mitspieler, zum Beispiel per Signal. Du kannst deine Schiffe schon aufstellen. Über denselben Link geht es auch später weiter.</div>` : '') +
+        `<div class="row"><button id="leaveOnline">Zurück zum Spiel an einem Gerät</button></div>`;
+    } else if (store.get(LAST)) {
+      html = 'Du hast eine Online-Partie offen. <button id="resumeOnline">Online-Partie fortsetzen</button>';
+    }
+    document.getElementById('onlineStart').hidden = !!net;
+    onlineBox.hidden = !html;
+    if (html !== boxHtml) { boxHtml = html; onlineBox.innerHTML = html; }
+  }
+  onlineBox.addEventListener('click', async e => {
+    const id = e.target.id;
+    if (id === 'joinRot') join('rot');
+    if (id === 'joinBlau') join('blau');
+    if (id === 'leaveOnline') { location.hash = ''; }
+    if (id === 'resumeOnline') { location.hash = 'spiel=' + store.get(LAST); }
+    if (id === 'shareLink') navigator.share({ title: 'Seeschlacht', text: 'Spielst du mit? Seeschlacht zu zweit:', url: inviteLink(net.id) }).catch(() => {});
+    if (id === 'copyLink') {
+      const inp = document.getElementById('link'); let ok = true;
+      try { await navigator.clipboard.writeText(inp.value); }
+      catch { inp.select(); ok = document.execCommand('copy'); }
+      e.target.textContent = ok ? 'Kopiert ✓' : 'Bitte von Hand kopieren';
+      setTimeout(() => { e.target.textContent = 'Link kopieren'; }, 2500);
+    }
+  });
+  document.getElementById('onlineStart').addEventListener('click', () => {
+    if (!onSite) { window.open(SITE + '#neu', '_blank', 'noopener'); return; }
+    location.hash = 'neu';
+  });
+
+  function join(side) {
+    store.set('seeschlacht-online-' + net.id + '-seite', side);
+    store.set(LAST, net.id);
+    net.side = side; net.sent = fingerprint(); net.mayWrite = !onlineWait();
+    render(); renderOnline(); hello(true);
+  }
+  async function openGame(id) {
+    const me = net = { id, side: null, links: [], key: null, mayWrite: false, sent: '' };
+    STORE = 'seeschlacht-online-' + id;
+    state = freshState();
+    try { const saved = JSON.parse(store.get(STORE)); if (saved) { state = cleanState(saved); } } catch {}
+    me.sent = fingerprint();
+    const side = store.get(STORE + '-seite');
+    if (side === 'blau' || side === 'rot') { me.side = side; me.mayWrite = !onlineWait(); store.set(LAST, id); }
+    render(); renderOnline();
+    const raw = await crypto.subtle.importKey('raw', utf8.encode(id), 'HKDF', false, ['deriveBits', 'deriveKey']);
+    const kdf = info => ({ name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(0), info: utf8.encode(info) });
+    const t = new Uint8Array(await crypto.subtle.deriveBits(kdf('topic'), raw, 128));
+    me.key = await crypto.subtle.deriveKey(kdf('key'), raw, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+    me.topic = 'seeschlacht/' + [...t].map(b => b.toString(16).padStart(2, '0')).join('');
+    if (net !== me) return;
+    BROKERS.forEach(url => {
+      const link = { settled: false, known: {}, run: 0, keeps: !LIVE_ONLY.test(url) };
+      link.mq = mqttConnect(url, [me.topic, me.topic + '/p'], {
+        ready() {   // erst kurz auf den abgelegten Stand warten, dann selbst schreiben
+          link.known = {}; const run = ++link.run;
+          setTimeout(() => { if (net !== me || run !== link.run) return; link.settled = true; pushState(); hello(true); renderOnline(); }, 1500);
+        },
+        down() { link.run++; link.settled = false; if (net === me) renderOnline(); },
+        message(topic, data) { onMessage(me, link, topic, data); }
+      });
+      me.links.push(link);
+    });
+    me.tick = setInterval(() => {
+      pushState(); renderOnline();
+      if (++me.n % 5 === 0) hello(false);
+    }, 4000);
+    me.n = 0;
+  }
+  function closeGame() {
+    if (!net) return;
+    clearInterval(net.tick); net.links.forEach(l => l.mq.close());
+    net = null; document.title = 'Seeschlacht';
+  }
+  // Link öffnen: #spiel=… = Partie, #neu = neue Partie als Blau, sonst Spiel an einem Gerät
+  function startFromLink() {
+    const m = location.hash.match(/^#spiel=([\w-]{20,60})$/);
+    if (m && net && net.id === m[1]) return;
+    if (location.hash === '#neu') {
+      const id = randomId(18);
+      store.set('seeschlacht-online-' + id + '-seite', 'blau');
+      location.replace('#spiel=' + id); return;
+    }
+    if (busy) { setTimeout(startFromLink, 500); return; }   // laufende Würfelanimation abwarten
+    const had = !!net;
+    closeGame();
+    selected = null; choices = []; showTargets(null);
+    if (m) { openGame(m[1]); return; }
+    if (had) {
+      STORE = 'seeschlacht-v7';
+      try { state = JSON.parse(store.get(STORE)) || freshState(); } catch { state = freshState(); }
+      render();
+    }
+    renderOnline();
+  }
+  addEventListener('hashchange', startFromLink);
+  const wakeUp = () => { if (net && !document.hidden) { net.links.forEach(l => l.mq.wake()); hello(true); pushState(); } };
+  document.addEventListener('visibilitychange', wakeUp);
+  addEventListener('online', wakeUp);
+
+  render();
+  startFromLink();
+  window.SEESCHLACHT = { MAP, get state() { return state; } };
+})();
+</script>
+</body>
+</html>
