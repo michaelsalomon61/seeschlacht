@@ -106,6 +106,8 @@
   .build-list button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; }
   .build-list svg { width: 72px; height: 33px; } .build-list button:disabled { color: #7a7466; background: #f1ece0; cursor: not-allowed; } .build-list button:disabled svg { opacity: .45; }
   .weights #buildInfo { margin-top: 0; }
+  .rules h2 { font-size: 18px; margin: 0; } .rules h3 { font-size: 14.5px; margin: 14px 0 4px; color: #2b5aa8; }
+  .rules p { margin: 0; color: #3d3a33; } .rules ul { margin: 0; padding-left: 18px; line-height: 1.45; color: #3d3a33; } .rules li { margin: 3px 0; }
   .ai-btn { display: block; width: 100%; margin: 4px 0 10px; padding: 7px 6px; font-weight: 600; font-size: 12.5px; }
   .ai-btn[hidden] { display: none; }
   .ai-btn.on { background: #9e2b20; border-color: #9e2b20; color: #fff; }
@@ -158,6 +160,7 @@
     .dicebar { gap: 10px; } .dice-result { width: auto; flex: 1; min-width: 0; } .dice-result .detail { display: block; font-size: 11.5px; line-height: 1.25; }
     .dice-btn { padding: 5px 7px; gap: 7px; } .die { width: 38px; height: 38px; } .die span { width: 7px; height: 7px; }
     .weights-btn { padding: 8px 7px; white-space: nowrap; } .weights-btn .tx { display: none; }
+    .rules table { font-size: 11.5px; } .rules th, .rules td { padding: 5px 2px; hyphens: auto; -webkit-hyphens: auto; } .weights.rules { padding: 10px; } .rules th { font-size: 10.5px; }
     .build-list { grid-template-columns: repeat(2, 1fr); }
     button { padding: 8px 12px; }
   }
@@ -175,30 +178,58 @@
           <div class="die" id="die1"></div><div class="die" id="die2"></div>
         </button>
         <div class="dice-result"><span class="sum" id="diceSum">–</span><span class="detail" id="diceDetail">Klick auf den Würfel</span></div>
-        <button id="weightsBtn" class="weights-btn" aria-expanded="false" aria-label="Gewichtung und Regeln"><span class="ic">⚖️</span><span class="tx"> Gewichtung</span></button>
+        <button id="weightsBtn" class="weights-btn" aria-expanded="false" aria-label="Regeln" title="Regeln"><span class="ic">📖</span><span class="tx"> Regeln</span></button>
         <button id="buildBtn" class="weights-btn" aria-expanded="false" title="Schiff bauen">🏗️<span class="tx"> Bauen</span> · 💰 <span class="n">0</span></button>
       </div>
       <div id="act" class="act"><span id="actText"></span><button id="diveBtn"></button><button id="passBtn" class="primary" data-pass="1"></button><button id="endSetup" class="primary">Aufstellung beenden</button><button id="noShot" class="primary">Zug beenden ohne Feuern</button></div>
       <div id="build" class="weights" hidden><p id="buildInfo"></p><div id="buildList" class="build-list"></div>
         <p>Ein Schatz bringt 5 Punkte, sobald er im eigenen Hafen ist.</p></div>
-      <div id="weights" class="weights" hidden>
+      <div id="weights" class="weights rules" hidden>
+        <h2>Spielregeln</h2>
+        <h3>Ziel</h3>
+        <p>Wer zuerst ein Schiff in den gegnerischen Hafen bringt, gewinnt. Versenken allein beendet das Spiel nicht.</p>
+        <h3>Ablauf</h3>
+        <ul>
+          <li>Zu Beginn stellt jeder alle Schiffe im eigenen Heimatgebiet auf. Danach wird abwechselnd gezogen, Blau beginnt.</li>
+          <li>In deinem Zug feuerst du mit einem Schiff, oder du ziehst ein Schiff. Das gezogene Schiff darf danach noch feuern, muss aber nicht.</li>
+          <li>In ein Feld passen höchstens 4 Schiffe. Inseln sind gesperrt. Schräg ziehen zählt als 1 Feld.</li>
+        </ul>
+        <h3>Schiffe</h3>
         <table>
           <thead><tr><th>Schiff</th><th>Feuerkraft</th><th>Treffer bis versenkt</th><th>Schussweite</th><th>Fahrt</th></tr></thead>
           <tbody id="weightsBody"></tbody>
         </table>
-        <p>Feuern ist freiwillig: Wer zieht, kann den Zug danach auch ohne Schuss beenden.
-           Schaden = Würfelsumme × Feuerkraft des Schützen. Gleiche Schiffe im selben Feld: zu zweit × 2, zu dritt × 3, zu viert × 4.
-           Beispiel: Kreuzer würfelt 8 → 10,4 Treffer = 35 % bei einem Kreuzer (30), ein U-Boot (10) sinkt.
-           Erfahrung: Wer ein Schiff versenkt, bekommt einen Erfahrungspunkt (★ am Schiff). Jeder Punkt gibt diesem Schiff 25 % mehr Feuerkraft.
-           Schätze: Wer seinen Zug direkt neben einer Insel mit Schatztruhe beendet, lädt den Schatz ein (einer je Schiff). Im eigenen Hafen bringt er 5 Punkte. Sinkt das Schiff vorher, ist der Schatz verloren. Nach 20 Runden liegt an derselben Stelle ein neuer.
-           Bauen: U-Boot 3, Zerstörer 3, Kreuzer 5, Schlachtschiff 10 Punkte. Das neue Schiff erscheint sofort im eigenen Hafen.
-           Beschädigte Schiffe fahren nur 1 Feld; im eigenen Hafen −10 % Schaden pro Zug.
-           Getauchte U-Boote sieht der Gegner nicht. Sichtbar werden sie, wenn ein gegnerischer Zerstörer im selben Feld oder in einem Nachbarfeld ist oder wenn sie beschädigt sind (dann müssen sie auftauchen und fahren wie alle beschädigten Schiffe nur 1 Feld). Nach vollständiger Reparatur können sie wieder tauchen.
-           Auftauchen: eigenes U-Boot mit der rechten Maustaste anklicken, oder antippen und oben „Auftauchen“ wählen. Aufgetaucht fährt es 2 Felder, ist aber für den Gegner sichtbar. Auf- und Abtauchen geht vor dem Ziehen und kostet keinen Zug.
-           U-Boote: Schlachtschiffe, Kreuzer und Zerstörer treffen ein aufgetauchtes U-Boot in ihrer normalen Schussweite. Ein getauchtes trifft nur der Zerstörer im selben Feld; U-Boote schießen auf jedes Schiff bis 1 Feld weit.
-           Hafen: Die Mauern sperren die Fahrt. Hinein und hinaus geht es nur durch die Einfahrt, bei Blau über B2, bei Rot über M13.
-           Sieg: Wer zuerst ein Schiff in den gegnerischen Hafen bringt, gewinnt. Versenken allein beendet das Spiel nicht.
-           Treibstoff: voller Tank = 60 Felder, jedes gefahrene Feld kostet 1 (Zahl rechts über dem Schiff). Mit leerem Tank kann ein Schiff nicht mehr fahren, aber noch feuern. Nach 2 Runden im eigenen Hafen ist der Tank wieder voll.</p>
+        <h3>Feuern und Schaden</h3>
+        <ul>
+          <li>Treffer = Würfelsumme × Feuerkraft. Beispiel: Ein Kreuzer würfelt 8, das sind 10,4 Treffer. Ein Kreuzer (30) hat dann 35 % Schaden, ein U-Boot (10) sinkt.</li>
+          <li>Gleiche Schiffe im selben Feld feuern gemeinsam: zu zweit × 2, zu dritt × 3, zu viert × 4.</li>
+          <li>Beschädigte Schiffe fahren nur 1 Feld.</li>
+          <li>Erfahrung: Wer ein Schiff versenkt, bekommt einen Erfahrungspunkt (★ am Schiff). Jeder Punkt gibt diesem Schiff 25 % mehr Feuerkraft.</li>
+        </ul>
+        <h3>U-Boote</h3>
+        <ul>
+          <li>Getauchte U-Boote sieht der Gegner nicht. Nur ein Zerstörer im selben Feld oder in einem Nachbarfeld entdeckt sie.</li>
+          <li>Auf- und abtauchen: mit der rechten Maustaste anklicken, oder antippen und oben den Knopf wählen. Das geht vor dem Ziehen und kostet keinen Zug.</li>
+          <li>Aufgetaucht fährt ein U-Boot 2 Felder, ist aber sichtbar. Jedes Schiff trifft es in seiner normalen Schussweite.</li>
+          <li>Ein getauchtes U-Boot treffen nur Zerstörer im selben Feld und U-Boote bis 1 Feld weit.</li>
+          <li>Beschädigte U-Boote müssen aufgetaucht bleiben, bis sie vollständig repariert sind.</li>
+        </ul>
+        <h3>Hafen und Treibstoff</h3>
+        <ul>
+          <li>Hafenmauern sperren die Fahrt. Hinein und hinaus geht es nur durch die Einfahrt, bei Blau über B2, bei Rot über M13.</li>
+          <li>Im eigenen Hafen sinkt der Schaden um 10 % pro Zug.</li>
+          <li>Ein voller Tank reicht für 60 Felder (Zahl rechts über dem Schiff). Mit leerem Tank kann ein Schiff nicht mehr fahren, aber noch feuern.</li>
+          <li>Nach 2 Runden im eigenen Hafen ist der Tank wieder voll.</li>
+        </ul>
+        <div id="ecoRules">
+          <h3>Schätze und Schiffbau</h3>
+          <ul>
+            <li>Beende deinen Zug direkt neben einer Insel mit Schatztruhe, dann lädt das Schiff den Schatz ein. Jedes Schiff trägt höchstens einen.</li>
+            <li>Im eigenen Hafen bringt ein Schatz 5 Punkte. Sinkt das Schiff vorher, ist er verloren.</li>
+            <li>Nach 20 Runden liegt an derselben Stelle ein neuer Schatz.</li>
+            <li>Bauen: U-Boot 3, Zerstörer 3, Kreuzer 5, Schlachtschiff 10 Punkte. Das neue Schiff erscheint sofort im eigenen Hafen. Bauen kostet keinen Zug, geht aber nur, bevor du ein Schiff ziehst.</li>
+          </ul>
+        </div>
       </div>
   </div>
   <div class="status-row"><div id="status" class="status"></div></div>
@@ -1050,7 +1081,7 @@ const MAP = {
   const buildBtn = document.getElementById('buildBtn'), buildBox = document.getElementById('build');
   function renderBuild() {
     const me = net ? net.side : state.ai ? 'blau' : state.turn, on = eco() && !!me;
-    buildBtn.hidden = !on;
+    buildBtn.hidden = !on; document.getElementById('ecoRules').hidden = !eco();
     if (!on) { buildBox.hidden = true; return; }
     const mine = !locked() && state.turn === me && mayBuild(), have = state.points[me];
     buildBtn.querySelector('.n').textContent = have;
@@ -1553,7 +1584,7 @@ const MAP = {
   }
   aiBtn.addEventListener('click', () => { state.ai = !state.ai; render(); });
 
-  // Gewichtungstabelle neben den Würfeln
+  // Schiffstabelle in den Regeln
   document.getElementById('weightsBody').innerHTML = TYPES.map(t => `<tr><td>${t.name}</td><td>${fmt(POWER[t.id] * 100)} %</td>
     <td>${HP[t.id]}</td><td>${FIRE_RANGE[t.id]} ${FIRE_RANGE[t.id] === 1 ? 'Feld' : 'Felder'}</td><td>${RANGE[t.id]} ${RANGE[t.id] === 1 ? 'Feld' : 'Felder'}${t.id === 'UB' ? ', aufgetaucht 2' : ''}</td></tr>`).join('');
   document.getElementById('weightsBtn').addEventListener('click', e => {
