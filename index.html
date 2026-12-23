@@ -180,7 +180,7 @@
            Beschädigte Schiffe fahren nur 1 Feld; im eigenen Hafen −10 % Schaden pro Zug.
            Getauchte U-Boote sieht der Gegner nicht. Sichtbar werden sie, wenn ein gegnerischer Zerstörer im selben Feld ist oder wenn sie beschädigt sind (dann müssen sie auftauchen und fahren wie alle beschädigten Schiffe nur 1 Feld). Nach vollständiger Reparatur können sie wieder tauchen.
            Auftauchen: eigenes U-Boot mit der rechten Maustaste anklicken, oder antippen und oben „Auftauchen“ wählen. Aufgetaucht fährt es 2 Felder, ist aber für den Gegner sichtbar. Auf- und Abtauchen geht vor dem Ziehen und kostet keinen Zug.
-           U-Boote: Schlachtschiffe, Kreuzer und Zerstörer treffen ein U-Boot nur im selben Feld, ein getauchtes nur der Zerstörer; U-Boote schießen auf jedes Schiff bis 1 Feld weit.
+           U-Boote: Schlachtschiffe, Kreuzer und Zerstörer treffen ein aufgetauchtes U-Boot in ihrer normalen Schussweite. Ein getauchtes trifft nur der Zerstörer im selben Feld; U-Boote schießen auf jedes Schiff bis 1 Feld weit.
            Sieg: Wer zuerst ein Schiff in den gegnerischen Hafen bringt, gewinnt. Versenken allein beendet das Spiel nicht.
            Treibstoff: voller Tank = 60 Felder, jedes gefahrene Feld kostet 1 (Zahl rechts über dem Schiff). Mit leerem Tank kann ein Schiff nicht mehr fahren, aber noch feuern. Nach 2 Runden im eigenen Hafen ist der Tank wieder voll.</p>
       </div>
@@ -667,7 +667,7 @@ const MAP = {
     } else {
       const ts = shotTargets();
       st.innerHTML = `<b>${p} ist am Zug:</b> Ein Schiff bewegen (Schlachtschiff 2, Kreuzer 3, Zerstörer 3, U-Boot 1 Feld, aufgetaucht 2; beschädigt nur 1 Feld). U-Boot auf- oder abtauchen: Rechtsklick, oder antippen und oben den Knopf wählen` +
-        (ts.length ? ` <b>oder</b> feuern: Ziel mit Fadenkreuz anklicken (Schussweite: Schlachtschiff 3, Kreuzer 2, Zerstörer und U-Boot 1 Feld; U-Boote sind nur aus dem selben Feld zu treffen, getauchte nur von Zerstörern).<br>` +
+        (ts.length ? ` <b>oder</b> feuern: Ziel mit Fadenkreuz anklicken (Schussweite: Schlachtschiff 3, Kreuzer 2, Zerstörer und U-Boot 1 Feld; getauchte U-Boote treffen nur Zerstörer im selben Feld, aufgetauchte jedes Schiff).<br>` +
           ts.map(t => `<button class="tgt" data-t="${t.id}">🎯 ${t.type}${t.n} auf ${cellName(t.pos)}${multFor(t) > 1 ? ` · ×${multFor(t)}` : ''}</button>`).join('') : '.');
       btn.hidden = true;
     }
@@ -723,11 +723,10 @@ const MAP = {
   // Schussweite je Typ (Salo): Felder in jede Richtung, auch diagonal, über Inseln hinweg
   const FIRE_RANGE = { SS: 3, KR: 2, ZR: 1, UB: 1 };
   const dist = (a, b) => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]));
-  // Salo: U-Boote treffen andere Schiffe nur im selben Feld; U-Boote schießen selbst bis 1 Feld weit
-  const fireReach = (type, targetType) => type !== 'UB' && targetType === 'UB' ? 0 : FIRE_RANGE[type];
-  // Getauchte U-Boote bekämpfen nur Zerstörer (im selben Feld) und andere U-Boote; aufgetauchte jedes Schiff im selben Feld
-  const canHit = (sh, t) => t.type !== 'UB' || isUp(t) || sh.type === 'ZR' || sh.type === 'UB';
-  const inFireRange = (sh, t) => !!sh.pos && !!t.pos && canHit(sh, t) && dist(sh.pos, t.pos) <= fireReach(sh.type, t.type);
+  // Reichweite von sh auf t (Salo): Getauchte U-Boote bekämpfen nur Zerstörer (im selben Feld) und andere U-Boote.
+  // Aufgetauchte U-Boote trifft jedes Schiff in seiner normalen Schussweite. -1 = kann nicht treffen
+  const fireReach = (sh, t) => t.type === 'UB' && !isUp(t) && sh.type !== 'UB' ? (sh.type === 'ZR' ? 0 : -1) : FIRE_RANGE[sh.type];
+  const inFireRange = (sh, t) => !!sh.pos && !!t.pos && dist(sh.pos, t.pos) <= fireReach(sh, t);
   // Gegnerische Schiffe im selben oder einem benachbarten Feld (auch diagonal) eines eigenen Schiffes
   // Pro Runde schießt höchstens ein Schiff je Seite: erst der Spieler am Zug,
   // dann darf das beschossene Schiff (wenn es überlebt) einmal zurückschießen.
@@ -1320,7 +1319,7 @@ const MAP = {
                           .sort((a, b) => (b.damage || 0) - (a.damage || 0) || fuelOf(a) - fuelOf(b))[0];
     if (hurt) {
       const dest = bestMove(hurt, cell => -Math.min(...MAP.harbors[AI_SIDE].map(h => cheb(cell, h)))
-                                          - .3 * foeShips().filter(f => cheb(f.pos, cell) <= fireReach(f.type, hurt.type)).length);
+                                          - .3 * foeShips().filter(f => cheb(f.pos, cell) <= fireReach(f, hurt)).length);
       if (dest && dest.score > -Math.min(...MAP.harbors[AI_SIDE].map(h => cheb(hurt.pos, h)))) return aiMove(hurt, dest.cell);
     }
     if (ts.length) return aiFire(bestTarget(ts));
@@ -1330,7 +1329,7 @@ const MAP = {
     for (const s of aiShips().filter(s => !s.damage && !resting(s) && !thirsty(s))) {
       const m = bestMove(s, cell => {
         const d = Math.min(99, ...foeShips().map(f => cheb(f.pos, cell)));
-        const adj = foeShips().filter(f => cheb(f.pos, cell) <= fireReach(s.type, f.type));   // in eigener Schussweite
+        const adj = foeShips().filter(f => cheb(f.pos, cell) <= fireReach(s, f));   // in eigener Schussweite
         const same = shipsAt(...cell).filter(o => o.owner === s.owner && o.type === s.type && o !== s).length;
         const pair = s.type === 'UB' ? Math.min(same, 3) * 3 : (same ? 3 : 0);   // Gruppen bilden
         const guard = foeShips().some(threat) && MAP.harbors[AI_SIDE].some(h => cheb(h, cell) <= FIRE_RANGE[s.type]) ? 30 : 0;
