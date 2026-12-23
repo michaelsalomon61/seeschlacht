@@ -113,6 +113,8 @@
                      55% { opacity: .9; transform: translate(2px,-9px) scaleY(1) } 68%, 100% { opacity: 0; transform: translate(2px,-12px) scaleY(1.2) } }
   .gull { animation: flap .55s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: center; }
   @keyframes flap { from { transform: scaleY(1) } to { transform: scaleY(-.55) } }
+  .ping { transform-box: fill-box; transform-origin: center; animation: ping 1.8s ease-out infinite; }
+  @keyframes ping { from { transform: scale(.25); opacity: .95 } to { transform: scale(1.15); opacity: 0 } }
   .beacon { animation: beacon 2.2s ease-in-out infinite; }
   @keyframes beacon { 50% { opacity: .05 } }
   .flame { transform-box: fill-box; transform-origin: 50% 100%; animation: flicker .5s ease-in-out infinite alternate; }
@@ -124,7 +126,7 @@
   @keyframes shake { 25% { transform: translateX(-3px) rotate(-3deg) } 75% { transform: translateX(3px) rotate(3deg) } }
   .pop { animation: pop 1.9s ease-out forwards; }
   @keyframes pop { 0% { opacity: 0; transform: translateY(6px) } 15% { opacity: 1; transform: none } 80% { opacity: 1 } 100% { opacity: 0; transform: translateY(-8px) } }
-  @media (prefers-reduced-motion: reduce) { .sink, .bubble, .flash, .splash, .flame, .smoke, .shake, .dice-btn.ready, .turnmark { animation-duration: .01s !important; } }
+  @media (prefers-reduced-motion: reduce) { .ping { animation: none; opacity: .6; } .sink, .bubble, .flash, .splash, .flame, .smoke, .shake, .dice-btn.ready, .turnmark { animation-duration: .01s !important; } }
   .online { background: #fffdf7; border: 1px solid #d6ccb6; border-radius: 10px; padding: 10px 14px; margin: 0 0 12px; font-size: 14px; line-height: 1.45; }
   .online[hidden] { display: none; }
   .online .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
@@ -178,9 +180,10 @@
            Schaden = Würfelsumme × Feuerkraft des Schützen. Gleiche Schiffe im selben Feld: zu zweit × 2, zu dritt × 3, zu viert × 4.
            Beispiel: Kreuzer würfelt 8 → 8 Treffer = 27 % bei einem Kreuzer (30), 80 % bei einem U-Boot (10).
            Beschädigte Schiffe fahren nur 1 Feld; im eigenen Hafen −10 % Schaden pro Zug.
-           Getauchte U-Boote sieht der Gegner nicht. Sichtbar werden sie, wenn ein gegnerischer Zerstörer im selben Feld ist oder wenn sie beschädigt sind (dann müssen sie auftauchen und fahren wie alle beschädigten Schiffe nur 1 Feld). Nach vollständiger Reparatur können sie wieder tauchen.
+           Getauchte U-Boote sieht der Gegner nicht. Sichtbar werden sie, wenn ein gegnerischer Zerstörer im selben Feld oder in einem Nachbarfeld ist oder wenn sie beschädigt sind (dann müssen sie auftauchen und fahren wie alle beschädigten Schiffe nur 1 Feld). Nach vollständiger Reparatur können sie wieder tauchen.
            Auftauchen: eigenes U-Boot mit der rechten Maustaste anklicken, oder antippen und oben „Auftauchen“ wählen. Aufgetaucht fährt es 2 Felder, ist aber für den Gegner sichtbar. Auf- und Abtauchen geht vor dem Ziehen und kostet keinen Zug.
            U-Boote: Schlachtschiffe, Kreuzer und Zerstörer treffen ein aufgetauchtes U-Boot in ihrer normalen Schussweite. Ein getauchtes trifft nur der Zerstörer im selben Feld; U-Boote schießen auf jedes Schiff bis 1 Feld weit.
+           Hafen: Die Mauern sperren die Fahrt. Hinein und hinaus geht es nur durch die Einfahrt, bei Blau über B2, bei Rot über M13.
            Sieg: Wer zuerst ein Schiff in den gegnerischen Hafen bringt, gewinnt. Versenken allein beendet das Spiel nicht.
            Treibstoff: voller Tank = 60 Felder, jedes gefahrene Feld kostet 1 (Zahl rechts über dem Schiff). Mit leerem Tank kann ein Schiff nicht mehr fahren, aber noch feuern. Nach 2 Runden im eigenen Hafen ist der Tank wieder voll.</p>
       </div>
@@ -223,6 +226,7 @@ const MAP = {
     blau: [[0,0],[0,1],[1,0]],
     rot:  [[13,13],[13,12],[12,13]]
   },
+  gates: { blau: [1,1], rot: [12,12] },   // Feld vor der Hafeneinfahrt: B2 bzw. M13. Nur von dort geht es in den Hafen und hinaus
   islands: [
     { name: "Felseninsel",  style: "rock",  cells: [[1,7],[2,6]] },
     { name: "Nordostinsel", style: "green", cells: [[1,11],[2,11],[3,12]] },
@@ -425,6 +429,17 @@ const MAP = {
       el('circle', { cx: x, cy: y, r: 5, fill: c, opacity: .25, class: 'beacon' }, g);
       el('circle', { cx: x, cy: y, r: 2.4, fill: c, stroke: '#fff', 'stroke-width': .8 }, g);
     }
+    // Fahrrinne durch die Einfahrt: gestrichelte Linie mit Pfeil und Beschriftung im Feld davor
+    {
+      const line = (a, b) => { const [x1, y1] = P(...a), [x2, y2] = P(...b); return `M${x1} ${y1}L${x2} ${y2}`; };
+      el('path', { d: line([1.62, 1.62], [.86, .86]), stroke: '#fff', 'stroke-width': 2.6, 'stroke-dasharray': '5 3.5', opacity: .95, fill: 'none' }, g);
+      const [ax, ay] = P(.72, .72), k = mir ? -1 : 1;
+      el('path', { d: `M${ax} ${ay}l${9 * k} ${2.5 * k}l${-6.5 * k} ${6.5 * k}Z`, fill: '#fff' }, g);
+      const [tx, ty] = P(1.5, 1.86);
+      const t = el('text', { x: tx, y: ty + (mir ? 3 : 2), 'text-anchor': 'middle', 'font-size': 8.5, 'font-weight': 700, fill: col, stroke: '#fff',
+        'stroke-width': 2, 'paint-order': 'stroke', 'font-family': 'system-ui, sans-serif' }, g);
+      t.textContent = 'Einfahrt';
+    }
     // Leuchtturm auf der Molenecke
     {
       const [x, y] = P(2, 1);
@@ -526,11 +541,14 @@ const MAP = {
   const save = () => { try { localStorage.setItem(STORE, JSON.stringify(state)); } catch {} };
   const shipName = s => `${TYPE[s.type].name} ${s.n}`;
   const shipsAt = (r, c) => state.ships.filter(s => s.pos && s.pos[0] === r && s.pos[1] === c);
-  // --- Verborgene U-Boote (Salo): Der Gegner sieht ein U-Boot nur, wenn einer seiner Zerstörer im selben Feld
+  // --- Verborgene U-Boote (Salo): Der Gegner sieht ein U-Boot nur, wenn einer seiner Zerstörer im selben Feld oder in einem Nachbarfeld
   // ist oder wenn es aufgetaucht ist (freiwillig oder weil es beschädigt ist). Nach Spielende ist alles sichtbar.
+  const SIGHT = 1;   // Zerstörer entdecken U-Boote im eigenen Feld und in allen Nachbarfeldern, auch diagonal (Salo)
   const seenBy = (s, side) => s.owner === side || s.type !== 'UB' || !s.pos || state.phase === 'over' || isUp(s) ||
-    state.ships.some(d => d.owner === side && d.type === 'ZR' && d.pos && d.pos[0] === s.pos[0] && d.pos[1] === s.pos[1]);
+    state.ships.some(d => d.owner === side && d.type === 'ZR' && d.pos && dist(d.pos, s.pos) <= SIGHT);
   const submerged = s => s.type === 'UB' && !!s.pos && !seenBy(s, OTHER[s.owner]);
+  // getauchtes U-Boot, das ein gegnerischer Zerstörer entdeckt hat
+  const spotted = s => s.type === 'UB' && !!s.pos && !isUp(s) && !submerged(s) && state.phase !== 'over';
   // An einem Gerät: nach jedem Zugwechsel bleiben alle getauchten U-Boote verborgen, bis der Nächste übernimmt
   const passWait = () => !net && !state.ai && state.phase !== 'over' && state.seat !== state.turn && state.ships.some(submerged);
   // Wessen Sicht zeigt der Bildschirm? online: die eigene, gegen den Computer: Blau, sonst der Spieler am Zug (null = Übergabe)
@@ -602,6 +620,12 @@ const MAP = {
       const k = key(...s.pos); if (!byCell.has(k)) byCell.set(k, []); byCell.get(k).push(s);
     });
     for (const list of byCell.values()) {
+      if (list.some(spotted)) {   // Sonar: Feld mit entdecktem U-Boot auffällig markieren
+        const [r, c] = list[0].pos, cx = X(c) + S / 2, cy = Y(r) + S / 2;
+        const m = el('g', { class: 'spotted', 'pointer-events': 'none' }, shipLayer);
+        m.innerHTML = `<rect x="${X(c) + 1.5}" y="${Y(r) + 1.5}" width="${S - 3}" height="${S - 3}" rx="5" fill="rgba(255,150,0,.22)" stroke="#e06a00" stroke-width="2.5" stroke-dasharray="6 3"/>
+          <circle cx="${cx}" cy="${cy}" r="${S * .8}" fill="none" stroke="#e06a00" stroke-width="2.5" class="ping"/>`;
+      }
       list.forEach((s, i) => {
         const [cx, cy] = slotCenter(s.pos, i, list.length);
         const scale = SHIP_SCALE; // immer gleich groß: 4 passen untereinander auf ein Feld
@@ -693,7 +717,7 @@ const MAP = {
     if (sub) db.textContent = sub.surfaced ? `${sub.type}${sub.n} abtauchen (1 Feld, unsichtbar)` : `${sub.type}${sub.n} auftauchen (2 Felder, sichtbar)`;
     const gun = state.ships.find(s => s.id === state.shooterId);
     if (busy) ns.hidden = true;
-    at.textContent = ns.hidden ? '' : state.target ? 'Ziel gewählt: jetzt würfeln.' : gun ? `${gun.type}${gun.n} darf feuern, muss aber nicht.` : '';
+    at.textContent = ns.hidden ? '' : state.target ? 'Ziel gewählt: jetzt würfeln.' : gun ? `${gun.type === 'ZR' && state.ships.some(s => s.owner !== gun.owner && spotted(s) && dist(s.pos, gun.pos) <= SIGHT) ? '🔎 U-Boot entdeckt! ' : ''}${gun.type}${gun.n} darf feuern, muss aber nicht.` : '';
     const ready = isShooting() && !!state.target;
     document.getElementById('roll').classList.toggle('ready', ready);
     document.getElementById('roll').disabled = busy || onlineWait() || passWait() || (state.phase === 'move' && !(isShooting() && state.target));
@@ -756,11 +780,14 @@ const MAP = {
     const cost = step ? step[2] : 1;
     ship.fuel = Math.max(0, fuelOf(ship) - cost);
     const from = cellName(ship.pos), hidBefore = submerged(ship), no = `${state.moveNo + 1}. ${PLAYER[ship.owner]}: `;
+    const hiddenFoes = state.ships.filter(s => s.owner !== ship.owner && submerged(s));
     ship.pos = cell;
     const hidAfter = submerged(ship), full = `${no}${ship.type}${ship.n} ${from} → ${cellName(cell)} (⛽ ${ship.fuel})`;
     if (!hidBefore && !hidAfter) state.log.push(full);
     else logSecret(ship.owner, full, hidBefore && hidAfter ? `${no}ein U-Boot fährt getaucht`
       : `${no}${ship.type}${ship.n} ${hidBefore ? '?' : from} → ${hidAfter ? '?' : cellName(cell)}`);
+    hiddenFoes.filter(spotted).forEach(s => state.log.push(`🔎 ${ship.type}${ship.n} entdeckt ${s.type}${s.n} in ${cellName(s.pos)}!`));
+    if (hidBefore && spotted(ship)) state.log.push(`🔎 ${ship.type}${ship.n} wird in ${cellName(cell)} von einem Zerstörer entdeckt!`);
     ship.refuel = 0;            // wer fährt, unterbricht das Tanken
     ship.movedThisTurn = true;
   }
@@ -878,7 +905,27 @@ const MAP = {
     }, sinks ? 2000 : hit ? 1500 : 1100);
   }
 
-  // Erreichbare Felder: bis zu 'steps' Schritte (auch diagonal), nicht über Inseln
+  // Hafenmauern (Salo): Zwischen Hafen und offener See geht es nur über das Feld vor der Einfahrt
+  const harborAt = new Map(Object.entries(MAP.harbors).flatMap(([side, cells]) => cells.map(c => [key(...c), side])));
+  function walled(a, b) {
+    const ha = harborAt.get(key(...a)), hb = harborAt.get(key(...b));
+    if (ha === hb) return false;
+    const gate = MAP.gates[ha || hb], out = ha ? b : a;
+    return out[0] !== gate[0] || out[1] !== gate[1];
+  }
+  // Fahrstrecke bis zum Hafen einer Seite, um Inseln und Mauern herum (für den Computergegner)
+  const harborMaps = {};
+  function harborDist(side, cell) {
+    if (!harborMaps[side]) {
+      const d = harborMaps[side] = new Map(MAP.harbors[side].map(c => [key(...c), 0])), q = MAP.harbors[side].slice();
+      while (q.length) {
+        const c = q.shift();
+        for (const [r, k] of reachable(c, 1)) if (!d.has(key(r, k))) { d.set(key(r, k), d.get(key(...c)) + 1); q.push([r, k]); }
+      }
+    }
+    return harborMaps[side].get(key(...cell)) ?? 99;
+  }
+  // Erreichbare Felder: bis zu 'steps' Schritte (auch diagonal), nicht über Inseln und Hafenmauern
   function reachable(from, steps) {
     const dist = new Map([[key(...from), 0]]), queue = [from], out = [];
     while (queue.length) {
@@ -886,7 +933,7 @@ const MAP = {
       if (d === steps) continue;
       for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
         const nr = r + dr, nc = c + dc, k = key(nr, nc);
-        if ((!dr && !dc) || nr < 0 || nc < 0 || nr >= N || nc >= N || islandAt.has(k) || dist.has(k)) continue;
+        if ((!dr && !dc) || nr < 0 || nc < 0 || nr >= N || nc >= N || islandAt.has(k) || dist.has(k) || walled([r, c], [nr, nc])) continue;
         dist.set(k, d + 1); queue.push([nr, nc]); out.push([nr, nc, d + 1]);
       }
     }
@@ -952,6 +999,8 @@ const MAP = {
     if (ship.pos && ship.pos[0] === r && ship.pos[1] === c) return 'gleiches Feld';
     if (fuelOf(ship) <= 0) return 'Tank leer – erst im eigenen Hafen auftanken';
     return reachable(ship.pos, rangeOf(ship)).some(([a, b]) => a === r && b === c) ? null
+      : harborAt.get(key(r, c)) !== harborAt.get(key(...ship.pos)) && dist(ship.pos, cell) <= rangeOf(ship)
+        ? `Hafenmauer – nur durch die Einfahrt bei ${cellName(MAP.gates[harborAt.get(key(r, c)) || harborAt.get(key(...ship.pos))])}`
       : fuelOf(ship) < topSpeed(ship) ? `zu weit (nur noch ${fuelOf(ship)} Treibstoff)`
       : ship.damage > 0 ? 'zu weit (beschädigt: nur 1 Feld)'
       : `zu weit (${TYPE[ship.type].name}: max. ${topSpeed(ship)} ${topSpeed(ship) === 1 ? 'Feld' : 'Felder'}${ship.type === 'UB' && !ship.surfaced ? ', aufgetaucht 2' : ''})`;
@@ -1313,14 +1362,14 @@ const MAP = {
     const killable = ts.filter(t => (t.damage || 0) + damageFor(t, 7).add >= 100);   // mit Durchschnittswurf versenkbar
     if (killable.length) return aiFire(bestTarget(killable));     // angeschlagenen Gegner erledigen
     // beschädigtes Schiff außerhalb des Hafens in Sicherheit bringen
-    const toHarbor = s => Math.min(...MAP.harbors[AI_SIDE].map(h => cheb(s.pos, h)));
+    const toHarbor = s => harborDist(AI_SIDE, s.pos);
     const thirsty = s => fuelOf(s) > 0 && fuelOf(s) <= toHarbor(s) + 6;   // rechtzeitig zum Tanken
     const hurt = aiShips().filter(s => (s.damage > 0 || thirsty(s)) && !inHarbor(s) && fuelOf(s) > 0)
                           .sort((a, b) => (b.damage || 0) - (a.damage || 0) || fuelOf(a) - fuelOf(b))[0];
     if (hurt) {
-      const dest = bestMove(hurt, cell => -Math.min(...MAP.harbors[AI_SIDE].map(h => cheb(cell, h)))
+      const dest = bestMove(hurt, cell => -harborDist(AI_SIDE, cell)
                                           - .3 * foeShips().filter(f => cheb(f.pos, cell) <= fireReach(f, hurt)).length);
-      if (dest && dest.score > -Math.min(...MAP.harbors[AI_SIDE].map(h => cheb(hurt.pos, h)))) return aiMove(hurt, dest.cell);
+      if (dest && dest.score > -harborDist(AI_SIDE, hurt.pos)) return aiMove(hurt, dest.cell);
     }
     if (ts.length) return aiFire(bestTarget(ts));
     // sonst: ein gesundes Schiff auf den nächsten Gegner zufahren, möglichst gleich in Schussposition
@@ -1333,7 +1382,7 @@ const MAP = {
         const same = shipsAt(...cell).filter(o => o.owner === s.owner && o.type === s.type && o !== s).length;
         const pair = s.type === 'UB' ? Math.min(same, 3) * 3 : (same ? 3 : 0);   // Gruppen bilden
         const guard = foeShips().some(threat) && MAP.harbors[AI_SIDE].some(h => cheb(h, cell) <= FIRE_RANGE[s.type]) ? 30 : 0;
-        const raid = -.15 * Math.min(...MAP.harbors[OTHER[AI_SIDE]].map(h => cheb(h, cell)));   // Richtung gegnerischer Hafen
+        const raid = -.15 * harborDist(OTHER[AI_SIDE], cell);   // Richtung gegnerischer Hafen
         return guard + raid + (adj.length ? 10 + Math.max(...adj.map(f => f.damage || 0)) / 10 - adj.length + pair : -d + pair * .3)
                + TYPE_VALUE[s.type] * .1 + Math.random() * .5;
       });
@@ -1347,7 +1396,8 @@ const MAP = {
   }
   function bestMove(ship, scoreFn) {
     let best = null;
-    for (const cell of reachable(ship.pos, rangeOf(ship))) {
+    for (const [r, c] of reachable(ship.pos, rangeOf(ship))) {
+      const cell = [r, c];
       if (!canDrop(ship, cell)) continue;
       const score = scoreFn(cell);
       if (!best || score > best.score) best = { cell, score };
