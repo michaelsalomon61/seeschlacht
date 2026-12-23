@@ -190,7 +190,7 @@
            Schaden = Würfelsumme × Feuerkraft des Schützen. Gleiche Schiffe im selben Feld: zu zweit × 2, zu dritt × 3, zu viert × 4.
            Beispiel: Kreuzer würfelt 8 → 10,4 Treffer = 35 % bei einem Kreuzer (30), ein U-Boot (10) sinkt.
            Erfahrung: Wer ein Schiff versenkt, bekommt einen Erfahrungspunkt (★ am Schiff). Jeder Punkt gibt diesem Schiff 25 % mehr Feuerkraft.
-           Schätze: Wer seinen Zug direkt neben einer Insel mit Schatztruhe beendet, lädt den Schatz ein (einer je Schiff). Im eigenen Hafen bringt er 5 Punkte. Sinkt das Schiff vorher, ist der Schatz verloren. Nach 5 Runden liegt an derselben Stelle ein neuer.
+           Schätze: Wer seinen Zug direkt neben einer Insel mit Schatztruhe beendet, lädt den Schatz ein (einer je Schiff). Im eigenen Hafen bringt er 5 Punkte. Sinkt das Schiff vorher, ist der Schatz verloren. Nach 20 Runden liegt an derselben Stelle ein neuer.
            Bauen: U-Boot 3, Zerstörer 3, Kreuzer 5, Schlachtschiff 10 Punkte. Das neue Schiff erscheint sofort im eigenen Hafen.
            Beschädigte Schiffe fahren nur 1 Feld; im eigenen Hafen −10 % Schaden pro Zug.
            Getauchte U-Boote sieht der Gegner nicht. Sichtbar werden sie, wenn ein gegnerischer Zerstörer im selben Feld oder in einem Nachbarfeld ist oder wenn sie beschädigt sind (dann müssen sie auftauchen und fahren wie alle beschädigten Schiffe nur 1 Feld). Nach vollständiger Reparatur können sie wieder tauchen.
@@ -249,7 +249,7 @@ const MAP = {
     { name: "Südinsel",     style: "sand",  cells: [[11,4],[12,5],[12,6]] },
     { name: "Schatzinsel",  style: "sand",  cells: [[6,6],[6,7],[7,6],[7,7]], eco: true }   // Mitte; fehlt in Partien von vor dem Schatz-Umbau
   ],
-  treasures: [[6,6],[7,7],[2,11],[11,1]]   // Inselfelder mit Schatztruhe
+  treasures: [[6.5,6.5],[2,11],[11,1]]   // Schatztruhen: genau in der Mitte der Schatzinsel (für beide gleich weit), sonst auf einem Inselfeld
 };
 </script>
 
@@ -537,11 +537,14 @@ const MAP = {
   });
   let net = null;   // laufende Online-Partie, sonst null (siehe Abschnitt „Online zu zweit“)
   let state;
+  // Partien vom 23.12.2026 hatten zwei Schätze in der Mitte: den zweiten streichen, damit die Plätze stimmen
+  const chestList = t => Array.isArray(t) && t.length === MAP.treasures.length + 1 ? [t[0], ...t.slice(2)] : t;
   function loadLocal() {
     try { state = JSON.parse(localStorage.getItem(STORE)) || freshState(); } catch { state = freshState(); }
     // Alter Spielstand mitten in der Aufstellung: auf die neue Flotte und die neuen Regeln heben
     if (state.phase === 'setup' && (!state.eco || state.ships.length < freshState().ships.length))
-      state = { ...freshState(), ...state, eco: true, ships: freshState().ships.map(s => state.ships.find(o => o.id === s.id) || s) };
+      state = { ...freshState(), ...state, eco: true, treasures: freshState().treasures, ships: freshState().ships.map(s => state.ships.find(o => o.id === s.id) || s) };
+    state.treasures = chestList(state.treasures);
   }
   loadLocal();
   const OTHER = { blau: 'rot', rot: 'blau' };
@@ -868,7 +871,7 @@ const MAP = {
     state.step = 'move'; state.target = null; state.returnFrom = null; state.shooterId = null;
     state.moveNo++; state.turn = OTHER[state.turn];
     if (eco()) state.treasures.forEach((due, i) => {
-      if (due && due === state.moveNo) state.log.push(`💰 Neuer Schatz auf der Insel in ${cellName(MAP.treasures[i])}`);
+      if (due && due === state.moveNo) state.log.push(`💰 Neuer Schatz auf der ${islandAt.get(key(...MAP.treasures[i].map(Math.floor)))}`);
     });
   }
   // Nach dem Ziehen darf das gezogene Schiff sofort feuern (falls ein Gegner daneben steht)
@@ -993,7 +996,8 @@ const MAP = {
   }
   const harborDist = (side, cell) => seaDist(side, MAP.harbors[side], cell);
   // Fahrstrecke bis neben eine Schatztruhe
-  const treasureDist = (i, cell) => seaDist('schatz' + i, reachable(MAP.treasures[i], 1).map(([r, c]) => [r, c]), cell);
+  const chestSides = i => Array.from({ length: N * N }, (_, k) => [Math.floor(k / N), k % N]).filter(c => besideChest(i, c) && !islandAt.has(key(...c)));
+  const treasureDist = (i, cell) => seaDist('schatz' + i, chestSides(i), cell);
   // Erreichbare Felder: bis zu 'steps' Schritte (auch diagonal), nicht über Inseln und Hafenmauern
   function reachable(from, steps) {
     const dist = new Map([[key(...from), 0]]), queue = [from], out = [];
@@ -1011,9 +1015,10 @@ const MAP = {
 
   // --- Schätze und Schiffbau (Salo) --------------------------------------------
   // Wer seinen Zug direkt neben einer Schatztruhe beendet, lädt sie ein. Im eigenen Hafen bringt sie Punkte, mit denen neue Schiffe bezahlt werden.
-  const TREASURE_POINTS = 5, TREASURE_ROUNDS = 5, COST = { UB: 3, ZR: 3, KR: 5, SS: 10 };
+  const TREASURE_POINTS = 5, TREASURE_ROUNDS = 20, COST = { UB: 3, ZR: 3, KR: 5, SS: 10 };
   const MAX_FLEET = 30;   // Obergrenze je Spieler, versenkte eingerechnet
   const treasureAt = i => (state.treasures[i] || 0) <= state.moveNo;
+  const besideChest = (i, cell) => dist(MAP.treasures[i], cell) <= 1.5;   // 1,5: Felder rund um die vier Felder der Schatzinsel
   const pointsText = n => `${n} ${n === 1 ? 'Punkt' : 'Punkte'}`;
   function handleTreasure(ship) {
     if (!eco()) return;
@@ -1021,7 +1026,7 @@ const MAP = {
       ship.cargo = false; state.points[ship.owner] += TREASURE_POINTS;
       state.log.push(`💰 ${PLAYER[ship.owner]} bringt einen Schatz in den Hafen: +${TREASURE_POINTS} Punkte (jetzt ${state.points[ship.owner]})`);
     } else if (!ship.cargo) {
-      const i = MAP.treasures.findIndex((cell, i) => treasureAt(i) && dist(cell, ship.pos) <= 1);
+      const i = MAP.treasures.findIndex((cell, i) => treasureAt(i) && besideChest(i, ship.pos));
       if (i < 0) return;
       ship.cargo = true; state.treasures[i] = state.moveNo + 2 * TREASURE_ROUNDS;   // eine Runde = beide Spieler waren einmal dran
       const full = `💰 ${ship.type}${ship.n} hat einen Schatz geladen. Jetzt ab in den eigenen Hafen!`;
@@ -1082,7 +1087,7 @@ const MAP = {
 
   function describe(r, c) {
     const k = key(r, c);
-    const ti = eco() ? MAP.treasures.findIndex(([a, b]) => a === r && b === c) : -1;
+    const ti = eco() ? MAP.treasures.findIndex(t => dist(t, [r, c]) < 1) : -1;
     return islandAt.has(k) ? 'Insel (' + islandAt.get(k) + ')' + (ti < 0 ? '' : treasureAt(ti) ? ', hier liegt ein Schatz: Zug direkt daneben beenden' : ', nächster Schatz kommt bald')
       : blue.has(k) ? 'Heimatgebiet Blau' : red.has(k) ? 'Heimatgebiet Rot' : 'offenes Meer';
   }
@@ -1668,8 +1673,9 @@ const MAP = {
     f.moveNo = Math.max(0, Math.floor(Number(x.moveNo) || 0));
     const int = (v, max) => Math.max(0, Math.min(max, Math.floor(Number(v) || 0)));
     if (f.eco) {
+      const due = chestList(x.treasures);
       for (const o of ['blau', 'rot']) f.points[o] = int(x.points && x.points[o], 999);
-      f.treasures = f.treasures.map((_, i) => int(Array.isArray(x.treasures) && x.treasures[i], f.moveNo + 2 * TREASURE_ROUNDS));
+      f.treasures = f.treasures.map((_, i) => int(Array.isArray(due) && due[i], f.moveNo + 2 * TREASURE_ROUNDS));
     }
     f.log = (Array.isArray(x.log) ? x.log : []).slice(-30).map(l => String(l).slice(0, 900));
     f.rev = Math.max(0, Math.min(1e9, Math.floor(Number(x.rev) || 0))); f.stamp = String(x.stamp || '').slice(0, 40);
