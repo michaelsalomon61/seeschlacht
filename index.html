@@ -12,6 +12,8 @@
   body { -webkit-user-select: none; user-select: none; }
   html { scroll-padding-top: 140px; }
   html, body { margin: 0; background: #ece7dc; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #2b2b2b; }
+  .zoom { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: #5d5a52; }
+  .zoom input { width: 120px; margin: 0; accent-color: #2f6b3c; cursor: pointer; } .zoom output { min-width: 42px; }
   .zoomed { overflow-x: auto; overscroll-behavior-x: contain; } .zoomed #board { width: 170%; touch-action: pan-x pan-y; }
   main { max-width: 1400px; margin: 0 auto; padding: 20px 16px 32px; }
   h1 { font-size: 22px; margin: 0 0 4px; }
@@ -19,7 +21,7 @@
   .bar { display: flex; gap: 18px; align-items: center; font-size: 14px; margin-bottom: 12px; flex-wrap: wrap; }
   .bar label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
   #info { color: #5d5a52; flex: 1 0 100%; min-width: 0; height: 1.3em; line-height: 1.3; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-  #board { width: 100%; height: auto; display: block; filter: drop-shadow(0 6px 14px rgba(0,0,0,.25)); touch-action: none; }
+  #board { width: 100%; height: auto; display: block; margin: 0 auto; filter: drop-shadow(0 6px 14px rgba(0,0,0,.25)); touch-action: none; }
   .table { display: grid; grid-template-columns: 150px minmax(0, 1fr) 150px; gap: 14px; align-items: start; }
   .tray { background: #f6f1e6; border: 1px solid #d6ccb6; border-radius: 10px; padding: 10px 8px; }
   .tray h2 { font-size: 15px; margin: 0 0 2px; text-align: center; }
@@ -161,6 +163,7 @@
     .dicebar { gap: 10px; } .dice-result { width: auto; flex: 1; min-width: 0; } .dice-result .detail { display: block; font-size: 11.5px; line-height: 1.25; }
     .dice-btn { padding: 5px 7px; gap: 7px; } .die { width: 38px; height: 38px; } .die span { width: 7px; height: 7px; }
     .weights-btn { padding: 8px 7px; white-space: nowrap; } .weights-btn .tx { display: none; }
+    .dicebar { flex-wrap: wrap; row-gap: 4px; } .zoom { flex: 1 0 100%; } .zoom input { flex: 1; height: 28px; }
     .zoomed #board { width: 220%; }
     .rules table { font-size: 11.5px; } .rules th, .rules td { padding: 5px 2px; hyphens: auto; -webkit-hyphens: auto; } .weights.rules { padding: 10px; } .rules th { font-size: 10.5px; }
     .build-list { grid-template-columns: repeat(2, 1fr); }
@@ -182,6 +185,7 @@
         <div class="dice-result"><span class="sum" id="diceSum">–</span><span class="detail" id="diceDetail">Klick auf den Würfel</span></div>
         <button id="weightsBtn" class="weights-btn" aria-expanded="false" aria-label="Regeln" title="Regeln"><span class="ic">📖</span><span class="tx"> Regeln</span></button>
         <button id="buildBtn" class="weights-btn" aria-expanded="false" title="Schiff bauen">🏗️<span class="tx"> Bauen</span> · 💰 <span class="n">0</span></button>
+        <label class="zoom" title="Größe des Spielfelds">🔍 <input type="range" id="zoom" min="50" max="100" step="5" value="100" aria-label="Größe des Spielfelds in Prozent"><output id="zoomOut">100 %</output></label>
       </div>
       <div id="act" class="act"><span id="actText"></span><button id="diveBtn"></button><button id="passBtn" class="primary" data-pass="1"></button><button id="endSetup" class="primary">Aufstellung beenden</button><button id="noShot" class="primary">Zug beenden ohne Feuern</button></div>
       <div id="build" class="weights" hidden><p id="buildInfo"></p><div id="buildList" class="build-list"></div>
@@ -1296,8 +1300,22 @@ const MAP = makeMap(boardFor(location.hash));
   // Karte vergrößern: Auf dem Handy verschiebt Wischen dann die Karte. Das Zielfeld gilt deshalb erst beim Antippen, nicht schon beim Berühren.
   const boardBox = document.getElementById('boardBox'), zoomBtn = document.getElementById('zoomBtn');
   const swipes = e => e.pointerType === 'touch' && boardBox.classList.contains('zoomed') && !e.target.closest('.ship.mine');
+  // Zoombalken (Salo): Spielfeld von 50 bis 100 % der verfügbaren Breite, je Gerät gemerkt
+  const zoomBar = document.getElementById('zoom'), ZOOM_STORE = 'seeschlacht-zoom';
+  function setZoom(v) {
+    const z = Math.max(50, Math.min(100, Number(v) || 100));
+    zoomBar.value = z; document.getElementById('zoomOut').textContent = z + ' %';
+    svg.style.width = boardBox.classList.contains('zoomed') ? '' : z + '%';
+  }
+  zoomBar.addEventListener('input', () => {
+    if (boardBox.classList.contains('zoomed')) zoomBtn.click();   // der Balken gilt für die ganze Karte
+    setZoom(zoomBar.value);
+    try { localStorage.setItem(ZOOM_STORE, zoomBar.value); } catch {}
+  });
+  try { setZoom(localStorage.getItem(ZOOM_STORE)); } catch { setZoom(100); }
   zoomBtn.addEventListener('click', () => {
     const on = boardBox.classList.toggle('zoomed');
+    setZoom(zoomBar.value);
     zoomBtn.setAttribute('aria-pressed', String(on)); zoomBtn.textContent = on ? '🔍 Ganze Karte' : '🔍 Karte vergrößern';
     // zum gewählten Schiff rücken, sonst zur eigenen Ecke
     const sh = state.ships.find(s => s.id === selected && s.pos), c = sh ? sh.pos[1] + .5 : (net ? net.side : state.turn) === 'rot' ? N : 0;
