@@ -10,17 +10,15 @@
 <style>
   :root { color-scheme: light; }
   body { -webkit-user-select: none; user-select: none; }
-  html { scroll-padding-top: 140px; }
+  html { scroll-padding-top: 70px; }
   html, body { margin: 0; background: #ece7dc; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #2b2b2b; }
   .zoom { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: #5d5a52; }
-  .zoom input { width: 120px; margin: 0; accent-color: #2f6b3c; cursor: pointer; } .zoom output { min-width: 42px; }
+  .zoom input { width: 90px; margin: 0; accent-color: #2f6b3c; cursor: pointer; } .zoom output { min-width: 42px; }
   .zoomed { overflow-x: auto; overscroll-behavior-x: contain; } .zoomed #board { width: 170%; touch-action: pan-x pan-y; }
-  main { max-width: 1400px; margin: 0 auto; padding: 20px 16px 32px; }
-  h1 { font-size: 22px; margin: 0 0 4px; }
+  main { max-width: 1400px; margin: 0 auto; padding: 0 12px 24px; }
+  .sr { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   p.sub { margin: 0 0 14px; color: #5d5a52; font-size: 14px; }
-  .bar { display: flex; gap: 18px; align-items: center; font-size: 14px; margin-bottom: 12px; flex-wrap: wrap; }
-  .bar label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
-  #info { color: #5d5a52; flex: 1 0 100%; min-width: 0; height: 1.3em; line-height: 1.3; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  #info { color: #6b6556; font-size: 12.5px; flex: 1 1 0; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   #board { width: 100%; height: auto; display: block; margin: 0 auto; filter: drop-shadow(0 6px 14px rgba(0,0,0,.25)); touch-action: none; }
   .table { display: grid; grid-template-columns: 150px minmax(0, 1fr) 150px; gap: 14px; align-items: start; }
   .tray { background: #f6f1e6; border: 1px solid #d6ccb6; border-radius: 10px; padding: 10px 8px; }
@@ -48,23 +46,30 @@
   #lens li i { margin-right: 6px; vertical-align: 0; }
   #lens li i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
   button { font: inherit; font-size: 13px; padding: 4px 10px; border-radius: 6px; border: 1px solid #bdb29a; background: #fff; cursor: pointer; }
-  .topbar { position: sticky; top: 0; z-index: 9; margin: 0 -16px 12px; padding: 8px 16px; background: #ece7dc; border-bottom: 1px solid #d6ccb6; }
-  .dicebar { display: flex; justify-content: center; align-items: center; gap: 18px; }
-  .dice-btn { display: flex; gap: 10px; padding: 7px 10px; border-radius: 12px; border: 1px solid #cfc3a6;
+  /* Obere Leiste: eine schmale Zeile mit fester Höhe, damit die Karte Platz hat und nicht springt */
+  .topbar { position: sticky; top: 0; z-index: 9; margin: 0 -12px 8px; padding: 4px 12px; background: #ece7dc; border-bottom: 1px solid #d6ccb6; }
+  .dicebar { display: flex; align-items: center; gap: 10px; }
+  .now { flex: 1; min-width: 0; }
+  .now2 { display: flex; align-items: center; gap: 10px; height: 27px; margin-top: 2px; min-width: 0; }
+  .tools { display: flex; align-items: center; gap: 6px; }
+  .tool { padding: 7px 10px; font-weight: 600; white-space: nowrap; } .tool[hidden] { display: none; }
+  .tool[aria-expanded="true"] { box-shadow: 0 0 0 2px #2b5aa8; }
+  #menuBtn { font-size: 16px; line-height: 1; padding: 7px 11px; }
+  .dice-btn { display: flex; gap: 6px; padding: 4px 6px; border-radius: 10px; border: 1px solid #cfc3a6;
               background: #f6f1e6; cursor: pointer; box-shadow: 0 3px 0 #cfc3a6; transition: transform .08s; }
   .dice-btn:hover { background: #fffaf0; }
   .dice-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #cfc3a6; }
-  .die { width: 46px; height: 46px; border-radius: 9px; background: linear-gradient(145deg, #ffffff, #e9e4d8);
+  .die { width: 38px; height: 38px; border-radius: 8px; background: linear-gradient(145deg, #ffffff, #e9e4d8);
          box-shadow: inset 0 -3px 0 rgba(0,0,0,.08), 0 2px 5px rgba(0,0,0,.25); display: grid;
          grid-template: repeat(3, 1fr) / repeat(3, 1fr); padding: 5px; box-sizing: border-box; }
-  .die span { width: 9px; height: 9px; border-radius: 50%; background: #222; place-self: center; box-shadow: inset 0 1px 2px rgba(0,0,0,.6); }
+  .die span { width: 7px; height: 7px; border-radius: 50%; background: #222; place-self: center; box-shadow: inset 0 1px 2px rgba(0,0,0,.6); }
   .die.rolling { animation: tumble .14s linear infinite; }
   @keyframes tumble { 0% { transform: rotate(0) } 50% { transform: rotate(14deg) translateY(-4px) } 100% { transform: rotate(0) } }
-  .dice-result { width: 230px; min-height: 46px; text-align: left; }
-  .dice-result .sum { display: block; font-size: 28px; font-weight: 800; line-height: 1; color: #2b2b2b; }
-  .dice-result .detail { font-size: 13px; color: #6b6556; }
-  .status-row { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; flex-wrap: wrap; }
-  .status { flex: 1; padding: 9px 12px; border-radius: 8px; font-size: 14px; border-left: 5px solid; background: #f6f1e6; }
+  .dice-result { width: 190px; height: 48px; display: flex; align-items: center; gap: 8px; text-align: left; overflow: hidden; }
+  .dice-result .sum { font-size: 26px; font-weight: 800; line-height: 1; color: #2b2b2b; }
+  .dice-result .detail { font-size: 11.5px; line-height: 1.25; color: #6b6556; }
+  .status, .act { overflow-x: auto; scrollbar-width: none; white-space: nowrap; } .status::-webkit-scrollbar, .act::-webkit-scrollbar { display: none; }
+  .status { height: 27px; line-height: 27px; padding: 0 8px; border-radius: 6px; font-size: 14px; border-left: 5px solid; background: #f6f1e6; }
   .status.blau { border-color: #2b5aa8; } .status.rot { border-color: #9e2b20; }
   button.primary { background: #2f6b3c; color: #fff; border-color: #2f6b3c; font-weight: 600; padding: 7px 14px; }
   button.primary:disabled { background: #b9b3a4; border-color: #b9b3a4; cursor: not-allowed; }
@@ -79,7 +84,7 @@
   .log li:first-child { color: #2b2b2b; font-weight: 600; }
   .dice-btn.ready { animation: pulse 1s ease-in-out infinite; box-shadow: 0 0 0 4px #e0a100, 0 3px 0 #cfc3a6; }
   .dice-btn:disabled { cursor: default; opacity: .8; }
-  .status .tgt { margin: 6px 6px 0 0; padding: 3px 9px; font-size: 13px; }
+  .status .tgt, .status .pick { margin: 0 0 0 6px; padding: 0 9px; font-size: 13px; line-height: 21px; }
   .status .tgt.sel { background: #e0a100; border-color: #b07e00; color: #fff; font-weight: 700; }
   .slot.sunk { border-style: solid; border-color: #ddd3bd; background: repeating-linear-gradient(45deg,#f1ece0 0 6px,#e8e1d1 6px 12px); }
   .slot.sunk svg { opacity: .35; filter: grayscale(1); cursor: default !important; }
@@ -94,17 +99,21 @@
   @keyframes flash { from { transform: scale(.2); opacity: 1 } to { transform: scale(1.6); opacity: 0 } }
   .splash { transform-box: fill-box; transform-origin: center; animation: splash 1s ease-out forwards; }
   @keyframes splash { from { transform: scale(.2); opacity: .95 } to { transform: scale(1.4); opacity: 0 } }
-  .banner { font-size: 18px; }
-  .act { display: flex; justify-content: center; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 8px; min-height: 36px; font-size: 14px; }
+  .act { display: flex; align-items: center; gap: 8px; font-size: 13px; flex: 0 1 auto; min-width: 0; } .act:not(:has(> :not([hidden]):not(:empty))) { display: none; }
+  .act button, .act button.primary { padding: 2px 12px; line-height: 21px; flex: none; }
   .act [hidden] { display: none; }
-  .weights-btn { align-self: center; padding: 8px 12px; font-weight: 600; }
-  .weights { max-width: 560px; max-height: 60vh; overflow: auto; margin: 8px auto 0; background: #fffdf7; border: 1px solid #d6ccb6; border-radius: 10px; padding: 10px 14px; font-size: 13.5px; }
+  .weights { position: absolute; top: calc(100% + 4px); right: 12px; width: 560px; max-width: calc(100vw - 24px); box-sizing: border-box; max-height: calc(100vh - 90px); overflow: auto;
+             background: #fffdf7; border: 1px solid #d6ccb6; border-radius: 10px; padding: 10px 14px; font-size: 13.5px; box-shadow: 0 10px 28px rgba(0,0,0,.25); }
+  .weights[hidden] { display: none; }
+  .menu { width: 300px; } .menu > button { display: block; width: 100%; margin: 0 0 8px; padding: 9px 12px; text-align: left; } .menu > button[hidden] { display: none; }
+  .menu label { display: flex; align-items: center; gap: 8px; padding: 6px 2px; cursor: pointer; } .menu .zoom input { flex: 1; }
+  .menu .online { margin: 0 0 10px; padding: 0 0 10px; border: 0; border-bottom: 1px solid #ece4d2; border-radius: 0; background: none; }
   .weights table { width: 100%; border-collapse: collapse; }
   .weights th, .weights td { padding: 5px 6px; border-bottom: 1px solid #ece4d2; text-align: left; }
   .weights td.n, .weights th.n { text-align: right; }
   .weights p { margin: 8px 0 0; color: #5d5a52; line-height: 1.45; }
   .points { margin: -4px 0 8px; text-align: center; font-weight: 700; font-size: 14px; color: #7a4a10; }
-  .weights-btn[hidden], .points[hidden] { display: none; }
+  .points[hidden] { display: none; }
   .build-list { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 8px; }
   .build-list button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; }
   .build-list svg { width: 72px; height: 33px; } .build-list button:disabled { color: #7a7466; background: #f1ece0; cursor: not-allowed; } .build-list button:disabled svg { opacity: .45; }
@@ -142,13 +151,18 @@
   .online[hidden] { display: none; }
   .online .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
   .online input { flex: 1 1 260px; min-width: 0; font: inherit; font-size: 13px; padding: 7px 8px; border: 1px solid #bdb29a; border-radius: 6px; background: #fff; }
-  .online .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #b9b3a4; margin-right: 6px; }
-  .online .dot.on { background: #2e9d47; } .online .dot.wait { background: #e0a100; }
+  .online .dot, .tool .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #b9b3a4; margin-right: 6px; }
+  .dot.on { background: #2e9d47 !important; } .dot.wait { background: #e0a100 !important; }
   .online .small { color: #5d5a52; font-size: 13px; }
   .online button { padding: 7px 14px; }
-  .pick { margin: 6px 6px 0 0; }
+  @media (max-width: 1240px) {
+    html { scroll-padding-top: 96px; } .weights { max-height: calc(100vh - 110px); }   /* zweite Zeile für die Meldungen, sonst wird es zu eng */
+    .dicebar { flex-wrap: wrap; row-gap: 4px; } .now { order: 5; flex: 1 0 100%; display: flex; gap: 10px; } .now .status, .now2 { flex: 1 1 0; min-width: 0; margin: 0; }
+    .dice-result { flex: 1; }
+  }
   @media (max-width: 820px) {
-    main { padding: 12px 8px 24px; }
+    html { scroll-padding-top: 118px; }
+    main { padding: 0 8px 24px; }
     .table { grid-template-columns: 1fr 1fr; gap: 8px; }
     .center { grid-column: 1 / -1; order: 1; } .tray { order: 2; }
     body.setup .tray.active { order: 0; grid-column: 1 / -1; }
@@ -159,15 +173,16 @@
     body:not(.setup) .tray .group { display: none; }
     .table { align-items: stretch; }
     .tray:not(.active) .ai-btn, .tray .ai-btn { font-size: 12px; }
-    .topbar { margin: 0 -8px 10px; padding: 6px 8px; }
-    .dicebar { gap: 10px; } .dice-result { width: auto; flex: 1; min-width: 0; } .dice-result .detail { display: block; font-size: 11.5px; line-height: 1.25; }
-    .dice-btn { padding: 5px 7px; gap: 7px; } .die { width: 38px; height: 38px; } .die span { width: 7px; height: 7px; }
-    .weights-btn { padding: 8px 7px; white-space: nowrap; } .weights-btn .tx { display: none; }
-    .dicebar { flex-wrap: wrap; row-gap: 4px; } .zoom { flex: 1 0 100%; } .zoom input { flex: 1; height: 28px; }
+    .topbar { margin: 0 -8px 8px; padding: 4px 8px; }
+    .dicebar { gap: 4px 8px; } .dice-result { width: auto; min-width: 0; height: 40px; gap: 6px; } .dice-result .detail { font-size: 10.5px; }
+    .dice-btn { padding: 3px 5px; gap: 5px; } .die { width: 32px; height: 32px; padding: 4px; } .die span { width: 6px; height: 6px; }
+    .tool { padding: 7px 8px; } .tool .tx, .tool .nt { display: none; } .tool .dot { margin: 0; } .tools { gap: 5px; }
+    .now { display: block; } .now2 { margin-top: 2px; }
+    .weights { right: 8px; max-width: calc(100vw - 16px); max-height: calc(100vh - 130px); }
     .zoomed #board { width: 220%; }
     .rules table { font-size: 11.5px; } .rules th, .rules td { padding: 5px 2px; hyphens: auto; -webkit-hyphens: auto; } .weights.rules { padding: 10px; } .rules th { font-size: 10.5px; }
     .build-list { grid-template-columns: repeat(2, 1fr); }
-    button { padding: 8px 12px; }
+    .menu button { padding: 11px 12px; }
   }
   .coords { font-size: 13px; fill: #6b6556; font-weight: 600; }
   body:not(.show-coords) .coords { display: none; }
@@ -176,18 +191,34 @@
 </head>
 <body class="show-coords">
 <main>
-  <h1>Seeschlacht</h1>
+  <h1 class="sr">Seeschlacht</h1>
   <div class="topbar">
       <div class="dicebar">
         <button id="roll" class="dice-btn" aria-label="Würfeln" title="Würfeln">
           <div class="die" id="die1"></div><div class="die" id="die2"></div>
         </button>
         <div class="dice-result"><span class="sum" id="diceSum">–</span><span class="detail" id="diceDetail">Klick auf den Würfel</span></div>
-        <button id="weightsBtn" class="weights-btn" aria-expanded="false" aria-label="Regeln" title="Regeln"><span class="ic">📖</span><span class="tx"> Regeln</span></button>
-        <button id="buildBtn" class="weights-btn" aria-expanded="false" title="Schiff bauen">🏗️<span class="tx"> Bauen</span> · 💰 <span class="n">0</span></button>
-        <label class="zoom" title="Größe des Spielfelds">🔍 <input type="range" id="zoom" min="50" max="100" step="5" value="100" aria-label="Größe des Spielfelds in Prozent"><output id="zoomOut">100 %</output></label>
+        <div class="now">
+          <div id="status" class="status" role="status"></div>
+          <div class="now2">
+            <div id="act" class="act"><button id="diveBtn"></button><button id="passBtn" class="primary" data-pass="1"></button><button id="endSetup" class="primary">Aufstellung beenden</button><button id="noShot" class="primary">Zug beenden ohne Feuern</button><span id="actText"></span></div>
+            <span id="info">Schiff ziehen – oder antippen und dann das Zielfeld antippen.</span>
+          </div>
+        </div>
+        <div class="tools">
+          <button id="netChip" class="tool" hidden><span class="dot"></span><span class="nt"></span></button>
+          <button id="weightsBtn" class="tool" aria-expanded="false" aria-controls="weights" aria-label="Regeln" title="Regeln">📖<span class="tx"> Regeln</span></button>
+          <button id="buildBtn" class="tool" aria-expanded="false" aria-controls="build" title="Schiff bauen">🏗️<span class="tx"> Bauen</span> · 💰 <span class="n">0</span></button>
+          <span id="zoomSpot"><label class="zoom" id="zoomBox" title="Größe des Spielfelds">🔍 <input type="range" id="zoom" min="50" max="100" step="5" value="100" aria-label="Größe des Spielfelds in Prozent"><output id="zoomOut">100 %</output></label></span>
+          <button id="menuBtn" class="tool" aria-expanded="false" aria-controls="menu" aria-label="Menü" title="Menü">☰</button>
+        </div>
       </div>
-      <div id="act" class="act"><span id="actText"></span><button id="diveBtn"></button><button id="passBtn" class="primary" data-pass="1"></button><button id="endSetup" class="primary">Aufstellung beenden</button><button id="noShot" class="primary">Zug beenden ohne Feuern</button></div>
+      <div id="menu" class="weights menu" hidden>
+        <button id="onlineStart" class="primary">🌐 Online-Spiel starten</button>
+        <button id="reset">Neues Spiel</button>
+        <button id="zoomBtn" aria-pressed="false">🔍 Karte vergrößern</button>
+        <label><input type="checkbox" id="coordToggle" checked> Koordinaten anzeigen</label>
+      </div>
       <div id="build" class="weights" hidden><p id="buildInfo"></p><div id="buildList" class="build-list"></div>
         <p>Ein Schatz bringt 5 Punkte, sobald er im eigenen Hafen ist.</p></div>
       <div id="weights" class="weights rules" hidden>
@@ -238,15 +269,7 @@
         </div>
       </div>
   </div>
-  <div class="status-row"><div id="status" class="status"></div></div>
-  <div class="bar">
-    <label><input type="checkbox" id="coordToggle" checked> Koordinaten anzeigen</label>
-    <button id="zoomBtn" aria-pressed="false">🔍 Karte vergrößern</button>
-    <button id="reset">Neues Spiel</button>
-    <button id="onlineStart" class="primary">🌐 Online-Spiel starten</button>
-    <span id="info">Schiff ziehen – oder antippen und dann das Zielfeld antippen.</span>
-  </div>
-  <div id="online" class="online" hidden></div>
+  <div id="onlineSpot"><div id="online" class="online" hidden></div></div>
   <div class="table">
     <aside class="tray blau" id="tray-blau"><div class="turnmark">⚓ am Zug</div><h2>Spieler 1 · Blau</h2><p class="hint" id="count-blau"></p><p class="points" id="points-blau"></p></aside>
     <div class="center">
@@ -603,7 +626,6 @@ const MAP = makeMap(boardFor(location.hash));
   const XP_BONUS = .25;   // Salo: jede Versenkung gibt dem Schützen einen Erfahrungspunkt und 25 % mehr Feuerkraft
   const powerOf = s => POWER[s.type] * (1 + XP_BONUS * (s.kills || 0));
   const HP = { UB: 10, ZR: 20, KR: 30, SS: 40 };        // Treffer bis versenkt
-  const HIT_TEXT = 'Schaden = Würfelsumme × Feuerkraft';
   const pct = v => Math.round(v);
   const RANGE = { SS: 2, KR: 3, ZR: 3, UB: 1 };   // Felder pro Zug je Schiffstyp
   const SURFACED_RANGE = 2;   // aufgetauchtes U-Boot: doppelt so schnell, aber sichtbar (Salo)
@@ -770,36 +792,31 @@ const MAP = makeMap(boardFor(location.hash));
     pts.hidden = !eco(); pts.textContent = '💰 ' + pointsText(eco() ? state.points[owner] : 0);
     tray.classList.toggle('active', state.turn === owner);
   }
+  let statusHead = '';
   function renderStatus() {
     const p = PLAYER[state.turn];
     const left = state.ships.filter(s => s.owner === state.turn && !s.pos).length;
-    const st = document.getElementById('status'), btn = document.getElementById('endSetup');
+    const st = document.getElementById('status'), btn = document.getElementById('endSetup'), side = SIDE[state.turn].name;
+    const aims = ts => ts.map(t => `<button class="tgt${state.target === t.id ? ' sel' : ''}" data-t="${t.id}">🎯 ${t.type}${t.n} auf ${cellName(t.pos)}${multFor(t) > 1 ? ` · ×${multFor(t)}` : ''}</button>`).join('');
     st.className = 'status ' + state.turn;
     if (state.phase === 'setup') {
-      st.innerHTML = `<b>${p} ist am Zug:</b> Alle Schiffe im eigenen Heimatgebiet aufstellen` +
-        (left ? ` (noch ${left} von ${fleetOf(state.turn)}).` : '. Fertig? Dann Aufstellung beenden.');
+      st.innerHTML = `<b>${side}:</b> ` + (left ? `Schiffe im Heimatgebiet aufstellen (noch ${left} von ${fleetOf(state.turn)}).` : 'Alle Schiffe stehen. Fertig? Dann Aufstellung beenden.');
       btn.hidden = false; btn.disabled = left > 0;
     } else if (state.phase === 'over') {
-      st.className = 'status ' + state.winner;
-      st.innerHTML = `<span class="banner">🏆 <b>${state.winner ? PLAYER[state.winner] + ' hat gewonnen!' : 'Unentschieden – kein Spieler kann mehr ziehen.'}</b> ${state.winner ? 'Ein Schiff ist in den gegnerischen Hafen eingelaufen.' : ''}</span>`;
+      st.className = 'status ' + (state.winner || '');
+      st.innerHTML = `🏆 <b>${state.winner ? SIDE[state.winner].name + ' hat gewonnen!' : 'Unentschieden, kein Spieler kann mehr ziehen.'}</b>${state.winner ? ' Ein Schiff ist in den gegnerischen Hafen eingelaufen.' : ''}`;
       btn.hidden = true;
     } else if (isShooting()) {
       const ts = shotTargets();
       const ret = state.step === 'return';
       const from = ret ? state.ships.find(x => x.id === state.returnFrom) : null;
       st.className = 'status ' + shooterOwner();
-      st.innerHTML = (ret
-        ? `<b>${PLAYER[shooterOwner()]} darf zurückschießen</b> mit ${from.type}${from.n} auf ${cellName(from.pos)}: Ziel wählen, dann würfeln. ${HIT_TEXT}.<br>`
-        : state.shooterId
-          ? `<b>${p} darf mit ${state.ships.find(x => x.id === state.shooterId).type}${state.ships.find(x => x.id === state.shooterId).n} feuern, muss aber nicht:</b> Ziel wählen und würfeln, oder den Zug ohne Feuern beenden. ${HIT_TEXT}.<br>`
-          : `<b>${p} will feuern:</b> Würfeln, oder stattdessen einfach ein Schiff ziehen. ${HIT_TEXT}. Feuern zählt als Zug.<br>`) +
-        ts.map(t => `<button class="tgt${state.target === t.id ? ' sel' : ''}" data-t="${t.id}">🎯 ${t.type}${t.n} auf ${cellName(t.pos)}${multFor(t) > 1 ? ` · ×${multFor(t)}` : ''}</button>`).join('');
+      const gun = ret ? from : state.ships.find(x => x.id === state.shooterId);
+      st.innerHTML = (gun ? `<b>${gun.type}${gun.n} darf feuern:</b> Ziel wählen` : `<b>${side} will feuern:</b> würfeln, oder doch ein Schiff ziehen`) + aims(ts);
       btn.hidden = true;
     } else {
       const ts = shotTargets();
-      st.innerHTML = `<b>${p} ist am Zug:</b> Ein Schiff bewegen (Schlachtschiff 2, Kreuzer 3, Zerstörer 3, U-Boot 1 Feld, aufgetaucht 2; ab 50 % Schaden nur 1 Feld). U-Boot auf- oder abtauchen: Rechtsklick, oder antippen und oben den Knopf wählen${eco() ? '. Schatz holen: Zug direkt neben einer Schatztruhe beenden und sie in den eigenen Hafen bringen' : ''}` +
-        (ts.length ? ` <b>oder</b> feuern: Ziel mit Fadenkreuz anklicken (Schussweite: Schlachtschiff 3, Kreuzer 2, Zerstörer und U-Boot 1 Feld; getauchte U-Boote treffen nur Zerstörer im selben Feld, aufgetauchte jedes Schiff).<br>` +
-          ts.map(t => `<button class="tgt" data-t="${t.id}">🎯 ${t.type}${t.n} auf ${cellName(t.pos)}${multFor(t) > 1 ? ` · ×${multFor(t)}` : ''}</button>`).join('') : '.');
+      st.innerHTML = `<b>${side} ist am Zug:</b> ` + (ts.length ? 'Schiff ziehen oder Ziel wählen' + aims(ts) : 'Schiff ziehen');
       btn.hidden = true;
     }
     if (aiActive()) st.innerHTML = `<b>🤖 Computer (Rot) ist dran</b> und überlegt …`;
@@ -808,23 +825,27 @@ const MAP = makeMap(boardFor(location.hash));
     if (aiActive()) { ns.hidden = true; btn.hidden = true; }
     if (onlineWait()) {   // online: der Mitspieler ist dran
       ns.hidden = true; btn.hidden = true;
-      if (state.phase !== 'over') st.innerHTML = `<b>${p} ist am Zug.</b> ${state.phase === 'setup' ? 'Die Schiffe werden gerade aufgestellt.' : 'Warte auf den Zug.'}`;
+      if (state.phase !== 'over') st.innerHTML = `<b>${side} ist am Zug.</b> ${state.phase === 'setup' ? 'Die Schiffe werden gerade aufgestellt.' : 'Warte auf den Zug.'}`;
     }
     if (passWait()) {
       ns.hidden = true; btn.hidden = true;
-      st.innerHTML = `<b>Bitte das Gerät an ${p} geben.</b> Getauchte U-Boote sind solange verborgen.`;
+      st.innerHTML = `<b>Bitte das Gerät an ${p} geben.</b> `;
     }
-    st.insertAdjacentHTML('beforeend', pickHtml());
+    const pick = pickHtml(); if (pick) st.innerHTML = pick;
+    // neue Meldung von vorn zeigen, ein gewähltes Ziel in Sicht holen
+    const sel = st.querySelector('.tgt.sel'), head = st.querySelector('b')?.textContent;
+    if (sel) st.scrollLeft += sel.getBoundingClientRect().right - st.getBoundingClientRect().right + 8;
+    else if (head !== statusHead) st.scrollLeft = 0;
+    statusHead = head;
     ns.textContent = state.shooterId ? 'Zug beenden ohne Feuern' : 'Doch nicht feuern';
-    // Aktionsleiste unter den Würfeln: bleibt beim Scrollen sichtbar
     const pb = document.getElementById('passBtn'), at = document.getElementById('actText');
     pb.hidden = !passWait(); pb.textContent = `Ich bin ${SIDE[state.turn].name} – weiter`;
     const sub = state.ships.find(s => s.id === selected), db = document.getElementById('diveBtn');
     db.hidden = !canDive(sub);
-    if (sub) db.textContent = sub.surfaced ? `${sub.type}${sub.n} abtauchen (1 Feld, unsichtbar)` : `${sub.type}${sub.n} auftauchen (2 Felder, sichtbar)`;
+    if (sub) db.textContent = sub.surfaced ? `${sub.type}${sub.n} abtauchen` : `${sub.type}${sub.n} auftauchen`;
     const gun = state.ships.find(s => s.id === state.shooterId);
     if (busy) ns.hidden = true;
-    at.textContent = ns.hidden ? '' : state.target ? 'Ziel gewählt: jetzt würfeln.' : gun ? `${gun.type === 'ZR' && state.ships.some(s => s.owner !== gun.owner && spotted(s) && dist(s.pos, gun.pos) <= SIGHT) ? '🔎 U-Boot entdeckt! ' : ''}${gun.type}${gun.n} darf feuern, muss aber nicht.` : '';
+    at.textContent = ns.hidden ? '' : state.target ? 'Ziel gewählt: jetzt würfeln.' : gun ? `${gun.type === 'ZR' && state.ships.some(s => s.owner !== gun.owner && spotted(s) && dist(s.pos, gun.pos) <= SIGHT) ? '🔎 U-Boot entdeckt! ' : ''}` : '';
     const ready = isShooting() && !!state.target;
     document.getElementById('roll').classList.toggle('ready', ready);
     document.getElementById('roll').disabled = busy || onlineWait() || passWait() || (state.phase === 'move' && !(isShooting() && state.target));
@@ -1109,13 +1130,21 @@ const MAP = makeMap(boardFor(location.hash));
     document.getElementById('buildList').innerHTML = TYPES.map(t =>
       `<button data-build="${t.id}"${mine && canPay(me, t.id) ? '' : ' disabled'}>${shipSvg({ owner: me, type: t.id, pos: null })}<b>${t.name}</b><span>${COST[t.id]} Punkte</span></button>`).join('');
   }
-  buildBtn.addEventListener('click', () => { buildBox.hidden = !buildBox.hidden; buildBtn.setAttribute('aria-expanded', String(!buildBox.hidden)); });
+  // Klappfelder der oberen Leiste: höchstens eines offen, Klick daneben oder Esc schließt
+  const PANELS = [['buildBtn', 'build'], ['weightsBtn', 'weights'], ['menuBtn', 'menu']].map(p => p.map(id => document.getElementById(id)));
+  function openPanel(box) {
+    for (const [b, x] of PANELS) { x.hidden = x !== box; b.setAttribute('aria-expanded', String(x === box)); }
+  }
+  for (const [b, x] of PANELS) b.addEventListener('click', () => openPanel(x.hidden ? x : null));
+  document.getElementById('netChip').addEventListener('click', () => openPanel(document.getElementById('menu')));
+  document.addEventListener('pointerdown', e => { if (!e.target.closest('.topbar')) openPanel(null); }, true);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') openPanel(null); });
   buildBox.addEventListener('click', e => {
     const b = e.target.closest('[data-build]');
     if (!b || locked()) return;
     const ship = buildShip(b.dataset.build);
     if (!ship) return;
-    buildBox.hidden = true; buildBtn.setAttribute('aria-expanded', 'false');
+    openPanel(null);
     render();
     info.textContent = `${shipName(ship)} liegt in ${cellName(ship.pos)} bereit und kann sofort fahren.`;
   });
@@ -1246,9 +1275,9 @@ const MAP = makeMap(boardFor(location.hash));
   function pickHtml() {
     const sh = selected && state.ships.find(s => s.id === selected);
     if (!sh || sh.owner !== state.turn || onlineWait() || passWait()) return '';
-    return `<div class="small"><b>${sh.type}${sh.n} gewählt:</b> grünes Feld antippen.` +
-      (choices.length > 1 ? '<br>' + choices.map(id => { const s = state.ships.find(x => x.id === id);
-        return `<button class="pick" data-pick="${id}"${id === selected ? ' disabled' : ''}>${s.type}${s.n}</button>`; }).join('') : '') + '</div>';
+    return `<b>${sh.type}${sh.n} gewählt:</b> grünes Feld antippen` +
+      (choices.length > 1 ? choices.map(id => { const s = state.ships.find(x => x.id === id);
+        return `<button class="pick" data-pick="${id}"${id === selected ? ' disabled' : ''}>${s.type}${s.n}</button>`; }).join('') : '');
   }
   // Auf- und Abtauchen (Salo): vor dem Ziehen, kostet keinen Zug. Wer aufgetaucht fährt, bleibt bis zum nächsten eigenen Zug sichtbar.
   const canDive = s => !!s && s.type === 'UB' && !!s.pos && !s.damage && s.owner === state.turn && state.phase === 'move' && canMoveNow() && !busy && !locked();
@@ -1301,22 +1330,27 @@ const MAP = makeMap(boardFor(location.hash));
   const boardBox = document.getElementById('boardBox'), zoomBtn = document.getElementById('zoomBtn');
   const swipes = e => e.pointerType === 'touch' && boardBox.classList.contains('zoomed') && !e.target.closest('.ship.mine');
   // Zoombalken (Salo): Spielfeld von 50 bis 100 % der verfügbaren Breite, je Gerät gemerkt
+  const phone = matchMedia('(max-width: 820px)');
+  const placeZoom = () => { const box = document.getElementById('zoomBox'), to = document.getElementById(phone.matches ? 'menu' : 'zoomSpot'); if (box.parentNode !== to) to.append(box); };
+  phone.addEventListener('change', placeZoom); placeZoom();
   const zoomBar = document.getElementById('zoom'), ZOOM_STORE = 'seeschlacht-zoom';
+  function zoomLabel(on) { zoomBtn.setAttribute('aria-pressed', String(on)); zoomBtn.textContent = on ? '🔍 Ganze Karte' : '🔍 Karte vergrößern'; }
   function setZoom(v) {
     const z = Math.max(50, Math.min(100, Number(v) || 100));
     zoomBar.value = z; document.getElementById('zoomOut').textContent = z + ' %';
     svg.style.width = boardBox.classList.contains('zoomed') ? '' : z + '%';
   }
   zoomBar.addEventListener('input', () => {
-    if (boardBox.classList.contains('zoomed')) zoomBtn.click();   // der Balken gilt für die ganze Karte
+    if (boardBox.classList.contains('zoomed')) { boardBox.classList.remove('zoomed'); zoomLabel(false); }   // der Balken gilt für die ganze Karte
     setZoom(zoomBar.value);
     try { localStorage.setItem(ZOOM_STORE, zoomBar.value); } catch {}
   });
   try { setZoom(localStorage.getItem(ZOOM_STORE)); } catch { setZoom(100); }
   zoomBtn.addEventListener('click', () => {
     const on = boardBox.classList.toggle('zoomed');
+    openPanel(null);
     setZoom(zoomBar.value);
-    zoomBtn.setAttribute('aria-pressed', String(on)); zoomBtn.textContent = on ? '🔍 Ganze Karte' : '🔍 Karte vergrößern';
+    zoomLabel(on);
     // zum gewählten Schiff rücken, sonst zur eigenen Ecke
     const sh = state.ships.find(s => s.id === selected && s.pos), c = sh ? sh.pos[1] + .5 : (net ? net.side : state.turn) === 'rot' ? N : 0;
     boardBox.scrollLeft = (PAD + c * S) / W * svg.getBoundingClientRect().width - boardBox.clientWidth / 2;
@@ -1347,6 +1381,7 @@ const MAP = makeMap(boardFor(location.hash));
 
   document.getElementById('reset').addEventListener('click', () => {
     if (busy || (net && (!net.side || net.old)) || !confirmNew()) return;
+    openPanel(null);
     const { ai, rev, stamp } = state; selected = null; showTargets(null);
     state = freshState(); state.ai = ai;
     if (!net && N !== boardFor('#neu')) { state.size = BOARD; save(); location.reload(); return; }   // neue Partie auf dem großen Feld
@@ -1638,11 +1673,6 @@ const MAP = makeMap(boardFor(location.hash));
   // Schiffstabelle in den Regeln
   document.getElementById('weightsBody').innerHTML = TYPES.map(t => `<tr><td>${t.name}</td><td>${fmt(POWER[t.id] * 100)} %</td>
     <td>${HP[t.id]}</td><td>${FIRE_RANGE[t.id]} ${FIRE_RANGE[t.id] === 1 ? 'Feld' : 'Felder'}</td><td>${RANGE[t.id]} ${RANGE[t.id] === 1 ? 'Feld' : 'Felder'}${t.id === 'UB' ? ', aufgetaucht 2' : ''}</td></tr>`).join('');
-  document.getElementById('weightsBtn').addEventListener('click', e => {
-    const p = document.getElementById('weights'); p.hidden = !p.hidden;
-    e.currentTarget.setAttribute('aria-expanded', String(!p.hidden));
-  });
-
   // --- Online zu zweit ----------------------------------------------------------
   // Der Link enthält hinter dem # einen Zufallsschlüssel. Daraus entstehen das "Postfach" und die
   // Verschlüsselung (AES-GCM); der Teil hinter # wird nie an einen Server gesendet.
@@ -1861,7 +1891,7 @@ const MAP = makeMap(boardFor(location.hash));
   const inviteLink = id => (onSite ? location.href.split('#')[0] : SITE) + '#' + id;
   let boxHtml = '';
   function renderOnline() {
-    let html = '';
+    let html = '', chip = null;
     if (net && !net.side) {
       html = `<b>Du bist zu einer Seeschlacht eingeladen!</b>
         <div class="row"><button id="joinRot" class="primary">Als Rot mitspielen</button>
@@ -1872,6 +1902,7 @@ const MAP = makeMap(boardFor(location.hash));
       const kept = net.links.some(l => l.keeps && l.settled && !newer(state, l.known));
       const text = !up ? 'Verbindung wird aufgebaut …' : !synced ? 'Zug wird übertragen …'
         : peer ? 'Mitspieler ist online.' : 'Mitspieler ist gerade nicht da. ' + (kept ? 'Der Spielstand liegt bereit.' : 'Der Spielstand kommt an, sobald ihr beide gleichzeitig online seid.');
+      chip = [!up || !synced ? 'wait' : peer ? 'on' : '', SIDE[net.side].name + ' · ' + (!up ? 'verbindet …' : !synced ? 'überträgt …' : peer ? 'Mitspieler da' : 'Mitspieler nicht da')];
       html = `<span class="dot ${!up || !synced ? 'wait' : peer ? 'on' : ''}"></span><b>Online-Spiel:</b> Du spielst ${SIDE[net.side].name}. ${text}` +
         (net.side === 'blau' && !peer ? `<div class="row"><input id="link" readonly aria-label="Einladungslink" value="${esc(inviteLink(net.hash))}">
           <button id="copyLink" class="primary">Link kopieren</button>${navigator.share ? '<button id="shareLink">Teilen …</button>' : ''}</div>
@@ -1879,17 +1910,25 @@ const MAP = makeMap(boardFor(location.hash));
         (net.old ? '<div class="small">Diese Partie läuft noch auf dem kleinen Spielfeld' + (net.eco ? '' : ', ohne Schätze und Schiffbau') + ' (' + net.zr + ' Zerstörer je Spieler). <button id="newOnline">Neue Online-Partie auf dem großen Spielfeld</button></div>' : '') +
         `<div class="row"><button id="leaveOnline">Zurück zum Spiel an einem Gerät</button></div>`;
     } else if (store.get(LAST)) {
+      chip = ['', 'Online-Partie offen'];
       html = 'Du hast eine Online-Partie offen. <button id="resumeOnline">Online-Partie fortsetzen</button>';
     }
     document.getElementById('onlineStart').hidden = !!net;
     document.getElementById('reset').hidden = !!net && !!net.old;
     onlineBox.hidden = !html;
+    // unter der Leiste nur bei Einladung und offenem Einladungslink, sonst im Menü
+    const urgent = !!net && (!net.side || (net.side === 'blau' && state.phase === 'setup' && !peerOnline()));
+    const spot = document.getElementById(urgent ? 'onlineSpot' : 'menu'), nc = document.getElementById('netChip');
+    if (onlineBox.parentNode !== spot) spot.prepend(onlineBox);
+    nc.hidden = !chip;
+    if (chip) { nc.firstChild.className = 'dot ' + chip[0]; nc.lastChild.textContent = chip[1]; nc.title = chip[1]; nc.setAttribute('aria-label', 'Online-Spiel: ' + chip[1]); }
     if (html !== boxHtml) { boxHtml = html; onlineBox.innerHTML = html; }
   }
   onlineBox.addEventListener('click', async e => {
     const id = e.target.id;
     if (id === 'joinRot') join('rot');
     if (id === 'joinBlau') join('blau');
+    if (/Online$/.test(id)) openPanel(null);
     if (id === 'newOnline') { location.hash = 'neu'; }
     if (id === 'leaveOnline') { location.hash = ''; }
     if (id === 'resumeOnline') { { const l = store.get(LAST); location.hash = l.includes('=') ? l : 'spiel=' + l; } }
