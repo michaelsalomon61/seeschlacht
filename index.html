@@ -203,7 +203,7 @@
         <ul>
           <li>Treffer = Würfelsumme × Feuerkraft. Beispiel: Ein Kreuzer würfelt 8, das sind 10,4 Treffer. Ein Kreuzer (30) hat dann 35 % Schaden, ein U-Boot (10) sinkt.</li>
           <li>Gleiche Schiffe im selben Feld feuern gemeinsam: zu zweit × 2, zu dritt × 3, zu viert × 4.</li>
-          <li>Beschädigte Schiffe fahren nur 1 Feld.</li>
+          <li>Ab 50 % Schaden fährt ein Schiff nur noch 1 Feld pro Zug. Darunter fährt es normal weiter.</li>
           <li>Erfahrung: Wer ein Schiff versenkt, bekommt einen Erfahrungspunkt (★ am Schiff). Jeder Punkt gibt diesem Schiff 25 % mehr Feuerkraft.</li>
         </ul>
         <h3>U-Boote</h3>
@@ -593,8 +593,10 @@ const MAP = {
   const RANGE = { SS: 2, KR: 3, ZR: 3, UB: 1 };   // Felder pro Zug je Schiffstyp
   const SURFACED_RANGE = 2;   // aufgetauchtes U-Boot: doppelt so schnell, aber sichtbar (Salo)
   const isUp = s => s.type === 'UB' && !!s.pos && (!!s.surfaced || s.damage > 0);   // beschädigte U-Boote müssen oben bleiben
-  const topSpeed = s => s.damage > 0 ? 1 : s.type === 'UB' && s.surfaced ? SURFACED_RANGE : RANGE[s.type];
-  const rangeOf = s => Math.min(topSpeed(s), fuelOf(s));   // beschädigt: 1 Feld; nie mehr als der Tank
+  const SLOW_AT = 50;   // Salo: erst ab 50 % Schaden fährt ein Schiff nur noch 1 Feld (gerundet, wie angezeigt)
+  const crippled = s => pct(s.damage || 0) >= SLOW_AT;
+  const topSpeed = s => crippled(s) ? 1 : isUp(s) ? SURFACED_RANGE : RANGE[s.type];
+  const rangeOf = s => Math.min(topSpeed(s), fuelOf(s));   // nie mehr als der Tank
   // Treibstoff (Salo): voll = 60 Felder, jedes gefahrene Feld kostet 1. Auftanken im eigenen Hafen dauert 2 Runden.
   const FUEL_MAX = 60, REFUEL_ROUNDS = 2;
   const fuelOf = s => s.fuel ?? FUEL_MAX;
@@ -780,7 +782,7 @@ const MAP = {
       btn.hidden = true;
     } else {
       const ts = shotTargets();
-      st.innerHTML = `<b>${p} ist am Zug:</b> Ein Schiff bewegen (Schlachtschiff 2, Kreuzer 3, Zerstörer 3, U-Boot 1 Feld, aufgetaucht 2; beschädigt nur 1 Feld). U-Boot auf- oder abtauchen: Rechtsklick, oder antippen und oben den Knopf wählen${eco() ? '. Schatz holen: Zug direkt neben einer Schatztruhe beenden und sie in den eigenen Hafen bringen' : ''}` +
+      st.innerHTML = `<b>${p} ist am Zug:</b> Ein Schiff bewegen (Schlachtschiff 2, Kreuzer 3, Zerstörer 3, U-Boot 1 Feld, aufgetaucht 2; ab 50 % Schaden nur 1 Feld). U-Boot auf- oder abtauchen: Rechtsklick, oder antippen und oben den Knopf wählen${eco() ? '. Schatz holen: Zug direkt neben einer Schatztruhe beenden und sie in den eigenen Hafen bringen' : ''}` +
         (ts.length ? ` <b>oder</b> feuern: Ziel mit Fadenkreuz anklicken (Schussweite: Schlachtschiff 3, Kreuzer 2, Zerstörer und U-Boot 1 Feld; getauchte U-Boote treffen nur Zerstörer im selben Feld, aufgetauchte jedes Schiff).<br>` +
           ts.map(t => `<button class="tgt" data-t="${t.id}">🎯 ${t.type}${t.n} auf ${cellName(t.pos)}${multFor(t) > 1 ? ` · ×${multFor(t)}` : ''}</button>`).join('') : '.');
       btn.hidden = true;
@@ -1166,8 +1168,8 @@ const MAP = {
       : harborAt.get(key(r, c)) !== harborAt.get(key(...ship.pos)) && dist(ship.pos, cell) <= rangeOf(ship)
         ? `Hafenmauer – nur durch die Einfahrt bei ${cellName(MAP.gates[harborAt.get(key(r, c)) || harborAt.get(key(...ship.pos))])}`
       : fuelOf(ship) < topSpeed(ship) ? `zu weit (nur noch ${fuelOf(ship)} Treibstoff)`
-      : ship.damage > 0 ? 'zu weit (beschädigt: nur 1 Feld)'
-      : `zu weit (${TYPE[ship.type].name}: max. ${topSpeed(ship)} ${topSpeed(ship) === 1 ? 'Feld' : 'Felder'}${ship.type === 'UB' && !ship.surfaced ? ', aufgetaucht 2' : ''})`;
+      : crippled(ship) ? 'zu weit (ab 50 % Schaden: nur 1 Feld)'
+      : `zu weit (${TYPE[ship.type].name}: max. ${topSpeed(ship)} ${topSpeed(ship) === 1 ? 'Feld' : 'Felder'}${ship.type === 'UB' && !isUp(ship) ? ', aufgetaucht 2' : ''})`;
   }
   // Ein Ziel anzuklicken verpflichtet nicht zum Feuern: Solange noch kein Schiff gezogen ist, darf man stattdessen ziehen
   const canMoveNow = () => state.step === 'move' || (state.step === 'shoot' && !state.shooterId);
