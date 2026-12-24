@@ -12,12 +12,13 @@
   body { -webkit-user-select: none; user-select: none; }
   html { scroll-padding-top: 140px; }
   html, body { margin: 0; background: #ece7dc; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #2b2b2b; }
-  main { max-width: 1180px; margin: 0 auto; padding: 20px 16px 32px; }
+  .zoomed { overflow-x: auto; overscroll-behavior-x: contain; } .zoomed #board { width: 170%; touch-action: pan-x pan-y; }
+  main { max-width: 1400px; margin: 0 auto; padding: 20px 16px 32px; }
   h1 { font-size: 22px; margin: 0 0 4px; }
   p.sub { margin: 0 0 14px; color: #5d5a52; font-size: 14px; }
   .bar { display: flex; gap: 18px; align-items: center; font-size: 14px; margin-bottom: 12px; flex-wrap: wrap; }
   .bar label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
-  #info { color: #5d5a52; min-height: 1.2em; }
+  #info { color: #5d5a52; flex: 1 0 100%; min-width: 0; height: 1.3em; line-height: 1.3; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   #board { width: 100%; height: auto; display: block; filter: drop-shadow(0 6px 14px rgba(0,0,0,.25)); touch-action: none; }
   .table { display: grid; grid-template-columns: 150px minmax(0, 1fr) 150px; gap: 14px; align-items: start; }
   .tray { background: #f6f1e6; border: 1px solid #d6ccb6; border-radius: 10px; padding: 10px 8px; }
@@ -160,6 +161,7 @@
     .dicebar { gap: 10px; } .dice-result { width: auto; flex: 1; min-width: 0; } .dice-result .detail { display: block; font-size: 11.5px; line-height: 1.25; }
     .dice-btn { padding: 5px 7px; gap: 7px; } .die { width: 38px; height: 38px; } .die span { width: 7px; height: 7px; }
     .weights-btn { padding: 8px 7px; white-space: nowrap; } .weights-btn .tx { display: none; }
+    .zoomed #board { width: 220%; }
     .rules table { font-size: 11.5px; } .rules th, .rules td { padding: 5px 2px; hyphens: auto; -webkit-hyphens: auto; } .weights.rules { padding: 10px; } .rules th { font-size: 10.5px; }
     .build-list { grid-template-columns: repeat(2, 1fr); }
     button { padding: 8px 12px; }
@@ -216,7 +218,7 @@
         </ul>
         <h3>Hafen und Treibstoff</h3>
         <ul>
-          <li>Hafenmauern sperren die Fahrt. Hinein und hinaus geht es nur durch die Einfahrt, bei Blau über B2, bei Rot über M13.</li>
+          <li>Hafenmauern sperren die Fahrt. Hinein und hinaus geht es nur durch die Einfahrt, bei Blau über B2, bei Rot über <span id="gateRot">S19</span>.</li>
           <li>Im eigenen Hafen sinkt der Schaden um 10 % pro Zug.</li>
           <li>Ein voller Tank reicht für 60 Felder (Zahl rechts über dem Schiff). Mit leerem Tank kann ein Schiff nicht mehr fahren, aber noch feuern.</li>
           <li>Nach 2 Runden im eigenen Hafen ist der Tank wieder voll.</li>
@@ -235,6 +237,7 @@
   <div class="status-row"><div id="status" class="status"></div></div>
   <div class="bar">
     <label><input type="checkbox" id="coordToggle" checked> Koordinaten anzeigen</label>
+    <button id="zoomBtn" aria-pressed="false">🔍 Karte vergrößern</button>
     <button id="reset">Neues Spiel</button>
     <button id="onlineStart" class="primary">🌐 Online-Spiel starten</button>
     <span id="info">Schiff ziehen – oder antippen und dann das Zielfeld antippen.</span>
@@ -243,7 +246,7 @@
   <div class="table">
     <aside class="tray blau" id="tray-blau"><div class="turnmark">⚓ am Zug</div><h2>Spieler 1 · Blau</h2><p class="hint" id="count-blau"></p><p class="points" id="points-blau"></p></aside>
     <div class="center">
-      <svg id="board" xmlns="http://www.w3.org/2000/svg" aria-label="Spielkarte"></svg>
+      <div id="boardBox"><svg id="board" xmlns="http://www.w3.org/2000/svg" aria-label="Spielkarte"></svg></div>
       <ul id="log" class="log"></ul>
     </div>
     <aside class="tray rot" id="tray-rot"><div class="turnmark">⚓ am Zug</div><h2>Spieler 2 · Rot</h2><p class="hint" id="count-rot"></p><p class="points" id="points-rot"></p><button id="aiToggle" class="ai-btn"></button></aside>
@@ -252,36 +255,43 @@
 </main>
 
 <script id="map">
-// Kartendaten: reines JSON, später auch für die Spiellogik nutzbar.
-// Felder als [Zeile, Spalte], 0-basiert, Zeile 0 = oben, Spalte 0 = links.
-const MAP = {
-  size: 14,
-  homeBlue: [ // Treppe oben links: 5 + 5 + 5 + 4 + 3 = 22 Felder
+// Kartendaten, auch für die Spiellogik. Felder als [Zeile, Spalte], 0-basiert, Zeile 0 = oben, Spalte 0 = links.
+// Heimatgebiete und Häfen liegen in den Ecken, die Inseln wandern mit der Mitte.
+const makeMap = size => {
+  const mid = (size - 14) / 2, shift = cells => cells.map(([r, c]) => [r + mid, c + mid]);
+  const mirror = cells => cells.map(([r, c]) => [size - 1 - r, size - 1 - c]);   // Rot ist punktgespiegelt
+  const homeBlue = [ // Treppe oben links: 5 + 5 + 5 + 4 + 3 = 22 Felder
     ...[0,1,2].flatMap(r => [0,1,2,3,4].map(c => [r,c])),
     [3,0],[3,1],[3,2],[3,3],
     [4,0],[4,1],[4,2]
-  ],
-  homeRed: [ // genau gespiegelt unten rechts
-    [9,11],[9,12],[9,13],
-    [10,10],[10,11],[10,12],[10,13],
-    ...[11,12,13].flatMap(r => [9,10,11,12,13].map(c => [r,c]))
-  ],
-  harbors: { // Häfen: A1, B1, A2 für Blau, gespiegelt N14, M14, N13 für Rot
-    blau: [[0,0],[0,1],[1,0]],
-    rot:  [[13,13],[13,12],[12,13]]
-  },
-  gates: { blau: [1,1], rot: [12,12] },   // Feld vor der Hafeneinfahrt: B2 bzw. M13. Nur von dort geht es in den Hafen und hinaus
-  islands: [
-    { name: "Felseninsel",  style: "rock",  cells: [[1,7],[2,6]] },
-    { name: "Nordostinsel", style: "green", cells: [[1,11],[2,11],[3,12]] },
-    { name: "Ostinsel",     style: "green", cells: [[5,10],[5,11],[6,11],[7,11]] },
-    { name: "Westinsel",    style: "sand",  cells: [[6,1],[7,1],[7,2]] },
-    { name: "Palmeninsel",  style: "sand",  cells: [[11,1]] },
-    { name: "Südinsel",     style: "sand",  cells: [[11,4],[12,5],[12,6]] },
-    { name: "Schatzinsel",  style: "sand",  cells: [[6,6],[6,7],[7,6],[7,7]], eco: true }   // Mitte; fehlt in Partien von vor dem Schatz-Umbau
-  ],
-  treasures: [[6.5,6.5],[2,11],[11,1]]   // Schatztruhen: genau in der Mitte der Schatzinsel (für beide gleich weit), sonst auf einem Inselfeld
+  ];
+  const harbor = [[0,0],[0,1],[1,0]], gate = [1,1];   // Hafen A1, B1, A2; nur über B2 geht es hinein und hinaus
+  return {
+    size, homeBlue, homeRed: mirror(homeBlue),
+    harbors: { blau: harbor, rot: mirror(harbor) },
+    gates: { blau: gate, rot: mirror([gate])[0] },
+    islands: [
+      { name: "Felseninsel",  style: "rock",  cells: [[1,7],[2,6]] },
+      { name: "Nordostinsel", style: "green", cells: [[1,11],[2,11],[3,12]] },
+      { name: "Ostinsel",     style: "green", cells: [[5,10],[5,11],[6,11],[7,11]] },
+      { name: "Westinsel",    style: "sand",  cells: [[6,1],[7,1],[7,2]] },
+      { name: "Palmeninsel",  style: "sand",  cells: [[11,1]] },
+      { name: "Südinsel",     style: "sand",  cells: [[11,4],[12,5],[12,6]] },
+      { name: "Schatzinsel",  style: "sand",  cells: [[6,6],[6,7],[7,6],[7,7]], eco: true }   // Mitte; fehlt in Partien von vor dem Schatz-Umbau
+    ].map(isl => ({ ...isl, cells: shift(isl.cells) })),
+    treasures: shift([[6.5,6.5],[2,11],[11,1]])   // Schatztruhen: genau in der Mitte der Schatzinsel (für beide gleich weit), sonst auf einem Inselfeld
+  };
 };
+// Neue Partien spielen auf 20 × 20 Feldern (Salo). Vorher begonnene laufen auf 14 × 14 weiter; bei einem Wechsel lädt die Seite neu.
+const BOARD = 20, OLD_BOARD = 14, LOCAL_STORE = 'seeschlacht-v7';
+const boardFor = hash => {
+  if (window.SEESCHLACHT_BOARD) return window.SEESCHLACHT_BOARD;   // nur für Tests
+  if (/^#(spiel|partie|flotte\d|schatz\d)=/.test(hash)) return OLD_BOARD;
+  if (hash === '#neu' || /^#gross\d=/.test(hash)) return BOARD;
+  try { const s = JSON.parse(localStorage.getItem(LOCAL_STORE)); if (s && s.phase !== 'setup') return s.size === BOARD ? BOARD : OLD_BOARD; } catch {}
+  return BOARD;
+};
+const MAP = makeMap(boardFor(location.hash));
 </script>
 
 <script>
@@ -548,7 +558,7 @@ const MAP = {
   };
 
   // Spielzustand: reines JSON (später für Spiellogik / Netzwerk nutzbar)
-  let STORE = 'seeschlacht-v7';   // im Online-Spiel eigener Speicherplatz je Partie
+  let STORE = LOCAL_STORE;   // im Online-Spiel eigener Speicherplatz je Partie
   const COUNT = { SS: 2, KR: 2, ZR: 6, UB: 4 };   // Schiffe je Typ und Spieler
   const fleetOf = owner => state.ships.filter(s => s.owner === owner).length;
   const freshState = (count = COUNT, withEco = true) => ({
@@ -559,6 +569,7 @@ const MAP = {
     turn: 'blau',        // wer ist am Zug
     moveNo: 0,
     log: [],
+    size: N,             // Felder je Seite
     eco: withEco,        // Schätze und Schiffbau
     points: { blau: 0, rot: 0 },
     treasures: MAP.treasures.map(() => 0),   // je Schatzplatz: ab welchem Halbzug (moveNo) dort ein Schatz liegt
@@ -572,9 +583,9 @@ const MAP = {
   const chestList = t => Array.isArray(t) && t.length === MAP.treasures.length + 1 ? [t[0], ...t.slice(2)] : t;
   function loadLocal() {
     try { state = JSON.parse(localStorage.getItem(STORE)) || freshState(); } catch { state = freshState(); }
-    // Alter Spielstand mitten in der Aufstellung: auf die neue Flotte und die neuen Regeln heben
-    if (state.phase === 'setup' && (!state.eco || state.ships.length < freshState().ships.length))
-      state = { ...freshState(), ...state, eco: true, treasures: freshState().treasures, ships: freshState().ships.map(s => state.ships.find(o => o.id === s.id) || s) };
+    // Alter Spielstand mitten in der Aufstellung: mit neuer Flotte, neuen Regeln und neuem Spielfeld neu beginnen
+    if (state.phase === 'setup' && (!state.eco || state.size !== N || state.ships.length < freshState().ships.length))
+      state = { ...freshState(), ai: state.ai };
     state.treasures = chestList(state.treasures);
   }
   loadLocal();
@@ -1282,8 +1293,26 @@ const MAP = {
     render();
     showHover(cellFromClient(e.clientX, e.clientY), e.clientX, e.clientY);
   }
+  // Karte vergrößern: Auf dem Handy verschiebt Wischen dann die Karte. Das Zielfeld gilt deshalb erst beim Antippen, nicht schon beim Berühren.
+  const boardBox = document.getElementById('boardBox'), zoomBtn = document.getElementById('zoomBtn');
+  const swipes = e => e.pointerType === 'touch' && boardBox.classList.contains('zoomed') && !e.target.closest('.ship.mine');
+  zoomBtn.addEventListener('click', () => {
+    const on = boardBox.classList.toggle('zoomed');
+    zoomBtn.setAttribute('aria-pressed', String(on)); zoomBtn.textContent = on ? '🔍 Ganze Karte' : '🔍 Karte vergrößern';
+    // zum gewählten Schiff rücken, sonst zur eigenen Ecke
+    const sh = state.ships.find(s => s.id === selected && s.pos), c = sh ? sh.pos[1] + .5 : (net ? net.side : state.turn) === 'rot' ? N : 0;
+    boardBox.scrollLeft = (PAD + c * S) / W * svg.getBoundingClientRect().width - boardBox.clientWidth / 2;
+  });
+  svg.addEventListener('click', e => {
+    if (!swipes(e)) return;
+    const tg = e.target.closest('.ship.target');
+    if (tg) { selectTarget(tg.dataset.id); return; }
+    const cell = selected && cellFromClient(e.clientX, e.clientY);
+    if (cell && !tapCell(cell)) { selected = null; choices = []; showTargets(null); render(); }
+  });
   document.addEventListener('pointerdown', e => {
     if (e.button !== 0 || e.ctrlKey) return;   // rechte Maustaste: siehe contextmenu
+    if (e.target.closest('#board') && swipes(e)) return;
     if (selected && e.target.closest('#board')) {
       const cell = cellFromClient(e.clientX, e.clientY);
       if (cell && tapCell(cell)) { e.preventDefault(); return; }
@@ -1302,6 +1331,7 @@ const MAP = {
     if (busy || (net && (!net.side || net.old)) || !confirmNew()) return;
     const { ai, rev, stamp } = state; selected = null; showTargets(null);
     state = freshState(); state.ai = ai;
+    if (!net && N !== boardFor('#neu')) { state.size = BOARD; save(); location.reload(); return; }   // neue Partie auf dem großen Feld
     if (net) { state.rev = rev || 0; state.stamp = stamp; net.force = true; }   // neue Partie gilt für beide
     render();
   });
@@ -1586,6 +1616,7 @@ const MAP = {
   }
   aiBtn.addEventListener('click', () => { state.ai = !state.ai; render(); });
 
+  document.getElementById('gateRot').textContent = cellName(MAP.gates.rot);
   // Schiffstabelle in den Regeln
   document.getElementById('weightsBody').innerHTML = TYPES.map(t => `<tr><td>${t.name}</td><td>${fmt(POWER[t.id] * 100)} %</td>
     <td>${HP[t.id]}</td><td>${FIRE_RANGE[t.id]} ${FIRE_RANGE[t.id] === 1 ? 'Feld' : 'Felder'}</td><td>${RANGE[t.id]} ${RANGE[t.id] === 1 ? 'Feld' : 'Felder'}${t.id === 'UB' ? ', aufgetaucht 2' : ''}</td></tr>`).join('');
@@ -1827,7 +1858,7 @@ const MAP = {
         (net.side === 'blau' && !peer ? `<div class="row"><input id="link" readonly aria-label="Einladungslink" value="${esc(inviteLink(net.hash))}">
           <button id="copyLink" class="primary">Link kopieren</button>${navigator.share ? '<button id="shareLink">Teilen …</button>' : ''}</div>
           <div class="small">Schick diesen Link deinem Mitspieler, zum Beispiel per Signal. Du kannst deine Schiffe schon aufstellen. Über denselben Link geht es auch später weiter.</div>` : '') +
-        (net.old ? '<div class="small">Diese Partie läuft noch ohne Schätze und Schiffbau (' + net.zr + ' Zerstörer je Spieler). <button id="newOnline">Neue Online-Partie mit Schätzen</button></div>' : '') +
+        (net.old ? '<div class="small">Diese Partie läuft noch auf dem kleinen Spielfeld' + (net.eco ? '' : ', ohne Schätze und Schiffbau') + ' (' + net.zr + ' Zerstörer je Spieler). <button id="newOnline">Neue Online-Partie auf dem großen Spielfeld</button></div>' : '') +
         `<div class="row"><button id="leaveOnline">Zurück zum Spiel an einem Gerät</button></div>`;
     } else if (store.get(LAST)) {
       html = 'Du hast eine Online-Partie offen. <button id="resumeOnline">Online-Partie fortsetzen</button>';
@@ -1865,10 +1896,10 @@ const MAP = {
     render(); renderOnline(); hello(true);
   }
   // Der Link nennt die Flotte, damit angefangene Partien nach einer Regeländerung weiterlaufen
-  const NEW_KIND = 'schatz' + COUNT.ZR;
-  const ZR_OF = kind => kind === 'spiel' ? 2 : kind === 'partie' ? 5 : Number(kind.slice(6));
+  const NEW_KIND = 'gross' + COUNT.ZR;
+  const ZR_OF = kind => kind === 'spiel' ? 2 : kind === 'partie' ? 5 : Number(kind.match(/\d+$/)[0]);
   async function openGame(kind, id) {
-    const me = net = { id, hash: kind + '=' + id, zr: ZR_OF(kind), eco: kind.startsWith('schatz'), old: kind !== NEW_KIND, side: null, links: [], key: null, mayWrite: false, sent: '' };
+    const me = net = { id, hash: kind + '=' + id, zr: ZR_OF(kind), eco: /^(schatz|gross)/.test(kind), old: kind !== NEW_KIND, side: null, links: [], key: null, mayWrite: false, sent: '' };
     STORE = 'seeschlacht-online-' + id;
     state = onlineFresh();
     try { const saved = JSON.parse(store.get(STORE)); if (saved) { state = cleanState(saved); } } catch {}
@@ -1905,10 +1936,11 @@ const MAP = {
     clearInterval(net.tick); net.links.forEach(l => l.mq.close());
     net = null; document.title = 'Seeschlacht';
   }
-  // Link öffnen: #schatz6=… = Partie mit Schätzen und 6 Zerstörern (älter, ohne Schätze: #flotte6=…, #partie=… mit 5, #spiel=… mit 2), #neu = neue Partie als Blau, sonst Spiel an einem Gerät
+  // Link öffnen: #gross6=… = Partie auf 20 × 20 Feldern mit 6 Zerstörern (älter, auf 14 × 14: #schatz6=…, ohne Schätze: #flotte6=…, #partie=… mit 5, #spiel=… mit 2), #neu = neue Partie als Blau, sonst Spiel an einem Gerät
   function startFromLink() {
-    const m = location.hash.match(/^#(spiel|partie|flotte[1-9]|schatz[1-9])=([\w-]{20,60})$/);
+    const m = location.hash.match(/^#(spiel|partie|flotte[1-9]|schatz[1-9]|gross[1-9])=([\w-]{20,60})$/);
     if (m && net && net.id === m[2]) return;
+    if (boardFor(location.hash) !== N) { location.reload(); return; }   // anderes Spielfeld
     if (location.hash === '#neu') {
       const id = randomId(18);
       store.set('seeschlacht-online-' + id + '-seite', 'blau');
@@ -1920,7 +1952,7 @@ const MAP = {
     selected = null; choices = []; showTargets(null);
     if (m) { openGame(m[1], m[2]); return; }
     if (had) {
-      STORE = 'seeschlacht-v7';
+      STORE = LOCAL_STORE;
       loadLocal();
       render();
     }
