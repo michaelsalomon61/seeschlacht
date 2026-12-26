@@ -257,6 +257,7 @@
         <h3>Ablauf</h3>
         <ul>
           <li>Zu Beginn stellt jeder alle Schiffe im eigenen Heimatgebiet auf. Danach wird abwechselnd gezogen, Blau beginnt.</li>
+          <li class="new"><b>Jedes Schiff darf pro Zug höchstens einmal ziehen und einmal feuern.</b></li>
           <li class="new">In deinem Zug ziehst du bis zu 3 verschiedene Schiffe. Dazu darf jedes deiner Schiffe, das einen Gegner in Schussweite hat, einmal feuern, auch wenn es nicht gefahren ist. Die Reihenfolge ist frei.</li>
           <li class="new">Das Spiel nimmt immer das stärkste Schiff, das noch feuern darf. ✓ heißt gefahren, ✹ heißt gefeuert.</li>
           <li class="new">Nichts davon ist Pflicht: „Zug beenden“ geht jederzeit. Kannst du weder ziehen noch feuern, endet der Zug von selbst.</li>
@@ -885,7 +886,9 @@ const MAP = makeMap(boardFor(location.hash));
     const p = PLAYER[state.turn];
     const left = state.ships.filter(s => s.owner === state.turn && !s.pos).length;
     const st = document.getElementById('status'), btn = document.getElementById('endSetup'), side = SIDE[state.turn].name;
-    const aims = ts => ts.map(t => `<button class="tgt${state.target === t.id ? ' sel' : ''}" data-t="${t.id}">${pickShooter(t)?.type === 'FT' ? '✈️' : '🎯'} ${t.type}${t.n} auf ${cellName(t.pos)}${multFor(t) > 1 ? ` · ×${multFor(t)}` : ''}</button>`).join('');
+    // zeigt auch, wer feuert: Jedes Schiff ist nur einmal je Zug dran, beim selben Ziel kommt danach das nächste
+    const gunText = t => { const g = pickShooter(t), n = multFor(t); return !g ? '🎯' : `${g.type === 'FT' ? '✈️' : '🎯'} ${n > 1 ? `${n}× ${g.type}` : g.type + g.n} →`; };
+    const aims = ts => ts.map(t => `<button class="tgt${state.target === t.id ? ' sel' : ''}" data-t="${t.id}">${gunText(t)} ${t.type}${t.n} auf ${cellName(t.pos)}</button>`).join('');
     st.className = 'status ' + state.turn;
     if (state.phase === 'setup') {
       st.innerHTML = `<b>${side}:</b> ` + (left ? `Schiffe im Heimatgebiet aufstellen (noch ${left} von ${fleetOf(state.turn)}).` : 'Alle Schiffe stehen. Fertig? Dann Aufstellung beenden.');
@@ -1157,6 +1160,26 @@ const MAP = makeMap(boardFor(location.hash));
     scene.style.top = Math.max(bar, Math.min(top - h - 10 >= bar ? top - h - 10 : bot + 10, innerHeight - h - 8)) + 'px';
   }
   function sceneResult(result, text) { if (scene) { scene.querySelector('.word').textContent = text; scene.classList.add(result); } }
+  // Flugzeugangriff (Salo): Die Staffel fliegt auf der Karte vom Träger zum Ziel, nach dem Angriff zurück
+  const FLIGHT = 700;   // Millisekunden bis zum Ziel; so lange rollen auch die Würfel
+  let squad = null;
+  function endFlight() { if (squad) { squad.g.remove(); squad = null; } }
+  function startFlight(sh, t) {
+    endFlight();
+    const mid = p => [X(p[1]) + S / 2, Y(p[0]) + S / 2], [x1, y1] = mid(sh.pos), [x2, y2] = mid(t.pos), same = x1 === x2 && y1 === y2;
+    const [sx, sy] = same ? [x1 - S * 1.6, y1 - S * .8] : [x1, y1], deg = Math.atan2(y2 - sy, x2 - sx) * 180 / Math.PI;   // selbes Feld: kurz ausholen
+    const g = el('g', { id: 'squad', 'pointer-events': 'none' }, svg);
+    const plane = (x, y) => `<g transform="translate(${x} ${y})"><path d="M-14 9 L-9 15 M0 -6 V18" stroke="#000" stroke-width="5" opacity=".16" transform="translate(-5 9)"/>
+      <path d="M17 0 Q15 -3 9 -3 L5 -3 L-2 -17 L-7 -17 L-4 -3 L-11 -2.5 L-14 -8 L-17 -8 L-16 0 L-17 8 L-14 8 L-11 2.5 L-4 3 L-7 17 L-2 17 L5 3 L9 3 Q15 3 17 0 Z" fill="${SIDE_FILL[sh.owner]}" stroke="#fff" stroke-width="2.4" stroke-linejoin="round" paint-order="stroke"/><circle cx="7" r="2" fill="#cfe6f5"/></g>`;
+    g.innerHTML = `<g>${plane(14, 0)}${plane(-14, -21)}${plane(-14, 21)}</g>`;
+    const at = (x, y) => `translate(${x}px, ${y}px)`, turn = d => `rotate(${d}deg) scale(.9)`, opt = { duration: FLIGHT, fill: 'forwards', easing: 'ease-in-out' };
+    g.animate([{ transform: at(sx, sy), opacity: .2 }, { opacity: 1, offset: .15 }, { transform: at(x2, y2), opacity: 1 }], opt);
+    g.firstChild.animate([{ transform: turn(deg) }, { transform: turn(deg) }], opt);
+    squad = { g, back() {   // Kurve über dem Ziel und zurück zum Träger
+      g.animate([{ transform: at(x2, y2), opacity: 1 }, { opacity: 1, offset: .85 }, { transform: at(sx, sy), opacity: 0 }], { ...opt, duration: 780, easing: 'ease-in' });
+      g.firstChild.animate([{ transform: turn(deg) }, { transform: turn(deg + 180), offset: .35 }, { transform: turn(deg + 180) }], { ...opt, duration: 780 });
+    } };
+  }
   function shoot(raw) {
     const t = state.ships.find(s => s.id === state.target);
     const { sh: shooter, mult, pts, add } = damageFor(t, raw), volley = groupOf(shooter).map(s => s.id);
@@ -1165,13 +1188,14 @@ const MAP = makeMap(boardFor(location.hash));
     const hit = add > 0, plane = shooter.type === 'FT', outcome = !hit ? 'daneben' : sinks ? 'versenkt!' : `+${pct(add)} % (jetzt ${pct(newDamage)} %)`;
     const who = shooterOwner(), ret = state.step === 'return';
     const shotLog = where => plane ? `${state.moveNo + 1}. ${PLAYER[who]}: Flugzeuge von ${shooter.type}${shooter.n} aus ${cellName(shooter.pos)} greifen ${t.type}${t.n} in ${cellName(t.pos)} an: ${raw} – ${outcome}` : `${ret || state.shooterId ? '↳' : (state.moveNo + 1) + '.'} ${PLAYER[who]} ${ret ? 'schießt zurück' : 'feuert'} ${where}auf ${t.type}${t.n} in ${cellName(t.pos)}: ${raw} × ${fmt(powerOf(shooter) * 100)} %${mult > 1 ? ` × ${mult} (${mult}× ${shooter.type})` : ''} = ${fmt(pts)} Treffer (${t.type} hält ${HP[t.type]}) – ${sinks ? 'versenkt!' : `+${pct(add)} % (jetzt ${pct(newDamage)} %)`}`;
-    const place = `von ${cellName(shooter.pos)} `;
+    const place = `mit ${mult > 1 ? `${mult}× ${shooter.type}` : shooter.type + shooter.n} von ${cellName(shooter.pos)} `;
     if (submerged(shooter)) logSecret(who, shotLog(place), shotLog('getaucht ')); else state.log.push(shotLog(place));
     const g = shipLayer.querySelector(`[data-id="${t.id}"]`);
     const box = g.getBBox(), m = g.transform.baseVal.consolidate().matrix;
     const cx = m.e, cy = m.f;
     g.querySelectorAll('g[fill="none"]').forEach(x => x.remove());
     const fx = el('g', {}, svg);
+    if (squad) { squad.back(); svg.append(squad.g); }   // Flugzeuge über dem Treffer
     if (hit) {
       el('circle', { cx, cy: cy - 2, r: 20, fill: '#ffb020', class: 'flash' }, fx);
       el('circle', { cx, cy: cy - 2, r: 11, fill: '#fff3c4', class: 'flash' }, fx);
@@ -1197,7 +1221,7 @@ const MAP = makeMap(boardFor(location.hash));
     word.textContent = sinks ? 'Versenkt!' : hit ? `+${pct(add)} %` : 'Daneben';
     sceneResult(sinks ? 'sunk' : hit ? 'hit' : 'miss', word.textContent);
     setTimeout(() => {
-      fx.remove(); endScene();
+      fx.remove(); endScene(); endFlight();
       if (sinks) {
         shooter.kills = (shooter.kills || 0) + 1;
         ownLog(shooter, `⭐ ${shooter.type}${shooter.n} hat jetzt ${shooter.kills} ${shooter.kills === 1 ? 'Erfahrungspunkt' : 'Erfahrungspunkte'}${plane ? '' : `: Feuerkraft ${fmt(powerOf(shooter) * 100)} %`}`);
@@ -1659,14 +1683,16 @@ const MAP = makeMap(boardFor(location.hash));
     const shooting = isShooting();
     if (shooting && !state.target) return;
     busy = true; rollBtn.disabled = true;
-    if (shooting) { const t = state.ships.find(s => s.id === state.target); startScene(pickShooter(t), t, !!forced); }
+    let fly = false;
+    if (shooting) { const t = state.ships.find(s => s.id === state.target); const gun = pickShooter(t);
+      if (gun.type !== 'FT') startScene(gun, t, !!forced); else if (!calm) { fly = true; startFlight(gun, t); } }
     die1.classList.add('rolling'); die2.classList.add('rolling');
     document.getElementById('diceSum').textContent = '…';
     document.getElementById('diceDetail').textContent = 'wird gewürfelt';
     let ticks = 0;
     const timer = setInterval(() => {
       showDie(die1, d6()); showDie(die2, d6());
-      if (!forced && ++ticks < 4) return;   // den Wurf des Mitspielers gleich zeigen
+      if (++ticks < (fly ? FLIGHT / 50 : forced ? 1 : 4)) return;   // den Wurf des Mitspielers gleich zeigen
       clearInterval(timer);
       const [a, b] = Array.isArray(forced) ? forced : [d6(), d6()];  // der eigentliche Wurf: jeder Würfel einzeln
       showDie(die1, a); showDie(die2, b);
