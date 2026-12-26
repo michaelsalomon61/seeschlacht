@@ -252,7 +252,7 @@
       <div id="weights" class="weights rules" hidden>
         <h2>Spielregeln</h2>
         <h3>Ziel</h3>
-        <p class="new"><b>Wer zuerst 30 Punkte hat, gewinnt.</b> Versenken bringt: <span class="airnew">Flugzeugträger 5, </span>Schlachtschiff 5, Kreuzer 3, Zerstörer 2, U-Boot 1 Punkt. Ein Schatz im eigenen Hafen bringt 5 Punkte.</p>
+        <p class="new"><b>Wer zuerst 40 Punkte hat, gewinnt.</b> Versenken bringt: <span class="airnew">Flugzeugträger 5, </span>Schlachtschiff 5, Kreuzer 3, Zerstörer 2, U-Boot 1 Punkt. Ein Schatz im eigenen Hafen bringt 5 Punkte.</p>
         <p class="old">Wer zuerst ein Schiff in den gegnerischen Hafen bringt, gewinnt. Versenken allein beendet das Spiel nicht.</p>
         <h3>Ablauf</h3>
         <ul>
@@ -612,10 +612,10 @@ const MAP = makeMap(boardFor(location.hash));
   MAP.islands.forEach(isl => isl.cells.forEach(([r, c]) => islandCells.set(key(r, c), isl)));
   // Neue Partien haben Schätze, Schiffbau und die Schatzinsel; früher begonnene laufen ohne sie weiter
   const eco = () => net ? net.eco : !!state.eco;
-  // Punkteregeln (Salo 26.12.2026): bis zu 3 Schiffe je Zug, Sieg bei 30 Punkten, kein Treibstoff. Ältere Partien laufen nach ihren alten Regeln weiter
+  // Punkteregeln (Salo 26.12.2026): bis zu 3 Schiffe je Zug, Sieg bei 40 Punkten, kein Treibstoff. Ältere Partien laufen nach ihren alten Regeln weiter
   const p30 = () => net ? net.p30 : !!state.p30;
   const air = () => net ? net.air : !!state.air;   // Partien mit Flugzeugträger
-  const MOVES = 3, GOAL = 30, SINK_POINTS = { FT: 5, SS: 5, KR: 3, ZR: 2, UB: 1 };
+  const MOVES = 3, GOAL = 40, SINK_POINTS = { FT: 5, SS: 5, KR: 3, ZR: 2, UB: 1 };
   const islandAt = {
     has: k => islandCells.has(k) && (!islandCells.get(k).eco || eco()),
     get: k => islandCells.get(k).name
@@ -993,6 +993,7 @@ const MAP = makeMap(boardFor(location.hash));
     checkStuck(); renderTreasures(); renderBoardShips(); renderTray('blau'); renderTray('rot'); renderStatus(); renderToken(); renderBuild(); renderAI();
     document.body.classList.toggle('p30', p30()); document.body.classList.toggle('air', air());
     document.body.classList.toggle('setup', state.phase === 'setup');
+    if (lensOpen) fillLens();   // zeigt immer den aktuellen Stand
     onlineChanged(); save(); maybeAI();
   }
 
@@ -1171,7 +1172,7 @@ const MAP = makeMap(boardFor(location.hash));
       <text class="word" x="180" y="40" text-anchor="middle" font-size="27" font-weight="900" fill="#fff" stroke="#7a1a10" stroke-width="6" paint-order="stroke"></text></svg>`;
     document.body.append(scene);
     // über oder unter dem Ziel, damit man es auf der Karte weiter sieht
-    const m = svg.getScreenCTM(), x = m.a * (X(t.pos[1]) + S / 2) + m.e, top = m.d * Y(t.pos[0]) + m.f, bot = top + m.d * S, w = scene.offsetWidth, h = scene.offsetHeight;
+    const m = boardFrame(), x = m.a * (X(t.pos[1]) + S / 2) + m.e, top = m.d * Y(t.pos[0]) + m.f, bot = top + m.d * S, w = scene.offsetWidth, h = scene.offsetHeight;
     const bar = document.querySelector('.topbar').getBoundingClientRect().bottom + 6;
     scene.style.left = Math.max(8, Math.min(x - w / 2, innerWidth - w - 8)) + 'px';
     scene.style.top = Math.max(bar, Math.min(top - h - 10 >= bar ? top - h - 10 : bot + 10, innerHeight - h - 8)) + 'px';
@@ -1371,9 +1372,10 @@ const MAP = makeMap(boardFor(location.hash));
   });
 
   // --- Koordinaten-Hilfen -----------------------------------------------------
+  // Lage der Karte im Fenster aus ihrem sichtbaren Rahmen (Safari rechnet getScreenCTM nicht immer richtig)
+  const boardFrame = () => { const b = svg.getBoundingClientRect(); return { a: b.width / W, d: b.height / W, e: b.left, f: b.top }; };
   function cellFromClient(x, y) {
-    const pt = svg.createSVGPoint(); pt.x = x; pt.y = y;
-    const p = pt.matrixTransform(svg.getScreenCTM().inverse());
+    const m = boardFrame(), p = { x: (x - m.e) / m.a, y: (y - m.f) / m.d };
     const c = Math.floor((p.x - PAD) / S), r = Math.floor((p.y - PAD) / S);
     return (r >= 0 && r < N && c >= 0 && c < N) ? [r, c] : null;
   }
@@ -1390,9 +1392,11 @@ const MAP = makeMap(boardFor(location.hash));
       : blue.has(k) ? 'Heimatgebiet Blau' : red.has(k) ? 'Heimatgebiet Rot' : 'offenes Meer';
   }
   // Lupe (Salo): Schiffe lassen sich darin anklicken oder herausziehen. Sie liegt fest neben dem Feld, damit man sie mit der Maus erreicht.
-  let lensCell = null, lensTimer = null;
+  // Der Weg dorthin führt oft über andere Felder: Solange die Maus auf die Lupe zugeht, bleibt sie offen; erst wer woanders verweilt, wechselt das Feld.
+  let lensCell = null, lensTimer = null, lensOpen = false, lensNext = null, lensGap = 0;
+  const LENS_SWITCH = 260;   // so lange muss die Maus auf einem anderen Feld bleiben, bis die offene Lupe wechselt oder schließt
   const LENS_DELAY = 180;   // kurz warten, damit sie beim Überfahren der Karte nicht im Weg ist
-  function hideLens() { clearTimeout(lensTimer); lensTimer = null; lensCell = null; lens.style.display = 'none'; }
+  function hideLens() { clearTimeout(lensTimer); lensTimer = null; lensCell = null; lensNext = null; lensOpen = false; lens.style.display = 'none'; }
   const lensUse = s => locked() || busy ? null : s.owner === state.turn && (state.phase === 'setup' || (state.phase === 'move' && canMoveNow() && mayGo(s))) ? 'ship'
     : state.phase === 'move' && shotTargets().some(t => t.id === s.id) ? 'target' : null;
   function lensShip(e) {   // Schiff unter dem Mauszeiger: Zeile der Liste oder nächstes im Bild
@@ -1400,7 +1404,7 @@ const MAP = makeMap(boardFor(location.hash));
     const li = e.target.closest('li[data-id]'), here = visibleAt(...lensCell);
     if (li) return here.find(s => s.id === li.dataset.id) || null;
     if (!e.target.closest('svg') || !here.length) return null;
-    const y = new DOMPoint(e.clientX, e.clientY).matrixTransform(lensSvg.getScreenCTM().inverse()).y;
+    const b = lensSvg.getBoundingClientRect(), v = lensSvg.viewBox.baseVal, y = v.y + (e.clientY - b.top) / b.height * v.height;
     return here.map((s, i) => [Math.abs(slotCenter(lensCell, i, here.length)[1] - y), s]).sort((a, b) => a[0] - b[0])[0][1];
   }
   lens.addEventListener('pointerdown', e => {
@@ -1408,6 +1412,7 @@ const MAP = makeMap(boardFor(location.hash));
     const s = lensShip(e), use = s && lensUse(s);
     if (!s) return;
     e.preventDefault(); e.stopPropagation();
+    if (busy) { info.textContent = 'Einen Moment, der Schuss läuft noch.'; return; }
     if (use === 'target') { hideLens(); selectTarget(s.id); }
     else if (use === 'ship') { startDrag(e, s.id); if (dragging) dragging.fromLens = true; }
     else if (s.owner === state.turn && !mayGo(s)) info.textContent = whyDone(s) + '.';
@@ -1417,40 +1422,83 @@ const MAP = makeMap(boardFor(location.hash));
     const s = lensShip(e);
     if (s && s.type === 'UB' && s.owner === state.turn && !locked()) { hideLens(); toggleDive(s); }
   });
-  lens.addEventListener('pointerleave', e => { if (!dragging) showHover(e.target.ownerDocument.elementFromPoint(e.clientX, e.clientY)?.closest('#board') ? cellFromClient(e.clientX, e.clientY) : null); });
+  lens.addEventListener('pointerenter', () => { clearTimeout(lensTimer); lensTimer = null; lensNext = null; });
+  lens.addEventListener('pointerleave', e => { if (!dragging) showHover(document.elementFromPoint(e.clientX, e.clientY)?.closest('#board') ? cellFromClient(e.clientX, e.clientY) : null, e); });
+  document.addEventListener('dragstart', e => e.preventDefault());   // sonst bricht der Browser das Ziehen manchmal ab
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !dragging) { hideLens(); if (selected) { selected = null; choices = []; showTargets(null); render(); } } });
   addEventListener('scroll', hideLens, { passive: true });
-  function showHover(cell) {
-    if (!cell) { hover.setAttribute('visibility', 'hidden'); hideLens(); return; }
-    const [r, c] = cell;
-    hover.setAttribute('x', X(c)); hover.setAttribute('y', Y(r)); hover.setAttribute('visibility', 'visible');
-    const here = visibleAt(r, c);
-    info.textContent = `Feld ${colName(c)}${r + 1}: ${describe(r, c)}` + (here.length ? ` · ${here.length} Schiff(e)` : '');
-    if (!here.length || dragging || selected) { hideLens(); return; }   // mit gewähltem Schiff bleiben die Zielfelder frei
-    // Lupe: zeigt dasselbe Feld vergrößert
-    const m = S * .12;
+  const sameCell = (a, b) => !!a && !!b && a[0] === b[0] && a[1] === b[1];
+  function lensWanted(cell) {   // lohnt sich für dieses Feld eine Lupe?
+    if (!cell || dragging || !visibleAt(...cell).length) return false;
+    const sh = selected && state.ships.find(s => s.id === selected);
+    return !sh || !(sameCell(sh.pos, cell) || canDrop(sh, cell));   // Zielfelder des gewählten Schiffs bleiben frei
+  }
+  function showHover(cell, e) {
+    if (!cell) hover.setAttribute('visibility', 'hidden');
+    else {
+      const [r, c] = cell, n = visibleAt(r, c).length;
+      hover.setAttribute('x', X(c)); hover.setAttribute('y', Y(r)); hover.setAttribute('visibility', 'visible');
+      info.textContent = `Feld ${colName(c)}${r + 1}: ${describe(r, c)}` + (n ? ` · ${n} Schiff(e)` : '');
+    }
+    const next = lensWanted(cell) ? cell : null;
+    if (!lensOpen) {
+      if (sameCell(next, lensNext)) return;   // die Wartezeit läuft schon
+      hideLens(); if (!next) return;
+      lensNext = next; lensTimer = setTimeout(() => openLens(next), LENS_DELAY);
+      return;
+    }
+    if (sameCell(cell, lensCell)) {
+      if (!next) { hideLens(); return; }
+      clearTimeout(lensTimer); lensTimer = null; lensNext = null; fillLens(); return;
+    }
+    const b = lens.getBoundingClientRect(), gap = e ? Math.hypot(Math.max(b.left - e.clientX, 0, e.clientX - b.right), Math.max(b.top - e.clientY, 0, e.clientY - b.bottom)) : 0;
+    const closer = gap < lensGap; lensGap = gap;
+    if (lensTimer && !closer && (sameCell(next, lensNext) || (!next && !lensNext))) return;
+    clearTimeout(lensTimer); lensNext = next;
+    lensTimer = setTimeout(() => next && lensWanted(next) ? openLens(next) : hideLens(), LENS_SWITCH);
+  }
+  // Lupe: zeigt dasselbe Feld vergrößert
+  const lensHtml = new Map();
+  function putHtml(node, html) { if (lensHtml.get(node) !== html) { lensHtml.set(node, html); node.innerHTML = html; } }   // nur bei Änderung neu zeichnen
+  function fillLens() {
+    const [r, c] = lensCell, here = visibleAt(r, c), m = S * .12;
+    if (!here.length) { hideLens(); return; }
     lensSvg.setAttribute('viewBox', `${X(c) - m} ${Y(r) - m} ${S + 2 * m} ${S + 2 * m}`);
-    document.getElementById('lensLabels').innerHTML = here.map((s, i) => {
+    putHtml(document.getElementById('lensLabels'), here.map((s, i) => {
       const [x, y] = slotCenter([r, c], i, here.length);
       return `<text x="${X(c) + S - 1}" y="${y - 2}" text-anchor="end" font-size="3.6" font-weight="800"
         fill="${SIDE_FILL[s.owner]}" stroke="#fff" stroke-width=".7" paint-order="stroke" font-family="system-ui, sans-serif">${s.type}${s.n}</text>`;
-    }).join('');
+    }).join(''));
     const uses = here.map(lensUse), can = uses.includes('ship') ? 'Schiff anklicken' : uses.includes('target') ? 'Ziel anklicken' : '';
-    lens.querySelector('.title').innerHTML = `Feld ${colName(c)}${r + 1}${can ? ` <small>· ${can}</small>` : ''}`;
+    putHtml(lens.querySelector('.title'), `Feld ${colName(c)}${r + 1}${can ? ` <small>· ${can}</small>` : ''}`);
     lensSvg.classList.toggle('can', !!can);
-    lens.querySelector('ul').innerHTML = here.map((s, i) =>
-      `<li data-id="${s.id}"${uses[i] ? ' class="can"' : ''}><i style="background:${SIDE_FILL[s.owner]}"></i>${s.type}${s.n} · ${shipName(s)} (${SIDE[s.owner].name})${s.damage ? ` · <b style="color:#c46a00">${pct(s.damage)} % beschädigt</b>` + (inHarbor(s) ? ' · im Hafen' : '') : ''}${p30() ? '' : ` · ⛽ ${fuelOf(s)}`}${s.type === 'FT' ? ` · ✈️ Flugzeugwert ${planeValue(s)}` : ''}${s.kills ? ` · ⭐ ${s.kills} Erfahrung${s.type === 'FT' ? '' : ` (Feuerkraft ${fmt(powerOf(s) * 100)} %)`}` : ''}${s.cargo ? ' · 💰 Schatz an Bord' : ''}${p30() && s.owner === state.turn && state.moved.includes(s.id) ? ' · ✓ gefahren' : ''}${hasShot(s) ? ' · ✹ hat gefeuert' : ''}${s.refuel ? ` (tankt ${s.refuel}/${REFUEL_ROUNDS})` : ''}${s.type === 'UB' ? (submerged(s) ? ' · getaucht, für den Gegner unsichtbar' : isUp(s) ? ' · aufgetaucht, sichtbar' : ' · getaucht, vom Zerstörer entdeckt') : ''}</li>`).join('');
-    if (lensCell && lensCell[0] === r && lensCell[1] === c) return;   // steht schon da
-    hideLens(); lensCell = cell;
-    lensTimer = setTimeout(() => {
-      lens.style.display = 'block';
-      const m = svg.getScreenCTM(), left = m.a * X(c) + m.e, right = m.a * (X(c) + S) + m.e, mid = m.d * (Y(r) + S / 2) + m.f;
-      const w = lens.offsetWidth, h = lens.offsetHeight;
-      lens.style.left = Math.max(4, right + w > innerWidth - 4 ? left - w : right) + 'px';   // direkt am Feld, ohne Lücke
-      lens.style.top = Math.max(8, Math.min(mid - h / 2, innerHeight - h - 8)) + 'px';
-    }, LENS_DELAY);
+    putHtml(lens.querySelector('ul'), here.map((s, i) =>
+      `<li data-id="${s.id}"${uses[i] ? ' class="can"' : ''}><i style="background:${SIDE_FILL[s.owner]}"></i>${s.type}${s.n} · ${shipName(s)} (${SIDE[s.owner].name})${s.damage ? ` · <b style="color:#c46a00">${pct(s.damage)} % beschädigt</b>` + (inHarbor(s) ? ' · im Hafen' : '') : ''}${p30() ? '' : ` · ⛽ ${fuelOf(s)}`}${s.type === 'FT' ? ` · ✈️ Flugzeugwert ${planeValue(s)}` : ''}${s.kills ? ` · ⭐ ${s.kills} Erfahrung${s.type === 'FT' ? '' : ` (Feuerkraft ${fmt(powerOf(s) * 100)} %)`}` : ''}${s.cargo ? ' · 💰 Schatz an Bord' : ''}${p30() && s.owner === state.turn && state.moved.includes(s.id) ? ' · ✓ gefahren' : ''}${hasShot(s) ? ' · ✹ hat gefeuert' : ''}${s.refuel ? ` (tankt ${s.refuel}/${REFUEL_ROUNDS})` : ''}${s.type === 'UB' ? (submerged(s) ? ' · getaucht, für den Gegner unsichtbar' : isUp(s) ? ' · aufgetaucht, sichtbar' : ' · getaucht, vom Zerstörer entdeckt') : ''}</li>`).join(''));
   }
-  svg.addEventListener('pointermove', e => { if (!dragging) showHover(cellFromClient(e.clientX, e.clientY)); });
-  svg.addEventListener('pointerleave', e => { if (!dragging && !e.relatedTarget?.closest?.('#lens')) showHover(null); });
+  function openLens(cell) {
+    hideLens(); lensCell = cell; lensOpen = true; lensGap = Infinity;
+    fillLens(); if (!lensOpen) return;
+    lens.style.display = 'block';
+    // Neben das Feld, ein Feld Abstand: So bleiben die Nachbarfelder erreichbar. Von den vier Seiten die, die am wenigsten Schiffe und Zielfelder verdeckt.
+    const [r, c] = cell, m = boardFrame(), cw = m.a * S, ch = m.d * S, x = m.a * X(c) + m.e, y = m.d * Y(r) + m.f, w = lens.offsetWidth, h = lens.offsetHeight;
+    const bar = document.querySelector('.topbar').getBoundingClientRect().bottom + 4;   // die Knöpfe oben bleiben frei
+    const fit = (v, size, room, min = 4) => Math.max(min, Math.min(v, room - size - 4)), sh = selected && state.ships.find(s => s.id === selected);
+    const spots = [[x + 2 * cw, y + ch / 2 - h / 2], [x - cw - w, y + ch / 2 - h / 2], [x + cw / 2 - w / 2, y + 2 * ch], [x + cw / 2 - w / 2, y - ch - h]].map(([l, t]) => {
+      const L = fit(l, w, innerWidth), T = fit(t, h, innerHeight, bar);
+      let cost = (Math.abs(L - l) + Math.abs(T - t)) / 400;
+      for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+        const px = m.a * X(j) + m.e, py = m.d * Y(i) + m.f;
+        if (px + cw - 2 <= L || px + 2 >= L + w || py + ch - 2 <= T || py + 2 >= T + h) continue;
+        cost += i === r && j === c ? 1000 : Math.max(Math.abs(i - r), Math.abs(j - c)) === 1 ? 5 : 0;
+        if (visibleAt(i, j).length) cost += 3;
+        if (sh && canDrop(sh, [i, j])) cost += 3;
+      }
+      return [cost, L, T];
+    }).sort((a, b) => a[0] - b[0])[0];
+    lens.style.left = spots[1] + 'px'; lens.style.top = spots[2] + 'px';
+  }
+  svg.addEventListener('pointermove', e => { if (!dragging) showHover(cellFromClient(e.clientX, e.clientY), e); });
+  svg.addEventListener('pointerleave', e => { if (!dragging && !e.relatedTarget?.closest?.('#lens')) showHover(null, e); });
 
   // --- Ziehen und Ablegen (nur Blau, Testmodus) ---------------------------------
   let dragging = null;
@@ -1506,7 +1554,7 @@ const MAP = makeMap(boardFor(location.hash));
   function moveDrag(e) {
     if (!dragging) return;
     // Aus der Lupe zählt erst ein deutlicher Weg als Ziehen: Sie liegt über anderen Feldern, ein Klick mit wackelnder Maus soll dort nichts ablegen
-    if (Math.hypot(e.clientX - dragging.x, e.clientY - dragging.y) > (dragging.fromLens ? 20 : 8)) dragging.moved = true;
+    if (Math.hypot(e.clientX - dragging.x, e.clientY - dragging.y) > (dragging.fromLens ? 14 : 8)) dragging.moved = true;
     dragging.ghost.style.left = e.clientX + 'px'; dragging.ghost.style.top = e.clientY + 'px';
     const cell = cellFromClient(e.clientX, e.clientY);
     const ok = canDrop(dragging.ship, cell);
