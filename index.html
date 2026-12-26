@@ -73,10 +73,16 @@
   .status.blau { border-color: #2b5aa8; } .status.rot { border-color: #9e2b20; }
   button.primary { background: #2f6b3c; color: #fff; border-color: #2f6b3c; font-weight: 600; padding: 7px 14px; }
   button.primary:disabled { background: #b9b3a4; border-color: #b9b3a4; cursor: not-allowed; }
-  .turnmark { display: none; margin: -2px auto 8px; width: max-content; padding: 4px 12px; border-radius: 999px;
-              color: #fff; font-weight: 700; font-size: 13px; animation: pulse 1.6s ease-in-out infinite; }
-  .tray.blau .turnmark { background: #2b5aa8; } .tray.rot .turnmark { background: #9e2b20; }
-  .tray.active .turnmark { display: block; }
+  .side { min-width: 0; }
+  .spot { position: sticky; top: 74px; z-index: 5; height: 148px; margin-bottom: 8px; }
+  .token { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; height: 100%; box-sizing: border-box; padding: 6px; border-radius: 14px; border: 2px solid #8d8576; background: #fffdf7; font-size: 13px; line-height: 1.2; text-align: center; box-shadow: 0 4px 12px rgba(0,0,0,.22); }
+  .token .disc { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; font-size: 25px; color: #fff; background: #8d8576; box-shadow: inset 0 0 0 3px rgba(255,255,255,.55), 0 2px 5px rgba(0,0,0,.35); animation: pulse 1.6s ease-in-out infinite; }
+  .token.blau { border-color: #2b5aa8; } .token.blau .disc { background: #2b5aa8; } .token.rot { border-color: #9e2b20; } .token.rot .disc { background: #9e2b20; } .token.over .disc { animation: none; }
+  .token .who { font-size: 16px; } .token.blau .who, .token .b { color: #2b5aa8; } .token.rot .who, .token .r { color: #9e2b20; }
+  .token .pips { display: flex; gap: 5px; margin: 3px 0 1px; } .token .pips i { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid #6b6556; box-sizing: border-box; } .token .pips i.on { background: #2f6b3c; border-color: #2f6b3c; }
+  .token .score { font-size: 15px; white-space: nowrap; } .token .goal { font-size: 11px; color: #6b6556; }
+  #tokenBar { display: none; } .now1 { min-width: 0; }
+  body.p30 .old, body:not(.p30) .new { display: none; }
   .tray.blau.active { box-shadow: 0 0 0 3px #2b5aa8; } .tray.rot.active { box-shadow: 0 0 0 3px #9e2b20; }
   .tray:not(.active) .slot svg { cursor: default; opacity: .75; }
   @keyframes pulse { 50% { transform: scale(1.06); } }
@@ -90,10 +96,10 @@
   .slot.sunk svg { opacity: .35; filter: grayscale(1); cursor: default !important; }
   .slot.sunk span { text-decoration: line-through; }
   #board .ship.target { cursor: crosshair; }
-  .sink { transform-box: fill-box; transform-origin: 50% 70%; animation: sink 1.8s ease-in forwards; }
+  .sink { transform-box: fill-box; transform-origin: 50% 70%; animation: sink 1s ease-in forwards; }
   @keyframes sink { 0% { transform: none; opacity: 1 } 25% { transform: rotate(-8deg) } 60% { transform: rotate(-22deg) translateY(6px); opacity: .9 }
                     100% { transform: rotate(-35deg) translateY(45px); opacity: 0 } }
-  .bubble { animation: bubble 1.6s ease-out forwards; transform-box: fill-box; }
+  .bubble { animation: bubble .7s ease-out forwards; transform-box: fill-box; }
   @keyframes bubble { from { transform: translateY(0); opacity: .9 } to { transform: translateY(-14px); opacity: 0 } }
   .flash { transform-box: fill-box; transform-origin: center; animation: flash .6s ease-out forwards; }
   @keyframes flash { from { transform: scale(.2); opacity: 1 } to { transform: scale(1.6); opacity: 0 } }
@@ -142,11 +148,11 @@
   .smoke { transform-box: fill-box; transform-origin: center; animation: smoke 2.4s ease-in-out infinite; }
   .smoke.s2 { animation-delay: -1.2s; }
   @keyframes smoke { 0% { transform: translate(0,4px) scale(.7); opacity: .2 } 50% { opacity: .75 } 100% { transform: translate(4px,-6px) scale(1.15); opacity: 0 } }
-  .shake { transform-box: fill-box; transform-origin: center; animation: shake .5s ease-in-out 2; }
+  .shake { transform-box: fill-box; transform-origin: center; animation: shake .3s ease-in-out 2; }
   @keyframes shake { 25% { transform: translateX(-3px) rotate(-3deg) } 75% { transform: translateX(3px) rotate(3deg) } }
-  .pop { animation: pop 1.9s ease-out forwards; }
+  .pop { animation: pop 1.1s ease-out forwards; }
   @keyframes pop { 0% { opacity: 0; transform: translateY(6px) } 15% { opacity: 1; transform: none } 80% { opacity: 1 } 100% { opacity: 0; transform: translateY(-8px) } }
-  @media (prefers-reduced-motion: reduce) { .ping { animation: none; opacity: .6; } .sink, .bubble, .flash, .splash, .flame, .smoke, .shake, .dice-btn.ready, .turnmark { animation-duration: .01s !important; } }
+  @media (prefers-reduced-motion: reduce) { .ping { animation: none; opacity: .6; } .sink, .bubble, .flash, .splash, .flame, .smoke, .shake, .dice-btn.ready, .token .disc { animation-duration: .01s !important; } }
   .online { background: #fffdf7; border: 1px solid #d6ccb6; border-radius: 10px; padding: 10px 14px; margin: 0 0 12px; font-size: 14px; line-height: 1.45; }
   .online[hidden] { display: none; }
   .online .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
@@ -157,14 +163,18 @@
   .online button { padding: 7px 14px; }
   @media (max-width: 1240px) {
     html { scroll-padding-top: 96px; } .weights { max-height: calc(100vh - 110px); }   /* zweite Zeile für die Meldungen, sonst wird es zu eng */
-    .dicebar { flex-wrap: wrap; row-gap: 4px; } .now { order: 5; flex: 1 0 100%; display: flex; gap: 10px; } .now .status, .now2 { flex: 1 1 0; min-width: 0; margin: 0; }
+    .dicebar { flex-wrap: wrap; row-gap: 4px; } .now { order: 5; flex: 1 0 100%; display: flex; gap: 10px; } .now1, .now2 { flex: 1 1 0; min-width: 0; margin: 0; }
+    .spot { top: 97px; }
     .dice-result { flex: 1; }
   }
   @media (max-width: 820px) {
     html { scroll-padding-top: 118px; }
     main { padding: 0 8px 24px; }
     .table { grid-template-columns: 1fr 1fr; gap: 8px; }
-    .center { grid-column: 1 / -1; order: 1; } .tray { order: 2; }
+    .center { grid-column: 1 / -1; order: 1; } .tray { order: 2; } .side { display: contents; } .spot { display: none; }
+    .now1 { display: flex; gap: 6px; } .now1 .status { flex: 1; min-width: 0; } #tokenBar { display: block; flex: none; }
+    #tokenBar .token { flex-direction: row; height: 27px; gap: 5px; padding: 0 8px 0 3px; border-radius: 999px; box-shadow: none; }
+    #tokenBar .disc { width: 20px; height: 20px; font-size: 12px; box-shadow: none; } #tokenBar .who { font-size: 13px; } #tokenBar .score { font-size: 13px; } #tokenBar .say, #tokenBar .goal, #tokenBar .pips { display: none; }
     body.setup .tray.active { order: 0; grid-column: 1 / -1; }
     body.setup .tray.active .slots { flex-wrap: nowrap; justify-content: flex-start; }
     body.setup .tray.active .group { display: inline-block; margin: 0 10px 6px 0; }
@@ -199,7 +209,7 @@
         </button>
         <div class="dice-result"><span class="sum" id="diceSum">–</span><span class="detail" id="diceDetail">Klick auf den Würfel</span></div>
         <div class="now">
-          <div id="status" class="status" role="status"></div>
+          <div class="now1"><span id="tokenBar"></span><div id="status" class="status" role="status"></div></div>
           <div class="now2">
             <div id="act" class="act"><button id="diveBtn"></button><button id="passBtn" class="primary" data-pass="1"></button><button id="endSetup" class="primary">Aufstellung beenden</button><button id="noShot" class="primary">Zug beenden ohne Feuern</button><span id="actText"></span></div>
             <span id="info">Schiff ziehen – oder antippen und dann das Zielfeld antippen.</span>
@@ -220,15 +230,18 @@
         <label><input type="checkbox" id="coordToggle" checked> Koordinaten anzeigen</label>
       </div>
       <div id="build" class="weights" hidden><p id="buildInfo"></p><div id="buildList" class="build-list"></div>
-        <p>Ein Schatz bringt 5 Punkte, sobald er im eigenen Hafen ist.</p></div>
+        <p><span class="new">Punkte gibt es für versenkte Schiffe und für Schätze im eigenen Hafen. Bauen senkt deine Siegpunkte nicht.</span><span class="old">Ein Schatz bringt 5 Punkte, sobald er im eigenen Hafen ist.</span></p></div>
       <div id="weights" class="weights rules" hidden>
         <h2>Spielregeln</h2>
         <h3>Ziel</h3>
-        <p>Wer zuerst ein Schiff in den gegnerischen Hafen bringt, gewinnt. Versenken allein beendet das Spiel nicht.</p>
+        <p class="new"><b>Wer zuerst 30 Punkte hat, gewinnt.</b> Versenken bringt: Schlachtschiff 5, Kreuzer 3, Zerstörer 2, U-Boot 1 Punkt. Ein Schatz im eigenen Hafen bringt 5 Punkte.</p>
+        <p class="old">Wer zuerst ein Schiff in den gegnerischen Hafen bringt, gewinnt. Versenken allein beendet das Spiel nicht.</p>
         <h3>Ablauf</h3>
         <ul>
           <li>Zu Beginn stellt jeder alle Schiffe im eigenen Heimatgebiet auf. Danach wird abwechselnd gezogen, Blau beginnt.</li>
-          <li>In deinem Zug feuerst du mit einem Schiff, oder du ziehst ein Schiff. Das gezogene Schiff darf danach noch feuern, muss aber nicht.</li>
+          <li class="new">In deinem Zug ziehst du bis zu 3 verschiedene Schiffe. Dazu darfst du einmal feuern, mit einem beliebigen Schiff in Schussweite, vor, zwischen oder nach dem Ziehen.</li>
+          <li class="new">Nichts davon ist Pflicht: „Zug beenden“ geht jederzeit. Kannst du weder ziehen noch feuern, endet der Zug von selbst.</li>
+          <li class="old">In deinem Zug feuerst du mit einem Schiff, oder du ziehst ein Schiff. Das gezogene Schiff darf danach noch feuern, muss aber nicht.</li>
           <li>In ein Feld passen höchstens 4 Schiffe. Inseln sind gesperrt. Schräg ziehen zählt als 1 Feld.</li>
         </ul>
         <h3>Schiffe</h3>
@@ -251,32 +264,34 @@
           <li>Ein getauchtes U-Boot treffen nur Zerstörer im selben Feld und U-Boote bis 1 Feld weit.</li>
           <li>Beschädigte U-Boote müssen aufgetaucht bleiben, bis sie vollständig repariert sind.</li>
         </ul>
-        <h3>Hafen und Treibstoff</h3>
+        <h3>Hafen<span class="old"> und Treibstoff</span></h3>
         <ul>
-          <li>Hafenmauern sperren die Fahrt. Hinein und hinaus geht es nur durch die Einfahrt, bei Blau über B2, bei Rot über <span id="gateRot">S19</span>.</li>
+          <li>Hafenmauern sperren die Fahrt. Hinein und hinaus geht es nur durch die Einfahrt, bei Blau über B2, bei Rot über <span id="gateRot">M13</span>.</li>
           <li>Im eigenen Hafen sinkt der Schaden um 10 % pro Zug.</li>
-          <li>Ein voller Tank reicht für 60 Felder (Zahl rechts über dem Schiff). Mit leerem Tank kann ein Schiff nicht mehr fahren, aber noch feuern.</li>
-          <li>Nach 2 Runden im eigenen Hafen ist der Tank wieder voll.</li>
+          <li class="old">Ein voller Tank reicht für 60 Felder (Zahl rechts über dem Schiff). Mit leerem Tank kann ein Schiff nicht mehr fahren, aber noch feuern.</li>
+          <li class="old">Nach 2 Runden im eigenen Hafen ist der Tank wieder voll.</li>
         </ul>
         <div id="ecoRules">
           <h3>Schätze und Schiffbau</h3>
           <ul>
-            <li>Beende deinen Zug direkt neben einer Insel mit Schatztruhe, dann lädt das Schiff den Schatz ein. Jedes Schiff trägt höchstens einen.</li>
+            <li>Fahre direkt neben einer Insel mit Schatztruhe, dann lädt das Schiff den Schatz ein. Jedes Schiff trägt höchstens einen.</li>
             <li>Im eigenen Hafen bringt ein Schatz 5 Punkte. Sinkt das Schiff vorher, ist er verloren.</li>
-            <li>Nach 20 Runden liegt an derselben Stelle ein neuer Schatz.</li>
-            <li>Bauen: U-Boot 3, Zerstörer 3, Kreuzer 5, Schlachtschiff 10 Punkte. Das neue Schiff erscheint sofort im eigenen Hafen. Bauen kostet keinen Zug, geht aber nur, bevor du ein Schiff ziehst.</li>
+            <li>Nach <span class="new">50</span><span class="old">20</span> Runden liegt an derselben Stelle ein neuer Schatz.</li>
+            <li>Bauen: U-Boot 3, Zerstörer 3, Kreuzer 5, Schlachtschiff 10 Punkte. Das neue Schiff erscheint sofort im eigenen Hafen. Bauen kostet keinen Zug<span class="old">, geht aber nur, bevor du ein Schiff ziehst</span>.<span class="new"> Deine Siegpunkte bleiben dabei erhalten.</span></li>
           </ul>
         </div>
       </div>
   </div>
   <div id="onlineSpot"><div id="online" class="online" hidden></div></div>
   <div class="table">
-    <aside class="tray blau" id="tray-blau"><div class="turnmark">⚓ am Zug</div><h2>Spieler 1 · Blau</h2><p class="hint" id="count-blau"></p><p class="points" id="points-blau"></p></aside>
+    <div class="side"><div class="spot" id="spot-blau"><div id="token" class="token" role="status"></div></div>
+    <aside class="tray blau" id="tray-blau"><h2>Spieler 1 · Blau</h2><p class="hint" id="count-blau"></p><p class="points" id="points-blau"></p></aside></div>
     <div class="center">
       <div id="boardBox"><svg id="board" xmlns="http://www.w3.org/2000/svg" aria-label="Spielkarte"></svg></div>
       <ul id="log" class="log"></ul>
     </div>
-    <aside class="tray rot" id="tray-rot"><div class="turnmark">⚓ am Zug</div><h2>Spieler 2 · Rot</h2><p class="hint" id="count-rot"></p><p class="points" id="points-rot"></p><button id="aiToggle" class="ai-btn"></button></aside>
+    <div class="side"><div class="spot" id="spot-rot"></div>
+    <aside class="tray rot" id="tray-rot"><h2>Spieler 2 · Rot</h2><p class="hint" id="count-rot"></p><p class="points" id="points-rot"></p><button id="aiToggle" class="ai-btn"></button></aside></div>
   </div>
   <div id="lens"><div class="title"></div><svg xmlns="http://www.w3.org/2000/svg"><use href="#world"/><g id="lensLabels"></g></svg><ul></ul></div>
 </main>
@@ -309,13 +324,12 @@ const makeMap = size => {
     treasures: shift([[6.5,6.5],[2,11],[11,1]])   // Schatztruhen: genau in der Mitte der Schatzinsel (für beide gleich weit), sonst auf einem Inselfeld
   };
 };
-// Neue Partien spielen auf 20 × 20 Feldern (Salo). Vorher begonnene laufen auf 14 × 14 weiter; bei einem Wechsel lädt die Seite neu.
-const BOARD = 20, OLD_BOARD = 14, LOCAL_STORE = 'seeschlacht-v7';
+// Neue Partien spielen auf 14 × 14 Feldern (Salo). Auf 20 × 20 begonnene laufen dort weiter; bei einem Wechsel lädt die Seite neu.
+const BOARD = 14, BIG_BOARD = 20, LOCAL_STORE = 'seeschlacht-v7';
 const boardFor = hash => {
-  if (window.SEESCHLACHT_BOARD) return window.SEESCHLACHT_BOARD;   // nur für Tests
-  if (/^#(spiel|partie|flotte\d|schatz\d)=/.test(hash)) return OLD_BOARD;
-  if (hash === '#neu' || /^#gross\d=/.test(hash)) return BOARD;
-  try { const s = JSON.parse(localStorage.getItem(LOCAL_STORE)); if (s && s.phase !== 'setup') return s.size === BOARD ? BOARD : OLD_BOARD; } catch {}
+  if (/^#gross\d=/.test(hash)) return BIG_BOARD;
+  if (hash === '#neu' || /^#(spiel|partie|flotte\d|schatz\d|punkte\d)=/.test(hash)) return BOARD;
+  try { const s = JSON.parse(localStorage.getItem(LOCAL_STORE)); if (s && s.phase !== 'setup' && s.size === BIG_BOARD) return BIG_BOARD; } catch {}
   return BOARD;
 };
 const MAP = makeMap(boardFor(location.hash));
@@ -564,6 +578,9 @@ const MAP = makeMap(boardFor(location.hash));
   MAP.islands.forEach(isl => isl.cells.forEach(([r, c]) => islandCells.set(key(r, c), isl)));
   // Neue Partien haben Schätze, Schiffbau und die Schatzinsel; früher begonnene laufen ohne sie weiter
   const eco = () => net ? net.eco : !!state.eco;
+  // Punkteregeln (Salo 26.12.2026): bis zu 3 Schiffe je Zug, Sieg bei 30 Punkten, kein Treibstoff. Ältere Partien laufen nach ihren alten Regeln weiter
+  const p30 = () => net ? net.p30 : !!state.p30;
+  const MOVES = 3, GOAL = 30, SINK_POINTS = { SS: 5, KR: 3, ZR: 2, UB: 1 };
   const islandAt = {
     has: k => islandCells.has(k) && (!islandCells.get(k).eco || eco()),
     get: k => islandCells.get(k).name
@@ -588,7 +605,7 @@ const MAP = makeMap(boardFor(location.hash));
   let STORE = LOCAL_STORE;   // im Online-Spiel eigener Speicherplatz je Partie
   const COUNT = { SS: 2, KR: 2, ZR: 6, UB: 4 };   // Schiffe je Typ und Spieler
   const fleetOf = owner => state.ships.filter(s => s.owner === owner).length;
-  const freshState = (count = COUNT, withEco = true) => ({
+  const freshState = (count = COUNT, withEco = true, withP30 = true) => ({
     seat: 'blau',        // an einem Gerät: wer gerade auf den Bildschirm schaut (verborgene U-Boote)
     phase: 'setup',      // 'setup' = Aufstellung, 'move' = Bewegen, 'over' = Spielende
     step: 'move',        // im Bewegen: 'move' = Schiff ziehen, 'shoot' = schießen
@@ -598,7 +615,11 @@ const MAP = makeMap(boardFor(location.hash));
     log: [],
     size: N,             // Felder je Seite
     eco: withEco,        // Schätze und Schiffbau
-    points: { blau: 0, rot: 0 },
+    points: { blau: 0, rot: 0 },   // Guthaben zum Bauen
+    p30: withP30,        // Punkteregeln
+    score: { blau: 0, rot: 0 },    // alle je verdienten Punkte; Bauen senkt sie nicht
+    moved: [],           // Schiffe, die in diesem Zug schon gefahren sind
+    fired: false,        // in diesem Zug schon gefeuert
     treasures: MAP.treasures.map(() => 0),   // je Schatzplatz: ab welchem Halbzug (moveNo) dort ein Schatz liegt
     ships: ['blau', 'rot'].flatMap(owner => TYPES.flatMap(t => Array.from({ length: count[t.id] }, (_, i) => i + 1).map(n => ({
       id: `${owner}-${t.id}-${n}`, owner, type: t.id, n, pos: null
@@ -611,9 +632,9 @@ const MAP = makeMap(boardFor(location.hash));
   function loadLocal() {
     try { state = JSON.parse(localStorage.getItem(STORE)) || freshState(); } catch { state = freshState(); }
     // Alter Spielstand mitten in der Aufstellung: mit neuer Flotte, neuen Regeln und neuem Spielfeld neu beginnen
-    if (state.phase === 'setup' && (!state.eco || state.size !== N || state.ships.length < freshState().ships.length))
+    if (state.phase === 'setup' && (!state.p30 || state.size !== N || state.ships.length < freshState().ships.length))
       state = { ...freshState(), ai: state.ai };
-    state.treasures = chestList(state.treasures);
+    state = { moved: [], fired: false, score: { blau: 0, rot: 0 }, ...state, treasures: chestList(state.treasures) };   // Felder, die ältere Stände nicht haben
   }
   loadLocal();
   const OTHER = { blau: 'rot', rot: 'blau' };
@@ -636,7 +657,7 @@ const MAP = makeMap(boardFor(location.hash));
   const rangeOf = s => Math.min(topSpeed(s), fuelOf(s));   // nie mehr als der Tank
   // Treibstoff (Salo): voll = 60 Felder, jedes gefahrene Feld kostet 1. Auftanken im eigenen Hafen dauert 2 Runden.
   const FUEL_MAX = 60, REFUEL_ROUNDS = 2;
-  const fuelOf = s => s.fuel ?? FUEL_MAX;
+  const fuelOf = s => p30() ? Infinity : s.fuel ?? FUEL_MAX;
   const isHome = (owner, [r, c]) => (owner === 'blau' ? blue : red).has(key(r, c));
   const cellName = ([r, c]) => colName(c) + (r + 1);
   const esc = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -697,7 +718,9 @@ const MAP = makeMap(boardFor(location.hash));
       <path d="${isUp(s) ? SIL_UP : SIL[s.type]}" fill="${SIDE_FILL[s.owner]}" stroke="#fff" stroke-width="2.4" stroke-linejoin="round" paint-order="stroke"/>` +
       (isUp(s) ? `<path d="M-40 4 H38" stroke="#ffd23a" stroke-width="2.6"/><path d="M8 -20 L20 -17 L8 -14 Z" fill="#ffd23a" stroke="#7a5a00" stroke-width=".6"/>
         <path d="M-52 13 q5 -5 10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round"/>` : '') +
-      (s.pos ? `<text x="30" y="-12" text-anchor="middle" font-size="17" font-weight="800" fill="${fuelOf(s) <= 10 ? '#c0261a' : '#1d4d6b'}"
+      (s.pos && p30() && s.owner === state.turn && state.moved.includes(s.id) ? `<text x="32" y="-9" text-anchor="middle" font-size="24" font-weight="900" fill="#2f6b3c"
+          stroke="#fff" stroke-width="5" paint-order="stroke" font-family="system-ui, sans-serif" class="done">✓</text>` : '') +
+      (s.pos && !p30() ? `<text x="30" y="-12" text-anchor="middle" font-size="17" font-weight="800" fill="${fuelOf(s) <= 10 ? '#c0261a' : '#1d4d6b'}"
           stroke="#fff" stroke-width="4" paint-order="stroke" font-family="system-ui, sans-serif">${fuelOf(s)}</text>` : '') +
       (s.damage ? `<g class="dmg">
         <circle cx="16" cy="-16" r="7" fill="#7a7a7a" opacity=".75" class="smoke"/>
@@ -757,7 +780,7 @@ const MAP = makeMap(boardFor(location.hash));
         const [cx, cy] = slotCenter(s.pos, i, list.length);
         const scale = SHIP_SCALE; // immer gleich groß: 4 passen untereinander auf ein Feld
         const isT = state.phase === 'move' && !busy && !passWait() && shotTargets().some(t => t.id === s.id);
-        const g = el('g', { class: 'ship' + (s.owner === state.turn && canMoveNow() ? ' mine' : '') + (isT ? ' target' : ''), 'data-id': s.id,
+        const g = el('g', { class: 'ship' + (s.owner === state.turn && canMoveNow() && mayGo(s) ? ' mine' : '') + (isT ? ' target' : ''), 'data-id': s.id,
                             transform: `translate(${cx} ${cy}) scale(${scale})` }, shipLayer);
         g.innerHTML = submerged(s) ? `<g opacity=".5">${shipInner(s)}</g>` : shipInner(s);   // eigenes U-Boot getaucht: blasser
         if (isT) {  // Fadenkreuz über möglichen Zielen
@@ -789,8 +812,24 @@ const MAP = makeMap(boardFor(location.hash));
     const sunk = state.ships.filter(s => s.owner === owner && s.sunk).length;
     document.getElementById('count-' + owner).textContent = `Auf dem Brett: ${on} von ${fleetOf(owner)}` + (sunk ? ` · versenkt: ${sunk}` : '');
     const pts = document.getElementById('points-' + owner);
-    pts.hidden = !eco(); pts.textContent = '💰 ' + pointsText(eco() ? state.points[owner] : 0);
+    pts.hidden = !eco(); pts.textContent = p30() ? `🏆 ${state.score[owner]} von ${GOAL} · 💰 ${state.points[owner]}` : '💰 ' + pointsText(eco() ? state.points[owner] : 0);
+    pts.title = p30() ? 'Siegpunkte · Guthaben zum Bauen' : '';
     tray.classList.toggle('active', state.turn === owner);
+  }
+  // Token neben dem Spielfeld (Salo): liegt immer auf der Seite, die am Zug ist, und bleibt beim Scrollen stehen. Am Handy sitzt es in der oberen Leiste.
+  const token = document.getElementById('token'), phone = matchMedia('(max-width: 820px)');
+  phone.addEventListener('change', () => renderToken());
+  function renderToken() {
+    const over = state.phase === 'over', who = over ? state.winner : state.turn, small = phone.matches;
+    const spot = document.getElementById(small ? 'tokenBar' : 'spot-' + (who || 'blau'));
+    if (token.parentNode !== spot) spot.append(token);
+    token.className = 'token ' + (who || '') + (over ? ' over' : '');
+    const name = who ? SIDE[who].name : 'Remis', say = !who ? 'Spiel beendet' : over ? 'hat gewonnen' : state.phase === 'setup' ? 'stellt auf'
+      : net && net.side ? (who === net.side ? 'Du bist am Zug' : 'Mitspieler am Zug') : 'am Zug';
+    token.innerHTML = `<span class="disc">${over ? '🏆' : '⚓'}</span><b class="who">${name}</b><span class="say">${say}</span>` +
+      (p30() ? (state.phase === 'move' ? `<span class="pips" title="gezogene Schiffe">${Array.from({ length: MOVES }, (_, i) => `<i${i < state.moved.length ? ' class="on"' : ''}></i>`).join('')}</span>` : '') +
+        `<span class="score" title="Siegpunkte Blau : Rot, Sieg bei ${GOAL}"><b class="b">${state.score.blau}</b> : <b class="r">${state.score.rot}</b></span><span class="goal">Sieg bei ${GOAL}</span>` : '');
+    token.setAttribute('aria-label', `${name} ${say}` + (p30() ? `, Punkte Blau ${state.score.blau}, Rot ${state.score.rot}` : ''));
   }
   let statusHead = '';
   function renderStatus() {
@@ -804,7 +843,7 @@ const MAP = makeMap(boardFor(location.hash));
       btn.hidden = false; btn.disabled = left > 0;
     } else if (state.phase === 'over') {
       st.className = 'status ' + (state.winner || '');
-      st.innerHTML = `🏆 <b>${state.winner ? SIDE[state.winner].name + ' hat gewonnen!' : 'Unentschieden, kein Spieler kann mehr ziehen.'}</b>${state.winner ? ' Ein Schiff ist in den gegnerischen Hafen eingelaufen.' : ''}`;
+      st.innerHTML = `🏆 <b>${state.winner ? SIDE[state.winner].name + ' hat gewonnen!' : 'Unentschieden, kein Spieler kann mehr ziehen.'}</b>${state.winner && p30() ? ` Endstand ${state.score.blau} : ${state.score.rot} (Blau : Rot).` : state.winner ? ' Ein Schiff ist in den gegnerischen Hafen eingelaufen.' : ''}`;
       btn.hidden = true;
     } else if (isShooting()) {
       const ts = shotTargets();
@@ -816,12 +855,14 @@ const MAP = makeMap(boardFor(location.hash));
       btn.hidden = true;
     } else {
       const ts = shotTargets();
-      st.innerHTML = `<b>${side} ist am Zug:</b> ` + (ts.length ? 'Schiff ziehen oder Ziel wählen' + aims(ts) : 'Schiff ziehen');
+      const left = MOVES - state.moved.length, ships = `${left} ${left === 1 ? 'Schiff' : 'Schiffe'}`;
+      if (p30()) st.innerHTML = `<b>${side} ist am Zug:</b> ` + (left ? `${state.moved.length ? 'noch' : 'bis zu'} ${ships} ziehen` + (ts.length ? ', Ziel wählen' : '') : 'Ziel wählen oder Zug beenden') + aims(ts);
+      else st.innerHTML = `<b>${side} ist am Zug:</b> ` + (ts.length ? 'Schiff ziehen oder Ziel wählen' + aims(ts) : 'Schiff ziehen');
       btn.hidden = true;
     }
     if (aiActive()) st.innerHTML = `<b>🤖 Computer (Rot) ist dran</b> und überlegt …`;
     const ns = document.getElementById('noShot');
-    ns.hidden = !isShooting();
+    ns.hidden = p30() ? state.phase !== 'move' : !isShooting();
     if (aiActive()) { ns.hidden = true; btn.hidden = true; }
     if (onlineWait()) {   // online: der Mitspieler ist dran
       ns.hidden = true; btn.hidden = true;
@@ -837,7 +878,8 @@ const MAP = makeMap(boardFor(location.hash));
     if (sel) st.scrollLeft += sel.getBoundingClientRect().right - st.getBoundingClientRect().right + 8;
     else if (head !== statusHead) st.scrollLeft = 0;
     statusHead = head;
-    ns.textContent = state.shooterId ? 'Zug beenden ohne Feuern' : 'Doch nicht feuern';
+    ns.textContent = isShooting() && !state.shooterId ? 'Doch nicht feuern' : p30() ? 'Zug beenden' : 'Zug beenden ohne Feuern';
+    ns.classList.toggle('primary', !p30() || isShooting() || state.moved.length > 0 || state.fired);   // erst nach einer Aktion hervorheben
     const pb = document.getElementById('passBtn'), at = document.getElementById('actText');
     pb.hidden = !passWait(); pb.textContent = `Ich bin ${SIDE[state.turn].name} – weiter`;
     const sub = state.ships.find(s => s.id === selected), db = document.getElementById('diveBtn');
@@ -852,18 +894,37 @@ const MAP = makeMap(boardFor(location.hash));
     document.getElementById('log').innerHTML = logLines().slice(-6).reverse().map(l => `<li>${esc(l)}</li>`).join('');
   }
   // Kann der Spieler am Zug weder ziehen noch feuern, ist automatisch der Gegner dran
+  const mayGo = s => !p30() || state.phase !== 'move' || (state.moved.length < MOVES && !state.moved.includes(s.id));
+  // Punkteregeln: Der Zug endet von selbst, wenn weder ein Schiff ziehen noch eines feuern kann
+  function settle() {
+    if (shotTargets().length) return;
+    if (!state.ships.some(s => s.owner === state.turn && s.pos && mayGo(s) &&
+        reachable(s.pos, rangeOf(s)).some(([r, c]) => occupied(r, c, s.owner) < MAX_PER_CELL))) endTurn();
+  }
+  // Punkte zählen zum Siegstand und als Guthaben zum Bauen; true = Partie gewonnen
+  function earn(owner, n, why) {
+    state.points[owner] += n;
+    if (!p30()) { state.log.push(`💰 ${PLAYER[owner]} ${why}: +${n} Punkte (jetzt ${state.points[owner]})`); return false; }
+    state.score[owner] += n;
+    state.log.push(`🏆 ${PLAYER[owner]} ${why}: +${pointsText(n)} (jetzt ${state.score[owner]} von ${GOAL})`);
+    if (state.score[owner] < GOAL) return false;
+    state.phase = 'over'; state.winner = owner; state.step = 'move'; state.target = null; state.shooterId = null;
+    state.log.push(`🏆 ${PLAYER[owner]} hat ${state.score[owner]} Punkte und gewinnt!`);
+    return true;
+  }
   const canAct = owner => TYPES.some(t => canPay(owner, t.id)) || state.ships.some(s => s.owner === owner && s.pos && !s.sunk &&
       (reachable(s.pos, rangeOf(s)).some(([r, c]) => occupied(r, c, owner) < MAX_PER_CELL) ||
        state.ships.some(t => t.owner !== owner && !t.sunk && seenBy(t, owner) && inFireRange(s, t))));
   function checkStuck() {
     if (state.phase !== 'move' || state.step !== 'move' || busy) return;
-    if (canAct(state.turn)) return;
+    if (canAct(state.turn) || (p30() && (state.moved.length || state.fired))) return;
     if (!canAct(OTHER[state.turn])) { state.phase = 'over'; state.winner = null; return; }
     state.log.push(`${PLAYER[state.turn]} kann nicht ziehen – Gegner ist dran.`);
     endTurn();
   }
   function render() {
-    checkStuck(); renderTreasures(); renderBoardShips(); renderTray('blau'); renderTray('rot'); renderStatus(); renderBuild(); renderAI();
+    checkStuck(); renderTreasures(); renderBoardShips(); renderTray('blau'); renderTray('rot'); renderStatus(); renderToken(); renderBuild(); renderAI();
+    document.body.classList.toggle('p30', p30());
     document.body.classList.toggle('setup', state.phase === 'setup');
     onlineChanged(); save(); maybeAI();
   }
@@ -890,6 +951,7 @@ const MAP = makeMap(boardFor(location.hash));
       if (!from || !from.pos) return [];
       return state.ships.filter(s => s.owner === state.turn && s.pos && near(from.pos, s.pos));
     }
+    if (p30() && state.fired) return [];   // ein Schuss je Zug
     // Nach einem Zug darf nur das gezogene Schiff feuern, sonst jedes eigene Schiff in Position
     const mine = state.ships.filter(s => s.owner === state.turn && s.pos && (!state.shooterId || s.id === state.shooterId));
     return state.ships.filter(s => s.owner !== state.turn && s.pos && seenBy(s, state.turn) && mine.some(m => inFireRange(m, s)));
@@ -906,11 +968,11 @@ const MAP = makeMap(boardFor(location.hash));
   function moveShip(ship, cell) {
     const step = reachable(ship.pos, rangeOf(ship)).find(([a, b]) => a === cell[0] && b === cell[1]);
     const cost = step ? step[2] : 1;
-    ship.fuel = Math.max(0, fuelOf(ship) - cost);
+    if (!p30()) ship.fuel = Math.max(0, fuelOf(ship) - cost);
     const from = cellName(ship.pos), hidBefore = submerged(ship), no = `${state.moveNo + 1}. ${PLAYER[ship.owner]}: `;
     const hiddenFoes = state.ships.filter(s => s.owner !== ship.owner && submerged(s));
     ship.pos = cell;
-    const hidAfter = submerged(ship), full = `${no}${ship.type}${ship.n} ${from} → ${cellName(cell)} (⛽ ${ship.fuel})`;
+    const hidAfter = submerged(ship), full = `${no}${ship.type}${ship.n} ${from} → ${cellName(cell)}${p30() ? '' : ` (⛽ ${ship.fuel})`}`;
     if (!hidBefore && !hidAfter) state.log.push(full);
     else logSecret(ship.owner, full, hidBefore && hidAfter ? `${no}ein U-Boot fährt getaucht`
       : `${no}${ship.type}${ship.n} ${hidBefore ? '?' : from} → ${hidAfter ? '?' : cellName(cell)}`);
@@ -936,7 +998,8 @@ const MAP = makeMap(boardFor(location.hash));
   }
   function endTurn() {
     repairInHarbor(state.turn);   // Reparatur am Ende jedes eigenen Zuges
-    refuelInHarbor(state.turn);
+    if (!p30()) refuelInHarbor(state.turn);
+    state.moved = []; state.fired = false;
     state.step = 'move'; state.target = null; state.returnFrom = null; state.shooterId = null;
     state.moveNo++; state.turn = OTHER[state.turn];
     if (eco()) state.treasures.forEach((due, i) => {
@@ -947,6 +1010,12 @@ const MAP = makeMap(boardFor(location.hash));
   // Salo: wer ein Schiff in den gegnerischen Hafen bringt, hat sofort gewonnen
   const inEnemyHarbor = s => !!s.pos && MAP.harbors[OTHER[s.owner]].some(([r, c]) => r === s.pos[0] && c === s.pos[1]);
   function afterMove(ship) {
+    if (p30()) {   // bis zu 3 Schiffe ziehen, dazu ein Schuss mit einem beliebigen Schiff in Schussweite
+      state.moved.push(ship.id);
+      handleTreasure(ship);
+      if (state.phase === 'move') settle();
+      return;
+    }
     if (inEnemyHarbor(ship)) {
       state.phase = 'over'; state.winner = ship.owner; state.winReason = 'hafen';
       state.step = 'move'; state.target = null; state.shooterId = null;
@@ -1015,7 +1084,7 @@ const MAP = makeMap(boardFor(location.hash));
       g.innerHTML = `<g class="sink">${g.innerHTML}</g>`;
       for (let i = 0; i < 5; i++) {
         const b = el('circle', { cx: cx - 8 + i * 4, cy: cy + 4, r: 1.6 + (i % 2), fill: 'none', stroke: '#fff', 'stroke-width': 1, class: 'bubble' }, fx);
-        b.style.animationDelay = (0.5 + i * 0.18) + 's';
+        b.style.animationDelay = (0.15 + i * 0.06) + 's';
       }
     } else {
       const dx = (raw % 2 ? 1 : -1) * 9;
@@ -1037,9 +1106,12 @@ const MAP = makeMap(boardFor(location.hash));
         t.sunk = true; t.damage = 100; t.pos = null;
       }
       else t.damage = newDamage;
-      endTurn();   // Sieg nur über den gegnerischen Hafen (Salo); danach ist der Gegner dran
+      if (p30()) {
+        state.fired = true; state.step = 'move'; state.target = null;
+        if (!(sinks && earn(who, SINK_POINTS[t.type], `versenkt ${t.type}${t.n}`))) settle();
+      } else endTurn();   // ältere Partien: ein Schuss beendet den Zug
       busy = false; if (afterShot) { const f = afterShot; afterShot = null; f(); } else render();
-    }, sinks ? 2000 : hit ? 1500 : 1100);
+    }, sinks ? 1000 : 700);
   }
 
   // Hafenmauern (Salo): Zwischen Hafen und offener See geht es nur über das Feld vor der Einfahrt
@@ -1084,7 +1156,8 @@ const MAP = makeMap(boardFor(location.hash));
 
   // --- Schätze und Schiffbau (Salo) --------------------------------------------
   // Wer seinen Zug direkt neben einer Schatztruhe beendet, lädt sie ein. Im eigenen Hafen bringt sie Punkte, mit denen neue Schiffe bezahlt werden.
-  const TREASURE_POINTS = 5, TREASURE_ROUNDS = 20, COST = { UB: 3, ZR: 3, KR: 5, SS: 10 };
+  const TREASURE_POINTS = 5, COST = { UB: 3, ZR: 3, KR: 5, SS: 10 };
+  const treasureRounds = () => p30() ? 50 : 20;   // Salo
   const MAX_FLEET = 30;   // Obergrenze je Spieler, versenkte eingerechnet
   const treasureAt = i => (state.treasures[i] || 0) <= state.moveNo;
   const besideChest = (i, cell) => dist(MAP.treasures[i], cell) <= 1.5;   // 1,5: Felder rund um die vier Felder der Schatzinsel
@@ -1092,12 +1165,11 @@ const MAP = makeMap(boardFor(location.hash));
   function handleTreasure(ship) {
     if (!eco()) return;
     if (ship.cargo && inHarbor(ship)) {
-      ship.cargo = false; state.points[ship.owner] += TREASURE_POINTS;
-      state.log.push(`💰 ${PLAYER[ship.owner]} bringt einen Schatz in den Hafen: +${TREASURE_POINTS} Punkte (jetzt ${state.points[ship.owner]})`);
+      ship.cargo = false; earn(ship.owner, TREASURE_POINTS, 'bringt einen Schatz in den Hafen');
     } else if (!ship.cargo) {
       const i = MAP.treasures.findIndex((cell, i) => treasureAt(i) && besideChest(i, ship.pos));
       if (i < 0) return;
-      ship.cargo = true; state.treasures[i] = state.moveNo + 2 * TREASURE_ROUNDS;   // eine Runde = beide Spieler waren einmal dran
+      ship.cargo = true; state.treasures[i] = state.moveNo + 2 * treasureRounds();   // eine Runde = beide Spieler waren einmal dran
       const full = `💰 ${ship.type}${ship.n} hat einen Schatz geladen. Jetzt ab in den eigenen Hafen!`;
       if (submerged(ship)) logSecret(ship.owner, full, '💰 Ein getauchtes U-Boot hat einen Schatz geholt.'); else state.log.push(full);
     }
@@ -1126,7 +1198,7 @@ const MAP = makeMap(boardFor(location.hash));
     buildBtn.classList.toggle('primary', mine && TYPES.some(t => canPay(me, t.id)));
     buildBtn.setAttribute('aria-label', `Schiff bauen, ${pointsText(have)}`);
     document.getElementById('buildInfo').innerHTML = `<b>${SIDE[me].name} hat ${pointsText(have)}.</b> ` +
-      (mine ? 'Das neue Schiff erscheint sofort in deinem Hafen. Bauen kostet keinen Zug.' : 'Bauen geht, wenn du am Zug bist, bevor du ein Schiff ziehst.');
+      (mine ? 'Das neue Schiff erscheint sofort in deinem Hafen. Bauen kostet keinen Zug.' : p30() ? 'Bauen geht, wenn du am Zug bist.' : 'Bauen geht, wenn du am Zug bist, bevor du ein Schiff ziehst.');
     document.getElementById('buildList').innerHTML = TYPES.map(t =>
       `<button data-build="${t.id}"${mine && canPay(me, t.id) ? '' : ' disabled'}>${shipSvg({ owner: me, type: t.id, pos: null })}<b>${t.name}</b><span>${COST[t.id]} Punkte</span></button>`).join('');
   }
@@ -1165,7 +1237,7 @@ const MAP = makeMap(boardFor(location.hash));
   function describe(r, c) {
     const k = key(r, c);
     const ti = eco() ? MAP.treasures.findIndex(t => dist(t, [r, c]) < 1) : -1;
-    return islandAt.has(k) ? 'Insel (' + islandAt.get(k) + ')' + (ti < 0 ? '' : treasureAt(ti) ? ', hier liegt ein Schatz: Zug direkt daneben beenden' : ', nächster Schatz kommt bald')
+    return islandAt.has(k) ? 'Insel (' + islandAt.get(k) + ')' + (ti < 0 ? '' : treasureAt(ti) ? ', hier liegt ein Schatz: direkt daneben fahren' : ', nächster Schatz kommt bald')
       : blue.has(k) ? 'Heimatgebiet Blau' : red.has(k) ? 'Heimatgebiet Rot' : 'offenes Meer';
   }
   function showHover(cell, clientX, clientY) {
@@ -1185,7 +1257,7 @@ const MAP = makeMap(boardFor(location.hash));
     }).join('');
     lens.querySelector('.title').textContent = `Feld ${colName(c)}${r + 1}`;
     lens.querySelector('ul').innerHTML = here.map(s =>
-      `<li><i style="background:${SIDE_FILL[s.owner]}"></i>${s.type}${s.n} · ${shipName(s)} (${SIDE[s.owner].name})${s.damage ? ` · <b style="color:#c46a00">${pct(s.damage)} % beschädigt</b>` + (inHarbor(s) ? ' · im Hafen' : '') : ''} · ⛽ ${fuelOf(s)}${s.kills ? ` · ⭐ ${s.kills} Erfahrung (Feuerkraft ${fmt(powerOf(s) * 100)} %)` : ''}${s.cargo ? ' · 💰 Schatz an Bord' : ''}${s.refuel ? ` (tankt ${s.refuel}/${REFUEL_ROUNDS})` : ''}${s.type === 'UB' ? (submerged(s) ? ' · getaucht, für den Gegner unsichtbar' : isUp(s) ? ' · aufgetaucht, sichtbar' : ' · getaucht, vom Zerstörer entdeckt') : ''}</li>`).join('');
+      `<li><i style="background:${SIDE_FILL[s.owner]}"></i>${s.type}${s.n} · ${shipName(s)} (${SIDE[s.owner].name})${s.damage ? ` · <b style="color:#c46a00">${pct(s.damage)} % beschädigt</b>` + (inHarbor(s) ? ' · im Hafen' : '') : ''}${p30() ? '' : ` · ⛽ ${fuelOf(s)}`}${s.kills ? ` · ⭐ ${s.kills} Erfahrung (Feuerkraft ${fmt(powerOf(s) * 100)} %)` : ''}${s.cargo ? ' · 💰 Schatz an Bord' : ''}${s.refuel ? ` (tankt ${s.refuel}/${REFUEL_ROUNDS})` : ''}${s.type === 'UB' ? (submerged(s) ? ' · getaucht, für den Gegner unsichtbar' : isUp(s) ? ' · aufgetaucht, sichtbar' : ' · getaucht, vom Zerstörer entdeckt') : ''}</li>`).join('');
     lens.style.display = 'block';
     const w = lens.offsetWidth, h = lens.offsetHeight;
     let lx = clientX + 24, ly = clientY - h / 2;
@@ -1199,6 +1271,7 @@ const MAP = makeMap(boardFor(location.hash));
   // --- Ziehen und Ablegen (nur Blau, Testmodus) ---------------------------------
   let dragging = null;
   const trayOf = owner => document.getElementById('tray-' + owner);
+  const whyDone = ship => state.moved.includes(ship.id) ? `${ship.type}${ship.n} ist in diesem Zug schon gefahren` : `in diesem Zug sind schon ${MOVES} Schiffe gefahren`;
   function whyNot(ship, cell) {  // null = erlaubt, sonst Begründung
     if (!cell) return 'außerhalb';
     const [r, c] = cell;
@@ -1206,6 +1279,7 @@ const MAP = makeMap(boardFor(location.hash));
     if (islandAt.has(key(r, c))) return 'Insel, nicht erlaubt';
     if (shipsAt(r, c).filter(s => s.id !== ship.id && seenBy(s, ship.owner)).length >= MAX_PER_CELL) return 'Feld ist voll (4 Schiffe)';
     if (state.phase === 'setup') return isHome(ship.owner, cell) ? null : 'nur im eigenen Heimatgebiet';
+    if (!mayGo(ship)) return whyDone(ship);
     if (ship.pos && ship.pos[0] === r && ship.pos[1] === c) return 'gleiches Feld';
     if (fuelOf(ship) <= 0) return 'Tank leer – erst im eigenen Hafen auftanken';
     return reachable(ship.pos, rangeOf(ship)).some(([a, b]) => a === r && b === c) ? null
@@ -1236,6 +1310,7 @@ const MAP = makeMap(boardFor(location.hash));
     if (!ship || ship.owner !== state.turn) return;
     if (state.phase === 'over' || busy) return;
     if (state.phase === 'move' && (!ship.pos || !canMoveNow())) return;
+    if (!mayGo(ship)) { info.textContent = whyDone(ship) + '.'; return; }
     e.preventDefault();
     showTargets(ship);
     const ghost = document.createElement('div'); ghost.className = 'ghost'; ghost.innerHTML = shipSvg(ship);
@@ -1270,7 +1345,7 @@ const MAP = makeMap(boardFor(location.hash));
     if (selected === ship.id) { selected = null; choices = []; return; }
     selected = ship.id;
     // mehrere eigene Schiffe im Feld: Auswahl oben anbieten, weil sie auf dem Handy klein sind
-    choices = cell ? shipsAt(...cell).filter(s => s.owner === state.turn).map(s => s.id) : [];
+    choices = cell ? shipsAt(...cell).filter(s => s.owner === state.turn && mayGo(s)).map(s => s.id) : [];
   }
   function pickHtml() {
     const sh = selected && state.ships.find(s => s.id === selected);
@@ -1280,7 +1355,8 @@ const MAP = makeMap(boardFor(location.hash));
         return `<button class="pick" data-pick="${id}"${id === selected ? ' disabled' : ''}>${s.type}${s.n}</button>`; }).join('') : '');
   }
   // Auf- und Abtauchen (Salo): vor dem Ziehen, kostet keinen Zug. Wer aufgetaucht fährt, bleibt bis zum nächsten eigenen Zug sichtbar.
-  const canDive = s => !!s && s.type === 'UB' && !!s.pos && !s.damage && s.owner === state.turn && state.phase === 'move' && canMoveNow() && !busy && !locked();
+  const canDive = s => !!s && s.type === 'UB' && !!s.pos && !s.damage && s.owner === state.turn && state.phase === 'move' && canMoveNow() && !busy && !locked() &&
+    !(p30() && state.moved.includes(s.id));   // ein gefahrenes Boot taucht erst im nächsten Zug
   function toggleDive(ship) {
     if (!canDive(ship)) return;
     ship.surfaced = !ship.surfaced;
@@ -1330,7 +1406,6 @@ const MAP = makeMap(boardFor(location.hash));
   const boardBox = document.getElementById('boardBox'), zoomBtn = document.getElementById('zoomBtn');
   const swipes = e => e.pointerType === 'touch' && boardBox.classList.contains('zoomed') && !e.target.closest('.ship.mine');
   // Zoombalken (Salo): Spielfeld von 50 bis 100 % der verfügbaren Breite, je Gerät gemerkt
-  const phone = matchMedia('(max-width: 820px)');
   const placeZoom = () => { const box = document.getElementById('zoomBox'), to = document.getElementById(phone.matches ? 'menu' : 'zoomSpot'); if (box.parentNode !== to) to.append(box); };
   phone.addEventListener('change', placeZoom); placeZoom();
   const zoomBar = document.getElementById('zoom'), ZOOM_STORE = 'seeschlacht-zoom';
@@ -1384,7 +1459,7 @@ const MAP = makeMap(boardFor(location.hash));
     openPanel(null);
     const { ai, rev, stamp } = state; selected = null; showTargets(null);
     state = freshState(); state.ai = ai;
-    if (!net && N !== boardFor('#neu')) { state.size = BOARD; save(); location.reload(); return; }   // neue Partie auf dem großen Feld
+    if (!net && N !== boardFor('#neu')) { state.size = BOARD; save(); location.reload(); return; }   // neue Partie auf dem kleinen Feld
     if (net) { state.rev = rev || 0; state.stamp = stamp; net.force = true; }   // neue Partie gilt für beide
     render();
   });
@@ -1405,7 +1480,8 @@ const MAP = makeMap(boardFor(location.hash));
   document.getElementById('passBtn').addEventListener('click', () => { state.seat = state.turn; render(); });
   document.getElementById('noShot').addEventListener('click', () => {
     if (locked()) return;
-    if (busy || !isShooting()) return;
+    if (busy || state.phase !== 'move' || (!p30() && !isShooting())) return;
+    if (p30() && !isShooting()) { selected = null; choices = []; showTargets(null); endTurn(); render(); return; }   // Zug beenden
     if (state.step === 'shoot' && state.shooterId) {   // nach dem Ziehen auf den Schuss verzichten
       state.log.push(`↳ ${PLAYER[state.turn]} verzichtet auf den Schuss.`); endTurn(); render(); return;
     }
@@ -1452,7 +1528,7 @@ const MAP = makeMap(boardFor(location.hash));
     let ticks = 0;
     const timer = setInterval(() => {
       showDie(die1, d6()); showDie(die2, d6());
-      if (++ticks < 10) return;
+      if (!forced && ++ticks < 4) return;   // den Wurf des Mitspielers gleich zeigen
       clearInterval(timer);
       const [a, b] = Array.isArray(forced) ? forced : [d6(), d6()];  // der eigentliche Wurf: jeder Würfel einzeln
       showDie(die1, a); showDie(die2, b);
@@ -1469,7 +1545,7 @@ const MAP = makeMap(boardFor(location.hash));
       if (shooting && net && !forced) state.shot = { no: (state.shot ? state.shot.no : 0) + 1, dice: [a, b], target: state.target,
         shooterId: state.shooterId || null, turn: state.turn, ships: JSON.parse(JSON.stringify(state.ships)) };
       if (shooting) shoot(sum); else { busy = false; render(); }
-    }, 60);
+    }, 50);
   }
 
   // --- Umgebung: Wal und Möwen (nur Optik, kein Einfluss aufs Spiel) ---------
@@ -1586,6 +1662,7 @@ const MAP = makeMap(boardFor(location.hash));
       setTimeout(() => document.getElementById('endSetup').click(), 600);
       return;
     }
+    if (p30()) return aiTurn30();
     // 2) Rückfeuer und Feuern nach dem Ziehen: immer schießen, wenn möglich
     if (state.step === 'return' || state.step === 'shoot') {
       const ts = shotTargets();
@@ -1650,6 +1727,44 @@ const MAP = makeMap(boardFor(location.hash));
     }
     if (best) return aiMove(best.ship, best.cell);
     endTurn(); render();   // kein Zug möglich
+  }
+  // Punkteregeln: je Aufruf eine Handlung (ein Schuss oder ein Schiff), bis zu 3 Schiffe, dann Zug beenden
+  function aiTurn30() {
+    if (state.step === 'shoot') { state.step = 'move'; state.target = null; }
+    if (!state.moved.length) aiShips().filter(s => s.type === 'UB' && !s.damage).forEach(s => {   // fern vom Gegner aufgetaucht und schnell
+      s.surfaced = !foeShips().some(f => cheb(f.pos, s.pos) <= 5);
+    });
+    for (const type of ['SS', 'KR', 'ZR']) while (buildShip(type));
+    const ts = shotTargets(), foes = foeShips();
+    const killable = ts.filter(t => (t.damage || 0) + damageFor(t, 7).add >= 100);
+    if (killable.length) return aiFire(bestTarget(killable));
+    const fit = aiShips().filter(mayGo);
+    // Schatz oder schweren Schaden in den Hafen bringen
+    const home = s => harborDist(AI_SIDE, s.pos);
+    for (const s of fit.filter(s => (s.cargo || s.damage >= 40) && !inHarbor(s)).sort((a, b) => !!b.cargo - !!a.cargo || (b.damage || 0) - (a.damage || 0))) {
+      const m = bestMove(s, cell => -harborDist(AI_SIDE, cell) - .3 * foes.filter(f => cheb(f.pos, cell) <= fireReach(f, s)).length);
+      if (m && m.score > -home(s)) return aiMove(s, m.cell);
+    }
+    // sonst dorthin, wo ein Schiff am meisten bewirkt; wer schon gut steht, bleibt
+    const chests = eco() && !aiShips().some(s => s.cargo) ? MAP.treasures.map((_, i) => i).filter(treasureAt) : [];
+    const toChest = cell => Math.min(...chests.map(i => treasureDist(i, cell)));
+    const ready = fit.filter(s => !(inHarbor(s) && s.damage > 0) && !(s.damage >= 40));
+    const fetcher = chests.length ? aiShips().filter(s => RANGE[s.type] > 2 && !crippled(s)).sort((a, b) => toChest(a.pos) - toChest(b.pos))[0] : null;
+    let best = null;
+    for (const s of ready) {
+      const value = cell => {
+        const d = Math.min(20, ...foes.map(f => cheb(f.pos, cell)));
+        const adj = foes.filter(f => cheb(f.pos, cell) <= fireReach(s, f));
+        const same = shipsAt(...cell).filter(o => o.owner === s.owner && o.type === s.type && o !== s).length;
+        return (adj.length ? 10 + Math.max(...adj.map(f => f.damage || 0)) / 10 - adj.length + same * 3 : -d + same * .8)
+          - .05 * harborDist(OTHER[AI_SIDE], cell) + (s === fetcher ? 25 - 1.5 * toChest(cell) : 0);
+      };
+      const m = bestMove(s, cell => value(cell) + Math.random() * .3), gain = m ? m.score - value(s.pos) : 0;
+      if (gain > .4 && (!best || gain > best.gain)) best = { ship: s, cell: m.cell, gain };
+    }
+    if (best) return aiMove(best.ship, best.cell);
+    if (ts.length) return aiFire(bestTarget(ts));
+    endTurn(); render();
   }
   function bestMove(ship, scoreFn) {
     let best = null;
@@ -1752,7 +1867,7 @@ const MAP = makeMap(boardFor(location.hash));
   }
 
   // Fremde Daten nie ungeprüft übernehmen: nur bekannte Schiffe, Zahlen und Felder
-  const onlineFresh = () => freshState({ ...COUNT, ZR: net ? net.zr : COUNT.ZR }, net ? net.eco : true);
+  const onlineFresh = () => freshState({ ...COUNT, ZR: net ? net.zr : COUNT.ZR }, net ? net.eco : true, net ? net.p30 : true);
   function cleanShips(list) {
     const num = (v, max) => Math.max(0, Math.min(max, Number(v) || 0));
     const base = onlineFresh().ships, ids = new Set(base.map(s => s.id));
@@ -1787,7 +1902,12 @@ const MAP = makeMap(boardFor(location.hash));
     if (f.eco) {
       const due = chestList(x.treasures);
       for (const o of ['blau', 'rot']) f.points[o] = int(x.points && x.points[o], 999);
-      f.treasures = f.treasures.map((_, i) => int(Array.isArray(due) && due[i], f.moveNo + 2 * TREASURE_ROUNDS));
+      f.treasures = f.treasures.map((_, i) => int(Array.isArray(due) && due[i], f.moveNo + 2 * treasureRounds()));
+    }
+    if (f.p30) {
+      for (const o of ['blau', 'rot']) f.score[o] = int(x.score && x.score[o], 999);
+      f.moved = [...new Set(Array.isArray(x.moved) ? x.moved : [])].filter(id => f.ships.some(s => s.id === id && s.owner === f.turn)).slice(0, MOVES);
+      f.fired = !!x.fired;
     }
     f.log = (Array.isArray(x.log) ? x.log : []).slice(-30).map(l => String(l).slice(0, 900));
     f.rev = Math.max(0, Math.min(1e9, Math.floor(Number(x.rev) || 0))); f.stamp = String(x.stamp || '').slice(0, 40);
@@ -1872,7 +1992,7 @@ const MAP = makeMap(boardFor(location.hash));
     };
     const s = next.shot, seen = state.shot ? state.shot.no : 0;
     if (s && s.no === seen + 1 && s.turn !== me.side && state.phase === 'move' && !document.hidden) {
-      const before = { ...state, ships: s.ships, target: s.target, shooterId: s.shooterId, step: 'shoot', turn: s.turn };
+      const before = { ...state, ships: s.ships, target: s.target, shooterId: s.shooterId, step: 'shoot', turn: s.turn, fired: false };
       const old = state; state = before;
       if (shotTargets().some(t => t.id === s.target)) {
         me.pending = next;
@@ -1907,7 +2027,7 @@ const MAP = makeMap(boardFor(location.hash));
         (net.side === 'blau' && !peer ? `<div class="row"><input id="link" readonly aria-label="Einladungslink" value="${esc(inviteLink(net.hash))}">
           <button id="copyLink" class="primary">Link kopieren</button>${navigator.share ? '<button id="shareLink">Teilen …</button>' : ''}</div>
           <div class="small">Schick diesen Link deinem Mitspieler, zum Beispiel per Signal. Du kannst deine Schiffe schon aufstellen. Über denselben Link geht es auch später weiter.</div>` : '') +
-        (net.old ? '<div class="small">Diese Partie läuft noch auf dem kleinen Spielfeld' + (net.eco ? '' : ', ohne Schätze und Schiffbau') + ' (' + net.zr + ' Zerstörer je Spieler). <button id="newOnline">Neue Online-Partie auf dem großen Spielfeld</button></div>' : '') +
+        (net.old ? '<div class="small">Diese Partie läuft noch nach den früheren Regeln' + (net.eco ? '' : ', ohne Schätze und Schiffbau') + ' (' + net.zr + ' Zerstörer je Spieler). <button id="newOnline">Neue Online-Partie mit den neuen Regeln</button></div>' : '') +
         `<div class="row"><button id="leaveOnline">Zurück zum Spiel an einem Gerät</button></div>`;
     } else if (store.get(LAST)) {
       chip = ['', 'Online-Partie offen'];
@@ -1953,10 +2073,10 @@ const MAP = makeMap(boardFor(location.hash));
     render(); renderOnline(); hello(true);
   }
   // Der Link nennt die Flotte, damit angefangene Partien nach einer Regeländerung weiterlaufen
-  const NEW_KIND = 'gross' + COUNT.ZR;
+  const NEW_KIND = 'punkte' + COUNT.ZR;
   const ZR_OF = kind => kind === 'spiel' ? 2 : kind === 'partie' ? 5 : Number(kind.match(/\d+$/)[0]);
   async function openGame(kind, id) {
-    const me = net = { id, hash: kind + '=' + id, zr: ZR_OF(kind), eco: /^(schatz|gross)/.test(kind), old: kind !== NEW_KIND, side: null, links: [], key: null, mayWrite: false, sent: '' };
+    const me = net = { id, hash: kind + '=' + id, zr: ZR_OF(kind), eco: /^(schatz|gross|punkte)/.test(kind), p30: /^punkte/.test(kind), old: kind !== NEW_KIND, side: null, links: [], key: null, mayWrite: false, sent: '' };
     STORE = 'seeschlacht-online-' + id;
     state = onlineFresh();
     try { const saved = JSON.parse(store.get(STORE)); if (saved) { state = cleanState(saved); } } catch {}
@@ -1993,9 +2113,9 @@ const MAP = makeMap(boardFor(location.hash));
     clearInterval(net.tick); net.links.forEach(l => l.mq.close());
     net = null; document.title = 'Seeschlacht';
   }
-  // Link öffnen: #gross6=… = Partie auf 20 × 20 Feldern mit 6 Zerstörern (älter, auf 14 × 14: #schatz6=…, ohne Schätze: #flotte6=…, #partie=… mit 5, #spiel=… mit 2), #neu = neue Partie als Blau, sonst Spiel an einem Gerät
+  // Link öffnen: #punkte6=… = Partie nach Punkteregeln mit 6 Zerstörern (älter: #gross6=… auf 20 × 20, auf 14 × 14: #schatz6=…, ohne Schätze: #flotte6=…, #partie=… mit 5, #spiel=… mit 2), #neu = neue Partie als Blau, sonst Spiel an einem Gerät
   function startFromLink() {
-    const m = location.hash.match(/^#(spiel|partie|flotte[1-9]|schatz[1-9]|gross[1-9])=([\w-]{20,60})$/);
+    const m = location.hash.match(/^#(spiel|partie|flotte[1-9]|schatz[1-9]|gross[1-9]|punkte[1-9])=([\w-]{20,60})$/);
     if (m && net && net.id === m[2]) return;
     if (boardFor(location.hash) !== N) { location.reload(); return; }   // anderes Spielfeld
     if (location.hash === '#neu') {
