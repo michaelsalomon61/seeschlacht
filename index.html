@@ -157,6 +157,10 @@
   .online[hidden] { display: none; }
   /* Kampfszene (Salo): etwa 1 Sekunde, läuft während des Würfelns; --fly = Flugzeit bis zum Einschlag */
   #scene { position: fixed; z-index: 12; width: min(400px, calc(100vw - 20px)); pointer-events: none; border-radius: 14px; overflow: hidden; border: 3px solid #fffdf7; box-shadow: 0 10px 30px rgba(0,0,0,.45); animation: sceneIn .12s ease-out; }
+  #scene.real { width: min(480px, calc(100vw - 20px)); background: #8fb6cf; }
+  #scene .who { position: absolute; left: 10px; bottom: 8px; padding: 2px 9px; border-radius: 9px; background: rgba(255,253,247,.88); font-size: 13px; color: #333; } #scene .who .blau { color: #1f4f9c; } #scene .who .rot { color: #a3241a; }
+  #scene.real .word { position: absolute; left: 0; right: 0; top: 7%; text-align: center; font-size: 30px; font-weight: 900; color: #fff; -webkit-text-stroke: 6px #7a1a10; paint-order: stroke fill; }
+  #scene.real:not(.impact) .word { animation: none !important; } #scene.real { --imp: 0s !important; }
   #scene svg { display: block; width: 100%; height: auto; } #scene * { transform-box: fill-box; transform-origin: center; }
   @keyframes sceneIn { from { opacity: 0; transform: scale(.9) } }
   #scene .muzzle { opacity: 0; animation: muzzle .22s ease-out; } @keyframes muzzle { 0% { opacity: 1; transform: scale(.4) } 100% { opacity: 0; transform: scale(1.7) } }
@@ -329,6 +333,332 @@
   </div>
   <div id="lens"><div class="title"></div><svg xmlns="http://www.w3.org/2000/svg"><use href="#world"/><g id="lensLabels"></g></svg><ul></ul></div>
 </main>
+
+<script id="kampf3d">
+// Kampfszene in 3D (Salo 2026-12-26): kleine eigene WebGL-Bühne ohne fremde Bibliothek, damit die Seite eine einzige Datei bleibt.
+// Aufbau: Schiffe aus einfachen Körpern, bewegtes Wasser, Teilchen für Feuer, Rauch und Gischt. x = Schussrichtung, y = oben.
+const Kampf3D = (() => {
+  const IMPACT = .56;                       // Sekunden bis zum Einschlag
+  const TARGET = 25;                        // Abstand Schütze – Ziel
+  const TEAM = { blau: [.13, .32, .66], rot: [.68, .15, .11] };
+  const GREY = [.72, .75, .78], DARK = [.2, .22, .25], WOOD = [.66, .53, .36], STEEL = [.5, .54, .58];
+  let detail = 1, slow = 0;                 // Auflösung; sinkt von selbst, wenn das Gerät nicht nachkommt
+  let gl = null, canvas = null, broken = false, prog = {}, meshes = {}, buf = {}, run = null;
+
+  // --- Rechnen
+  const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const norm = a => { const l = Math.hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }, dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const mix = (a, b, t) => a + (b - a) * t, mix3 = (a, b, t) => a.map((v, i) => mix(v, b[i], t)), clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+  const smooth = t => { t = clamp(t); return t * t * (3 - 2 * t); }, rnd = (a, b) => a + Math.random() * (b - a);
+  function mul(a, b) { const o = new Float32Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) for (let k = 0; k < 4; k++) o[c * 4 + r] += a[k * 4 + r] * b[c * 4 + k]; return o; }
+  // Lage eines Körpers: Ort, Drehung um die Hochachse (yaw), Nicken (pitch), Rollen (roll), Größe
+  function pose([x, y, z], yaw = 0, pitch = 0, roll = 0, s = 1) {
+    const [cy, sy, cp, sp, cr, sr] = [Math.cos(yaw), Math.sin(yaw), Math.cos(pitch), Math.sin(pitch), Math.cos(roll), Math.sin(roll)];
+    const X = [cy * cp, sp, -sy * cp], Y0 = [-cy * sp, cp, sy * sp], Z0 = [sy, 0, cy];
+    const Y = Y0.map((v, i) => v * cr + Z0[i] * sr), Z = Z0.map((v, i) => v * cr - Y0[i] * sr);
+    return new Float32Array([...X.map(v => v * s), 0, ...Y.map(v => v * s), 0, ...Z.map(v => v * s), 0, x, y, z, 1]);
+  }
+
+  // --- Körper bauen: Dreiecke mit Ort, Normale, Farbe
+  function solid() {
+    const v = [];
+    const quad = (a, b, c, d, col) => {
+      const n = norm(cross(sub(b, a), sub(c, a)));
+      for (const p of [a, b, c, a, c, d]) v.push(...p, ...n, ...col);
+    };
+    // Quader mit Mittelpunkt unten; taper verjüngt ihn nach oben
+    const box = (x, y, z, l, h, w, col, taper = 1) => {
+      const p = (i, j, k) => [x + i * l / 2 * (j ? taper : 1), y + j * h, z + k * w / 2 * (j ? taper : 1)];
+      quad(p(-1, 1, 1), p(1, 1, 1), p(1, 1, -1), p(-1, 1, -1), col);
+      quad(p(-1, 0, 1), p(1, 0, 1), p(1, 1, 1), p(-1, 1, 1), col); quad(p(1, 0, -1), p(-1, 0, -1), p(-1, 1, -1), p(1, 1, -1), col);
+      quad(p(1, 0, 1), p(1, 0, -1), p(1, 1, -1), p(1, 1, 1), col); quad(p(-1, 0, -1), p(-1, 0, 1), p(-1, 1, 1), p(-1, 1, -1), col);
+    };
+    // Rohr von a nach b
+    const tube = (a, b, r1, r2, col, seg = 8) => {
+      const d = norm(sub(b, a)), u = norm(cross(d, Math.abs(d[1]) > .9 ? [1, 0, 0] : [0, 1, 0])), w = cross(d, u);
+      const at = (c, r, i) => { const t = i / seg * Math.PI * 2; return c.map((q, k) => q + r * (Math.cos(t) * u[k] + Math.sin(t) * w[k])); };
+      for (let i = 0; i < seg; i++) { quad(at(a, r1, i), at(a, r1, i + 1), at(b, r2, i + 1), at(b, r2, i), col); quad(b, at(b, r2, i), at(b, r2, i + 1), b, col); quad(b, at(b, r2, i), at(b, r2, i + 1), at(b, r2, i + 1), col); }
+    };
+    // Rumpf: Spanten von hinten nach vorn, mit spitzem, hochgezogenem Bug
+    const hull = (L, B, H, side, deck) => {
+      const n = 16, rib = i => {
+        const t = i / n * 2 - 1, bow = clamp((t - .15) / .85), stern = clamp((-t - .7) / .3);
+        const b = B / 2 * Math.max(.015, (1 - bow * bow) * (1 - .35 * stern * stern)), h = H * (1 + .45 * bow * bow), x = t * L / 2;
+        return { d: [x + bow * L * .035, h, b], w: [x, .12, b * .93], k: [x - bow * L * .03, -.55, b * .5] };
+      }, m = p => [p[0], p[1], -p[2]];
+      for (let i = 0; i < n; i++) {
+        const a = rib(i), b = rib(i + 1);
+        quad(a.w, b.w, b.d, a.d, side); quad(m(b.w), m(a.w), m(a.d), m(b.d), side);
+        quad(a.k, b.k, b.w, a.w, [.33, .09, .08]); quad(m(b.k), m(a.k), m(a.w), m(b.w), [.33, .09, .08]);
+        quad(a.d, b.d, m(b.d), m(a.d), deck);
+      }
+      const s = rib(0); quad(m(s.w), s.w, s.d, m(s.d), side); quad(m(s.k), s.k, s.w, m(s.w), side);
+    };
+    const turret = (x, y, size, guns, dir = 1) => {
+      tube([x, y - .12, 0], [x, y + .06, 0], size * .5, size * .5, STEEL, 10);
+      box(x, y + .04, 0, size * 1.1, size * .5, size * .95, GREY, .82);
+      for (let i = 0; i < guns; i++) { const z = (i - (guns - 1) / 2) * size * .3; tube([x + dir * size * .4, y + size * .3, z], [x + dir * size * 1.7, y + size * .52, z], size * .075, size * .055, DARK, 6); }
+    };
+    return { v, quad, box, tube, hull, turret };
+  }
+  const tint = side => mix3(GREY, TEAM[side], .16);
+  const SHIPS = {
+    SS(g, c, side) {
+      const s = tint(side); g.hull(11, 1.9, .85, c, WOOD);
+      g.turret(3.1, .98, .95, 3); g.turret(1.75, 1.35, .95, 3); g.box(1.75, .85, 0, 1, .5, .9, s); g.turret(-3.3, .92, .95, 3, -1);
+      g.box(.1, .85, 0, 2.4, .65, 1.25, s); g.box(.35, 1.5, 0, 1.3, .7, .95, s, .85); g.box(.45, 2.2, 0, .8, .8, .6, s, .8); g.box(.5, 3, 0, .95, .16, .8, DARK);
+      g.tube([.4, 3.1, 0], [.4, 4.5, 0], .06, .03, DARK, 5); g.box(.4, 3.8, 0, .06, .06, .9, DARK);
+      g.tube([-.95, 1.2, 0], [-1.1, 2.75, 0], .36, .32, s, 10); g.tube([-1.1, 2.75, 0], [-1.13, 3, 0], .33, .33, DARK, 10);
+      g.box(-1.9, .85, 0, 1.1, .8, 1, s, .85); g.tube([-1.9, 1.6, 0], [-1.9, 3.1, 0], .05, .03, DARK, 5);
+      for (const z of [-.75, .75]) for (const x of [-.9, .1, 1]) g.box(x, .86, z, .4, .28, .28, STEEL, .8);
+      return 11;
+    },
+    KR(g, c, side) {
+      const s = tint(side); g.hull(8.8, 1.45, .75, c, STEEL);
+      g.turret(2.5, .86, .7, 2); g.turret(1.5, 1.15, .7, 2); g.box(1.5, .75, 0, .7, .4, .65, s); g.turret(-2.7, .82, .7, 2, -1);
+      g.box(.2, .75, 0, 1.7, .55, .95, s); g.box(.5, 1.3, 0, .85, .75, .7, s, .82); g.box(.55, 2.05, 0, .7, .14, .75, DARK);
+      g.tube([.4, 2.1, 0], [.35, 3.4, 0], .045, .025, DARK, 5); g.box(.38, 2.8, 0, .05, .05, .7, DARK);
+      for (const x of [-.55, -1.35]) { g.tube([x, 1, 0], [x - .16, 2.1, 0], .23, .21, s, 9); g.tube([x - .16, 2.1, 0], [x - .19, 2.28, 0], .22, .22, DARK, 9); }
+      g.box(-1.75, .75, 0, .9, .45, .8, s, .85);
+      return 8.8;
+    },
+    ZR(g, c, side) {
+      const s = tint(side); g.hull(6.8, 1.05, .58, c, STEEL);
+      g.turret(1.9, .7, .5, 1); g.turret(-2.1, .64, .5, 1, -1);
+      g.box(.95, .58, 0, .85, .5, .7, s); g.box(1, 1.08, 0, .55, .42, .5, s, .85); g.box(1, 1.5, 0, .45, .08, .55, DARK);
+      g.tube([.65, 1.2, 0], [.5, 2.6, 0], .035, .02, DARK, 5); g.box(.55, 2.1, 0, .04, .04, .5, DARK);
+      for (const x of [.1, -.75]) { g.tube([x, .55, 0], [x - .14, 1.45, 0], .17, .15, s, 8); g.tube([x - .14, 1.45, 0], [x - .16, 1.58, 0], .16, .16, DARK, 8); }
+      for (const z of [-.12, .12]) g.tube([-1.55, .74, z], [-.95, .74, z], .07, .07, DARK, 6);
+      return 6.8;
+    },
+    UB(g, c, side) {
+      const n = 14, seg = 10, L = 6.4, dark = mix3(c, DARK, .25);
+      const at = (i, j) => { const t = i / n * 2 - 1, r = .48 * Math.sqrt(Math.max(.002, 1 - Math.pow(Math.abs(t), 2.6))), a = j / seg * Math.PI * 2; return [t * L / 2, Math.sin(a) * r * .85, Math.cos(a) * r]; };
+      for (let i = 0; i < n; i++) for (let j = 0; j < seg; j++) g.quad(at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1), j < seg / 2 ? c : dark);
+      g.box(0, .32, 0, 4.6, .14, .4, STEEL); g.box(.35, .42, 0, 1.1, .85, .42, tint(side), .8); g.box(.3, 1.2, 0, .7, .1, .4, DARK);
+      g.tube([.45, 1.2, 0], [.45, 2.15, 0], .04, .035, DARK, 5); g.box(.5, 2.1, 0, .14, .09, .09, DARK);
+      g.tube([1.5, .55, 0], [2.15, .68, 0], .05, .04, DARK, 6); g.box(1.45, .44, 0, .25, .16, .25, DARK);
+      return 6.4;
+    },
+    FT(g, c, side) {
+      const s = tint(side), deck = [.36, .38, .4]; g.hull(11.6, 1.9, 1, c, STEEL);
+      g.box(-.1, 1, 0, 10.4, .32, 1.7, c); g.box(0, 1.32, 0, 11.8, .14, 2.7, deck);
+      for (let x = -5; x <= 5; x += 1.25) g.box(x, 1.465, -.15, .6, .01, .08, [.95, .95, .9]);
+      g.box(.6, 1.46, 1.08, 1.8, .75, .42, s); g.box(.8, 2.2, 1.08, .9, .55, .36, s, .85); g.tube([.1, 2.1, 1.08], [-.02, 3, 1.08], .17, .15, DARK, 8);
+      g.tube([.8, 2.7, 1.08], [.8, 3.8, 1.08], .04, .02, DARK, 5);
+      for (const x of [-4.4, -3.3, -2.2]) { g.box(x, 1.5, -.6, .8, .14, .14, TEAM[side]); g.box(x + .1, 1.54, -.6, .24, .05, 1, TEAM[side]); }
+      return 11.8;
+    }
+  };
+  function build(key) {
+    if (meshes[key]) return meshes[key];
+    const [kind, side] = key.split('-'), g = solid(), c = TEAM[side] || DARK;
+    let length = 1;
+    if (SHIPS[kind]) length = SHIPS[kind](g, c, side);
+    else if (kind === 'plane') {
+      g.tube([-1, .05, 0], [.55, 0, 0], .07, .17, c, 8); g.tube([.55, 0, 0], [.85, 0, 0], .17, .1, DARK, 8);
+      g.box(.2, -.05, 0, .55, .06, 2.7, c, .9); g.box(-.9, .03, 0, .3, .04, .9, c, .9); g.box(-.92, .05, 0, .3, .4, .05, c, .7); g.box(.05, .12, 0, .5, .16, .18, [.75, .9, 1], .6);
+      for (const z of [-.95, .95]) g.box(.2, .015, z, .3, .012, .3, [1, 1, 1]);
+    } else if (kind === 'shell') { g.tube([-.35, 0, 0], [.1, 0, 0], .12, .12, DARK, 7); g.tube([.1, 0, 0], [.4, 0, 0], .12, .02, [1, .75, .25], 7); }
+    else if (kind === 'torpedo') { g.tube([-1, 0, 0], [.8, 0, 0], .16, .16, STEEL, 8); g.tube([.8, 0, 0], [1.1, 0, 0], .16, .05, [.75, .2, .1], 8); }
+    else if (kind === 'barrel') g.tube([0, -.3, 0], [0, .3, 0], .22, .22, [.3, .32, .28], 9);
+    const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(g.v), gl.STATIC_DRAW);
+    return meshes[key] = { b, n: g.v.length / 9, length };
+  }
+
+  // --- Schattierung
+  const COMMON = `precision highp float; uniform vec3 eye; const vec3 SUN = vec3(-.42,.52,.74);
+    vec3 sky(vec3 d){ float h = clamp(d.y,0.,1.); vec3 c = mix(vec3(.98,.83,.64), vec3(.36,.60,.80), smoothstep(0.,.42,h)); float s = max(dot(d,normalize(vec3(.88,.13,-.34))),0.); return c + vec3(1.,.72,.38)*(pow(s,500.)*.9 + pow(s,24.)*.2); }
+    vec3 haze(vec3 c, vec3 p){ float d = length(p-eye); return mix(c, vec3(.90,.82,.71), 1.-exp(-d*d*.00016)); }`;
+  const SHADERS = {
+    body: [`attribute vec3 p,n,c; uniform mat4 vp,m; varying vec3 vn,vc,vp3; void main(){ vec4 w=m*vec4(p,1.); vp3=w.xyz; vn=mat3(m)*n; vc=c; gl_Position=vp*w; }`,
+      `${COMMON} uniform vec4 flash; varying vec3 vn,vc,vp3; void main(){ vec3 v=normalize(eye-vp3), n=normalize(vn); if(dot(n,v)<0.) n=-n;
+        float d=max(dot(n,normalize(SUN)),0.); vec3 amb=mix(vec3(.30,.33,.38),vec3(.52,.58,.66),n.y*.5+.5); vec3 c=vc*(amb+d*vec3(1.05,.95,.8));
+        c+=pow(max(dot(n,normalize(normalize(SUN)+v)),0.),40.)*.25; vec3 q=flash.xyz-vp3; c+=vc*vec3(1.,.6,.25)*flash.w*(.25+max(dot(n,normalize(q)),0.))*9./(3.+dot(q,q));
+        if(vp3.y<0.) c=mix(c,vec3(.05,.25,.34),clamp(.35-vp3.y*.3,0.,.85)); gl_FragColor=vec4(haze(c,vp3),1.); }`],
+    sea: [`attribute vec2 p; uniform mat4 vp; uniform float t; varying vec3 w; void main(){ vec2 q=p; float y=.16*sin(q.x*.55+t*2.1)+.11*sin(q.y*.8-t*1.7+q.x*.2)+.06*sin((q.x+q.y)*1.5+t*2.9); w=vec3(q.x,y,q.y); gl_Position=vp*vec4(w,1.); }`,
+      `${COMMON} uniform float t,clear; uniform vec4 flash; varying vec3 w; void main(){ vec2 q=w.xz; float far=clamp(length(w-eye)/55.,0.,1.);
+        vec2 g=vec2(.088*cos(q.x*.55+t*2.1)+.022*cos(q.y*.8-t*1.7+q.x*.2), .088*cos(q.y*.8-t*1.7+q.x*.2));
+        g+=(1.-far)*(.16*vec2(cos(q.x*2.3+q.y*1.1+t*3.1),cos(q.y*2.9-q.x*.7-t*2.6))+.10*vec2(cos(q.x*5.1-q.y*3.3+t*4.2),cos(q.y*5.9+q.x*2.2-t*3.7)));
+        vec3 n=normalize(vec3(-g.x,1.,-g.y)), v=normalize(eye-w); float f=.04+.75*pow(1.-max(dot(n,v),0.),4.); vec3 r=reflect(-v,n); r.y=abs(r.y);
+        vec3 c=mix(vec3(.035,.20,.31),vec3(.09,.39,.47),clamp(.45+w.y*1.6+g.x*.8,0.,1.)); c=mix(c,sky(r),f); c+=vec3(1.,.85,.6)*pow(max(dot(r,normalize(vec3(.88,.2,-.34))),0.),90.)*.7;
+        c+=vec3(.95)*smoothstep(.25,.36,w.y+.03*sin(q.x*7.+q.y*5.))*.35*(1.-far); vec3 e=flash.xyz-w; c+=vec3(1.,.55,.2)*flash.w*5./(4.+dot(e,e));
+        gl_FragColor=vec4(haze(c,w),mix(clear,1.,max(f,far))); }`],
+    sky: [`attribute vec2 p; uniform vec3 f,r,u; varying vec3 d; void main(){ d=f+p.x*r+p.y*u; gl_Position=vec4(p,.9999,1.); }`,
+      `${COMMON} varying vec3 d; void main(){ vec3 q=normalize(d); float b=smoothstep(.45,.9,.5+.5*sin(q.z*9.+q.x*3.+sin(q.y*38.+q.z*6.))*sin(q.y*31.+q.z*4.))*smoothstep(.03,.12,q.y)*smoothstep(.5,.2,q.y); gl_FragColor=vec4(mix(sky(q),vec3(1.,.95,.88),b*.35)+eye*0.,1.); }`],
+    dust: [`attribute vec3 p; attribute vec2 k; attribute vec4 c; uniform mat4 vp; varying vec2 q; varying vec4 v; void main(){ q=k; v=c; gl_Position=vp*vec4(p,1.); }`,
+      `precision mediump float; varying vec2 q; varying vec4 v; void main(){ float d=1.-dot(q,q); if(d<=0.) discard; gl_FragColor=v*smoothstep(0.,.7,d); }`]
+  };
+  function program([vs, fs]) {
+    const p = gl.createProgram();
+    for (const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
+      const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s) || 'Shader');
+      gl.attachShader(p, s);
+    }
+    gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p) || 'Shader');
+    const o = { p, u: {}, a: {} };
+    for (let i = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i--;) { const n = gl.getActiveUniform(p, i).name; o.u[n] = gl.getUniformLocation(p, n); }
+    for (let i = gl.getProgramParameter(p, gl.ACTIVE_ATTRIBUTES); i--;) { const n = gl.getActiveAttrib(p, i).name; o.a[n] = gl.getAttribLocation(p, n); }
+    return o;
+  }
+  function init() {
+    if (gl && !gl.isContextLost()) return true;
+    if (broken) return false;
+    try {
+      canvas = document.createElement('canvas'); meshes = {};
+      gl = canvas.getContext('webgl', { antialias: true, alpha: false, powerPreference: 'low-power' });
+      if (!gl) throw new Error('kein WebGL');
+      for (const k in SHADERS) prog[k] = program(SHADERS[k]);
+      const sea = [], X0 = -45, X1 = 105, Z = 70, nx = 110, nz = 90;   // Wasserfläche, zur Mitte hin feiner
+      const px = i => { const t = i / nx; return mix(X0, X1, t); }, pz = j => { const t = j / nz * 2 - 1; return Math.sign(t) * Math.pow(Math.abs(t), 1.6) * Z; };
+      for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const [a, b, c, d] = [px(i), px(i + 1), pz(j), pz(j + 1)]; sea.push(a, c, a, d, b, d, a, c, b, d, b, c); }
+      const make = data => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STATIC_DRAW); return b; };
+      buf = { sea: make(sea), seaN: sea.length / 2, quad: make([-1, -1, 3, -1, -1, 3]), dust: gl.createBuffer() };
+      return true;
+    } catch (e) { console.warn('3D-Szene nicht möglich:', e.message); broken = true; gl = null; return false; }
+  }
+
+  // --- Ablauf einer Szene
+  function puff(o) { if (run.dust.length < 900) run.dust.push({ age: 0, life: 1, v: [0, 0, 0], g: 0, a: 1, s: [.3, 1], c: [1, 1, 1], add: false, drag: 1.5, ...o }); }
+  function fire([x, y, z], n, size) {
+    for (let i = 0; i < n; i++) {
+      const a = rnd(0, 6.28), e = rnd(-.1, 1), out = rnd(.2, 1) * size, at = [x + Math.cos(a) * out * .5, y + e * out * .4, z + Math.sin(a) * out * .7];
+      puff({ p: at, v: [Math.cos(a) * out * 6, e * out * 7, Math.sin(a) * out * 6], life: rnd(.25, .6), s: [.2 * size, rnd(.45, 1) * size], c: [1, rnd(.3, .62), .1], a: .8, add: true, drag: 4 });
+      if (i % 2) { const k = rnd(.12, .3); puff({ p: at.slice(), v: [Math.cos(a) * out * 3.5, Math.abs(e) * out * 4 + 1.4, Math.sin(a) * out * 3.5], life: rnd(.8, 1.7), s: [.25 * size, rnd(.7, 1.5) * size], c: [k, k * .95, k * .92], a: .38, drag: 2.2 }); }
+      if (i % 2 === 0) puff({ p: at.slice(), v: [Math.cos(a) * out * 9, rnd(3, 10) * size, Math.sin(a) * out * 9], g: 13, life: rnd(.5, 1), s: [.09, .04], c: [1, .8, .35], add: true, drag: .3 });
+    }
+    puff({ p: [x, y, z], life: .14, s: [.8 * size, 2.6 * size], c: [1, .9, .65], a: .9, add: true });
+    run.flash = { p: [x, y + .5, z], t: run.t, k: 1.6 * size };
+  }
+  function column([x, z], size) {   // Wassersäule
+    for (let i = 0; i < 46 * size; i++) { const a = rnd(0, 6.28), r = rnd(0, 1.1) * size, up = rnd(3, 11) * size;
+      puff({ p: [x + Math.cos(a) * r * .4, .1, z + Math.sin(a) * r * .4], v: [Math.cos(a) * r, up, Math.sin(a) * r], g: 13, life: rnd(.6, 1.2), s: [.16 * size, rnd(.35, .7) * size], c: [.90, .96, 1], a: .55, drag: .5 }); }
+    for (let i = 0; i < 18; i++) { const a = i / 18 * 6.28; puff({ p: [x, .15, z], v: [Math.cos(a) * 3 * size, .3, Math.sin(a) * 3 * size], life: .8, s: [.3, .9 * size], c: [.92, .97, 1], a: .4, drag: 2 }); }
+  }
+  // o: { kind: 'gun' | 'torpedo' | 'charge' | 'air', n, from: {type, side, deep}, to: {type, side, deep, damaged}, downed, onImpact }
+  function start(host, o) {
+    if (!init()) return false;
+    stop();
+    const w = host.clientWidth || 460, h = Math.round(w * .5), q = Math.min(2, window.devicePixelRatio || 1) * detail;
+    canvas.width = Math.round(w * q); canvas.height = Math.round(h * q); canvas.style.cssText = `display:block;width:100%;aspect-ratio:${w}/${h}`;
+    host.prepend(canvas);
+    run = { o, t: 0, last: performance.now(), dust: [], done: null, result: null, flash: null, shots: [], shake: 0, id: 0 };
+    const deepT = o.to.deep, own = [];
+    if (o.kind !== 'air') for (let i = 0; i < o.n; i++) own.push({ p: [-(i % 2) * 2.5 - (i > 1 ? 4 : 0), o.from.deep ? -1.35 : 0, [0, 4.4, -4.4, 8.6][i] || 0], yaw: .1 });
+    run.own = own; run.foe = { p: [TARGET, deepT ? -1.7 : 0, 0], yaw: 1.95 };
+    const guns = { SS: 3, KR: 2, ZR: 1, UB: 1, FT: 3 }[o.from.type];
+    if (o.kind === 'air') for (let i = 0; i < 3; i++) run.shots.push({ kind: 'plane', i, z: [0, 3, -3][i], down: i < (o.downed || 0) });
+    else own.forEach((s, k) => { for (let i = 0; i < (o.kind === 'gun' ? guns : 1); i++) run.shots.push({ kind: o.kind, at: k * .05 + i * .045, from: s, off: (i - (guns - 1) / 2) * .5, spread: [rnd(-2, 2), rnd(-.7, .7)] }); });
+    run.id = requestAnimationFrame(loop);
+    return true;
+  }
+  function stop() { if (run) { cancelAnimationFrame(run.id); run = null; } }
+  function result(r) { if (run) run.result = r; }
+  function loop(now) {
+    if (!run) return;
+    if (now - run.last > 45 && detail > .4) { if (++slow > 3) { slow = 0; detail *= .7; canvas.width *= .7; canvas.height *= .7; } } else slow = 0;
+    let left = Math.min(1, Math.max(.001, (now - run.last) / 1000)); run.last = now;
+    for (; run && left > 0; left -= .033) step(Math.min(left, .033));   // nach einem Ruckler aufholen, damit der Einschlag rechtzeitig kommt
+    draw(); run.id = requestAnimationFrame(loop);
+  }
+  function shotAt(s, t) {   // Ort und Neigung eines Geschosses, 0..1
+    const a = s.from.p, z0 = a[2] + s.off, b = [TARGET + s.spread[0] * .6, s.kind === 'gun' ? 1 : s.kind === 'torpedo' ? -.12 : .1, s.spread[1]];
+    if (s.kind === 'torpedo') return { p: [mix(a[0] + 3.4, b[0] - .8, t), -.1, mix(z0, b[2], t)], pitch: 0 };
+    const x0 = s.kind === 'charge' ? 2 : a[0] + 4.2, up = s.kind === 'charge' ? 4 : 3.2, y0 = 1.4, y = mix(y0, b[1], t) + up * 4 * t * (1 - t);
+    return { p: [mix(x0, b[0], t), y, mix(z0, b[2], t)], pitch: Math.atan2(b[1] - y0 + up * 4 * (1 - 2 * t), b[0] - x0) };
+  }
+  const planeAt = (s, t) => { const u = t / IMPACT, x = mix(-6, TARGET - 4, Math.min(u, 1)) + Math.max(0, u - 1) * 17; return [x - (s.i ? 2.6 : 0), 5.6 - 1.6 * Math.sin(clamp(u, 0, 2) * 1.57) + Math.max(0, u - 1) * 2.4, s.z]; };
+  function step(dt) {
+    const o = run.o, before = run.t; let t = run.t += dt;
+    if (!run.done && t >= IMPACT && !run.result) t = run.t = IMPACT - .001;   // Ergebnis steht noch nicht fest
+    const passed = x => before < x && t >= x;
+    for (const s of run.shots) {
+      if (s.kind === 'plane') {
+        const p = planeAt(s, t);
+        if (s.down && t > IMPACT * .45) { if (!s.hit) { s.hit = t; fire(p, 7, .55); }
+          const f = t - s.hit; s.p = [s.start ? s.start[0] + f * 20 : p[0], (s.start || (s.start = p))[1] - f * f * 16, p[2] + f * s.z * 1.2]; s.spin = f * 7;
+          if (s.p[1] > 0) puff({ p: [...s.p], life: .8, s: [.25, .9], c: [.15, .14, .14], a: .6 }); else if (!s.wet) { s.wet = true; column([s.p[0], s.p[2]], .6); } }
+        else s.p = p;
+        const drop = IMPACT * .5;
+        if (!s.down && t > drop && t < IMPACT) { const u = (t - drop) / (IMPACT - drop), a = planeAt(s, drop); s.bomb = [mix(a[0], TARGET + (s.i - 1) * .9, u), mix(a[1], 1, u * u), mix(s.z, 0, u)]; } else s.bomb = null;
+        continue;
+      }
+      if (passed(s.at + .001)) {   // Abschuss
+        const a = s.from.p;
+        if (s.kind === 'gun') { fire([a[0] + 4.6, 1.6, a[2] + s.off], 7, .6); s.from.kick = t; }
+        else if (s.kind === 'torpedo') column([a[0] + 3.4, a[2]], .35); else puff({ p: [2, 1.2, a[2]], v: [2, 1, 0], life: .5, s: [.3, 1], c: [.9, .9, .9], a: .5 });
+      }
+      const u = (t - s.at) / (IMPACT - .03 - s.at); s.u = u;
+      if (u > 0 && u < 1) { const p = shotAt(s, u).p;
+        if (s.kind === 'gun') puff({ p, life: .22, s: [.2, .05], c: [1, .75, .35], a: .8, add: true });
+        else if (s.kind === 'torpedo') for (let i = 0; i < 3; i++) puff({ p: [p[0] - rnd(.5, 1.6), .14, p[2] + rnd(-.15, .15)], v: [0, .2, rnd(-.6, .6)], life: rnd(.5, .9), s: [.14, .4], c: [.93, .98, 1], a: .55 }); }
+    }
+    const foe = run.foe, deep = o.to.deep;
+    if (!run.done && t >= IMPACT) {   // Einschlag
+      run.done = t; const r = run.result, big = r === 'sunk', side = [2.2, -2.4];
+      if (r === 'miss') { column([TARGET - 3, 2.4], .9); column([TARGET - 1.5, -3], .75); if (o.n > 1 || o.kind === 'air') column([TARGET + 3, 1], .8); }
+      else if (deep) { column([TARGET, 0], big ? 1.5 : 1.1); if (big) fire([TARGET, .3, 0], 14, .9); run.shake = .35; }
+      else { fire([TARGET - .6, 1.4, side[0] * .3], big ? 44 : 26, big ? 1.8 : 1.15); if (o.kind === 'torpedo') column([TARGET - 1, 0], 1.1); run.shake = big ? .6 : .3; }
+      if (o.onImpact) o.onImpact(r);
+    }
+    if (run.done && run.result === 'sunk') {
+      const f = t - run.done; foe.p[1] = (deep ? -1.7 : 0) - f * f * 1.5; foe.pitch = f * .42; foe.roll = f * .38;
+      if (passed(run.done + .22)) fire([TARGET + .4, 1, -2], 26, 1.4);
+      if (Math.random() < .7) puff({ p: [TARGET + rnd(-1, 1), .4, rnd(-2.5, 2.5)], v: [0, rnd(1, 3), 0], life: 1.1, s: [.5, 1.8], c: [.15, .14, .14], a: .55 });
+      if (f > .3) puff({ p: [TARGET + rnd(-1.2, 1.2), .15, rnd(-4, 4)], v: [rnd(-1, 1), rnd(.5, 2), rnd(-1, 1)], life: .6, s: [.2, .7], c: [.93, .98, 1], a: .5 });
+    }
+    const burns = !deep && (o.to.damaged || (run.done && run.result === 'hit'));
+    if (burns && Math.random() < .5) puff({ p: [TARGET - .2, 1.6, rnd(-.6, .6)], v: [.6, rnd(1.5, 2.6), .4], life: 1, s: [.3, 1.2], c: [.2, .19, .19], a: .5 });
+    // Bugwellen
+    for (const [s, L, on] of [...run.own.map(s => [s, build(o.from.type + '-' + o.from.side).length, !o.from.deep]), [foe, build(o.to.type + '-' + o.to.side).length, !deep && !(run.done && run.result === 'sunk')]])
+      if (on && Math.random() < .6) { const c = Math.cos(s.yaw), q = Math.sin(s.yaw), k = L * .46; puff({ p: [s.p[0] + c * k, .15, s.p[2] - q * k], v: [-c * 2 + rnd(-.8, .8), rnd(.3, 1), q * 2 + rnd(-.8, .8)], g: 3, life: .6, s: [.12, .5], c: [.95, .98, 1], a: .5 }); }
+    for (const d of run.dust) { d.age += dt; const k = Math.exp(-d.drag * dt); for (let i = 0; i < 3; i++) { d.v[i] *= k; d.p[i] += d.v[i] * dt; } d.v[1] -= d.g * dt; }
+    run.dust = run.dust.filter(d => d.age < d.life && d.p[1] > -.3);
+    run.shake *= Math.exp(-5 * dt);
+  }
+  function camera() {
+    const t = run.t, o = run.o, k = smooth((t - .06) / (IMPACT + .02)), end = Math.max(0, t - IMPACT), jolt = () => rnd(-1, 1) * run.shake;
+    const air = o.kind === 'air', from = air ? [-13, 5.6, 5] : [-10.5, 4.2, 5], to = [TARGET - (air ? 10.5 : 8.2) + end * 1.4, (o.to.deep ? 4.6 : air ? 2.4 : 2.7) + end * .3, 7.2 - end * 1.8];
+    const look0 = air ? [6, 4, 0] : [9, 1.1, 0], look1 = [TARGET, o.to.deep ? .2 : air ? 2.3 : 1.3, 0];
+    return { eye: mix3(from, to, k).map((v, i) => v + jolt() * (i === 1 ? .3 : .4)), at: mix3(look0, look1, smooth(k * 1.15)) };
+  }
+  const wave = (x, z, t) => .16 * Math.sin(x * .55 + t * 2.1) + .11 * Math.sin(z * .8 - t * 1.7 + x * .2);
+  function draw() {
+    const { o, t } = run, { eye, at } = camera(), f = norm(sub(at, eye)), r = norm(cross(f, [0, 1, 0])), u = cross(r, f), aspect = canvas.width / canvas.height, T = Math.tan(.42);
+    const N = .3, F = 220, P = new Float32Array([1 / (T * aspect), 0, 0, 0, 0, 1 / T, 0, 0, 0, 0, (F + N) / (N - F), -1, 0, 0, 2 * F * N / (N - F), 0]);
+    const V = new Float32Array([r[0], u[0], -f[0], 0, r[1], u[1], -f[1], 0, r[2], u[2], -f[2], 0, -dot(r, eye), -dot(u, eye), dot(f, eye), 1]), vp = mul(P, V);
+    const age = run.flash ? t - run.flash.t : 9, flash = run.flash ? [...run.flash.p, run.flash.k * Math.exp(-age * 7)] : [0, 0, 0, 0];
+    const use = p => { gl.useProgram(p.p); if (p.u.eye) gl.uniform3fv(p.u.eye, eye); if (p.u.vp) gl.uniformMatrix4fv(p.u.vp, false, vp); if (p.u.flash) gl.uniform4fv(p.u.flash, flash); if (p.u.t) gl.uniform1f(p.u.t, t); };
+    const attrs = (p, list, stride) => { for (let i = 0; i < 4; i++) gl.disableVertexAttribArray(i); let off = 0; for (const [n, size] of list) { if (p.a[n] !== undefined) { gl.enableVertexAttribArray(p.a[n]); gl.vertexAttribPointer(p.a[n], size, gl.FLOAT, false, stride * 4, off * 4); } off += size; } };
+    gl.viewport(0, 0, canvas.width, canvas.height); gl.depthMask(true); gl.clear(gl.DEPTH_BUFFER_BIT | gl.COLOR_BUFFER_BIT); gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST);
+    use(prog.sky); gl.uniform3fv(prog.sky.u.f, f); gl.uniform3fv(prog.sky.u.r, r.map(v => v * T * aspect)); gl.uniform3fv(prog.sky.u.u, u.map(v => v * T));
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf.quad); attrs(prog.sky, [['p', 2]], 2); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.enable(gl.DEPTH_TEST); use(prog.body);
+    const body = (key, m) => { const g = build(key); gl.bindBuffer(gl.ARRAY_BUFFER, g.b); attrs(prog.body, [['p', 3], ['n', 3], ['c', 3]], 9); gl.uniformMatrix4fv(prog.body.u.m, false, m); gl.drawArrays(gl.TRIANGLES, 0, g.n); };
+    const ship = (s, who) => { const kick = s.kick ? Math.exp(-(t - s.kick) * 9) : 0, bob = who.deep ? 0 : wave(s.p[0], s.p[2], t) * .6;
+      body(who.type + '-' + who.side, pose([s.p[0] - kick * .35, s.p[1] + bob, s.p[2]], s.yaw, (s.pitch || 0) + Math.sin(t * 2 + s.p[2]) * .012, (s.roll || 0) + Math.sin(t * 1.7 + s.p[0]) * .03)); };
+    run.own.forEach(s => ship(s, o.from)); ship(run.foe, o.to);
+    for (const s of run.shots) {
+      if (s.kind === 'plane') { if (s.p && !s.wet) body('plane-' + o.from.side, pose(s.p, 0, s.spin ? -.6 - s.spin * .05 : .05, s.spin || Math.sin(t * 3 + s.i) * .08, 1.15)); if (s.bomb) body('barrel-x', pose(s.bomb, 0, 1.2, 0, .8)); }
+      else if (s.u > 0 && s.u < 1) { const q = shotAt(s, s.u); body(s.kind === 'gun' ? 'shell-x' : s.kind === 'torpedo' ? 'torpedo-x' : 'barrel-x', pose(q.p, 0, s.kind === 'charge' ? t * 11 : q.pitch, 0, s.kind === 'gun' ? 1.3 : 1.2)); }
+    }
+    gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    use(prog.sea); gl.uniform1f(prog.sea.u.clear, o.to.deep || o.from.deep ? .5 : .84);
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf.sea); attrs(prog.sea, [['p', 2]], 2); gl.drawArrays(gl.TRIANGLES, 0, buf.seaN);
+    // Teilchen als Scheiben zur Kamera; Feuer leuchtet, Rauch und Gischt decken
+    gl.depthMask(false); use(prog.dust);
+    const far = d => dot(sub(d.p, eye), f), list = [...run.dust].sort((a, b) => far(b) - far(a)), v = [];
+    for (const d of list) {
+      const k = d.age / d.life, s = mix(d.s[0], d.s[1], Math.sqrt(k)), a = d.a * (1 - k) * Math.min(1, k * 12 + .3), c = [d.c[0] * a, d.c[1] * a, d.c[2] * a, d.add ? 0 : a];
+      const p = (i, j) => { v.push(d.p[0] + (r[0] * i + u[0] * j) * s, d.p[1] + (r[1] * i + u[1] * j) * s, d.p[2] + (r[2] * i + u[2] * j) * s, i, j, ...c); };
+      p(-1, -1); p(1, -1); p(1, 1); p(-1, -1); p(1, 1); p(-1, 1);
+    }
+    if (v.length) { gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.bindBuffer(gl.ARRAY_BUFFER, buf.dust); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.DYNAMIC_DRAW); attrs(prog.dust, [['p', 3], ['k', 2], ['c', 4]], 9); gl.drawArrays(gl.TRIANGLES, 0, v.length / 9); }
+  }
+  return { start, result, stop, warm: init, IMPACT };
+})();
+</script>
 
 <script id="map">
 // Kartendaten, auch für die Spiellogik. Felder als [Zeile, Spalte], 0-basiert, Zeile 0 = oben, Spalte 0 = links.
@@ -1139,8 +1469,9 @@ const MAP = makeMap(boardFor(location.hash));
   const fmt = v => (Math.round(v * 100) / 100).toString().replace('.', ',');
   // --- Kampfszene (Salo): kurze gezeichnete Szene, etwa 1 Sekunde. Sie läuft neben Würfel und Treffer her und verlängert den Zug kaum.
   let scene = null;
-  function endScene() { if (scene) { scene.remove(); scene = null; } }
-  function startScene(sh, t, quick) {
+  let sceneAt = 0;   // Beginn der laufenden 3D-Szene, 0 = keine
+  function endScene() { Kampf3D.stop(); sceneAt = 0; if (scene) { scene.remove(); scene = null; } }
+  function startScene(sh, t, quick, downed = 0) {
     endScene();
     if (!sh || !t || !t.pos || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const deep = t.type === 'UB' && !isUp(t), diver = sh.type === 'UB' && !isUp(sh), planes = sh.type === 'FT', torpedo = sh.type === 'UB', charges = deep && !torpedo;
@@ -1158,7 +1489,13 @@ const MAP = makeMap(boardFor(location.hash));
     scene = document.createElement('div'); scene.id = 'scene'; scene.setAttribute('aria-hidden', 'true');
     scene.style.setProperty('--fly', quick ? '.3s' : '.45s'); scene.style.setProperty('--imp', '.24s');
     const lbl = (s, x) => `<text x="${x}" y="164" text-anchor="middle" font-size="13" font-weight="800" fill="#fff" stroke="#0f2f45" stroke-width="3" paint-order="stroke">${s}</text>`;
-    scene.innerHTML = `<svg viewBox="0 0 360 170" xmlns="${NS}" font-family="system-ui, sans-serif">
+    document.body.append(scene);
+    const side = (s, deep) => ({ type: s.type, side: s.owner, deep, damaged: s.damage > 0 });
+    if (Kampf3D.start(scene, { kind: planes ? 'air' : torpedo ? 'torpedo' : charges ? 'charge' : 'gun', n, downed, from: side(sh, diver), to: side(t, deep),
+        onImpact: () => { if (scene) scene.classList.add('impact'); } })) {
+      sceneAt = performance.now(); scene.classList.add('real');
+      scene.insertAdjacentHTML('beforeend', `<div class="who"><b class="${sh.owner}">${n > 1 ? `${n}× ${sh.type}` : visible(sh) ? sh.type + sh.n : sh.type}</b> → <b class="${t.owner}">${t.type}${t.n}</b></div><div class="word"></div>`);
+    } else scene.innerHTML = `<svg viewBox="0 0 360 170" xmlns="${NS}" font-family="system-ui, sans-serif">
       <rect width="360" height="170" fill="#f3c98b"/><rect width="360" height="60" fill="#8fb6cf"/><rect y="48" width="360" height="30" fill="#d9c9ae" opacity=".7"/><circle cx="300" cy="62" r="17" fill="#fff0c2"/>
       ${wave(SEA - 8, '#3f7fa6', 1)}
       <g class="recoil">${own}</g><g class="foe">${ship(t, 282, ty, true, 1.05)}</g>
@@ -1170,14 +1507,13 @@ const MAP = makeMap(boardFor(location.hash));
       <g class="big"><circle cx="292" cy="${ty - 16}" r="32" fill="#c0361a"/><circle cx="266" cy="${ty - 12}" r="24" fill="#ffb020"/><circle cx="282" cy="${ty - 20}" r="15" fill="#fff3c4"/></g>
       ${lbl(n > 1 ? `${n}× ${sh.type}` : visible(sh) ? sh.type + sh.n : sh.type, 74)}${lbl(t.type + t.n, 284)}
       <text class="word" x="180" y="40" text-anchor="middle" font-size="27" font-weight="900" fill="#fff" stroke="#7a1a10" stroke-width="6" paint-order="stroke"></text></svg>`;
-    document.body.append(scene);
     // über oder unter dem Ziel, damit man es auf der Karte weiter sieht
     const m = boardFrame(), x = m.a * (X(t.pos[1]) + S / 2) + m.e, top = m.d * Y(t.pos[0]) + m.f, bot = top + m.d * S, w = scene.offsetWidth, h = scene.offsetHeight;
     const bar = document.querySelector('.topbar').getBoundingClientRect().bottom + 6;
     scene.style.left = Math.max(8, Math.min(x - w / 2, innerWidth - w - 8)) + 'px';
     scene.style.top = Math.max(bar, Math.min(top - h - 10 >= bar ? top - h - 10 : bot + 10, innerHeight - h - 8)) + 'px';
   }
-  function sceneResult(result, text) { if (scene) { scene.querySelector('.word').textContent = text; scene.classList.add(result); } }
+  function sceneResult(result, text) { if (scene) { Kampf3D.result(result); scene.querySelector('.word').textContent = text; scene.classList.add(result); } }
   // Flugzeugangriff (Salo): Die Staffel fliegt auf der Karte vom Träger zum Ziel, nach dem Angriff zurück
   const FLIGHT = 700;   // Millisekunden bis zum Ziel; so lange rollen auch die Würfel
   let squad = null;
@@ -1206,6 +1542,7 @@ const MAP = makeMap(boardFor(location.hash));
       g.firstChild.animate([{ transform: turn(deg) }, { transform: turn(deg + 180), offset: .35 }, { transform: turn(deg + 180) }], { ...opt, duration: 780 });
     } };
   }
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setTimeout(() => Kampf3D.warm(), 1200);   // Grafik vorbereiten, damit der erste Schuss nicht ruckelt
   function shoot(raw) {
     const t = state.ships.find(s => s.id === state.target);
     const { sh: shooter, mult, pts, add } = damageFor(t, raw), volley = groupOf(shooter).map(s => s.id);
@@ -1260,7 +1597,7 @@ const MAP = makeMap(boardFor(location.hash));
         if (!(sinks && earn(who, SINK_POINTS[t.type], `versenkt ${t.type}${t.n}`))) settle();
       } else endTurn();   // ältere Partien: ein Schuss beendet den Zug
       busy = false; if (afterShot) { const f = afterShot; afterShot = null; f(); } else render();
-    }, sinks ? 1050 : 850);
+    }, Math.max(sinks ? 1050 : 850, sceneAt ? sceneAt + Kampf3D.IMPACT * 1000 + (sinks ? 1200 : 800) - performance.now() : 0));
   }
 
   // Hafenmauern (Salo): Zwischen Hafen und offener See geht es nur über das Feld vor der Einfahrt
@@ -1789,6 +2126,7 @@ const MAP = makeMap(boardFor(location.hash));
           ((t.damage || 0) + d.add >= 100 - 1e-9 ? 'versenkt!' : `+${pct(d.add)} %`);
       } else document.getElementById('diceDetail').textContent = `${a} + ${b}`;
       state.lastRoll = [a, b];
+      if (shooting && fly) { const t = state.ships.find(s => s.id === state.target); startScene(pickShooter(t), t, !!forced, flak.length); }
       if (shooting) shoot(sum); else { busy = false; render(); }
     }, 50);
   }
