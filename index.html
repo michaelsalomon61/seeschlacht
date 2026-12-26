@@ -280,6 +280,9 @@
           <ul>
             <li>Jede Seite hat einen Flugzeugträger. Er fährt 3 Felder, seine Flugzeuge greifen bis zu 5 Felder weit an, einmal pro Zug.</li>
             <li>Nur die Würfelsumme zählt: 2 bis 8 daneben, 9 oder 10 beschädigt (50 % Schaden), 11 oder 12 sofort versenkt.</li>
+            <li>Flugabwehr: Jeder Kreuzer bis 2 Felder um das angegriffene Schiff (auch das angegriffene selbst) schießt mit 50 % Chance ein Flugzeug ab. Das kostet ihn keinen eigenen Schuss.</li>
+            <li>Jedes abgeschossene Flugzeug senkt die Würfelsumme des Trägers um 1, sofort und bei allen weiteren Angriffen. Der Flugzeugwert steht am Träger, zum Beispiel ✈ −2. Sobald er im eigenen Hafen war, sind alle Flugzeuge ersetzt.</li>
+            <li>U-Boote sind seine Gegner: Sie treffen ihn mit 50 % mehr Feuerkraft.</li>
             <li>Getauchte U-Boote treffen die Flugzeuge nicht. Gruppen und Erfahrung ändern am Angriff nichts.</li>
             <li>Kann auch ein anderes Schiff das Ziel treffen, feuert dieses zuerst. ✈️ am Ziel heißt: Die Flugzeuge greifen an.</li>
           </ul>
@@ -684,7 +687,17 @@ const MAP = makeMap(boardFor(location.hash));
   const powerOf = s => POWER[s.type] * (1 + XP_BONUS * (s.kills || 0));
   const HP = { UB: 10, ZR: 20, KR: 30, SS: 40, FT: 40 };        // Treffer bis versenkt
   const pct = v => Math.round(v);
+  const SUB_VS_CARRIER = 1.5;   // Salo: U-Boote treffen Flugzeugträger 50 % stärker
+  const bonusOn = (sh, t) => sh.type === 'UB' && t.type === 'FT' ? SUB_VS_CARRIER : 1;
   // Flugzeugangriff (Salo): nur die Würfelsumme zählt, 2–8 daneben, 9–10 beschädigt, 11–12 sofort versenkt. Kein Bonus für Gruppen oder Erfahrung.
+  const FLAK = { reach: 2, chance: .5 };   // Salo: Kreuzer wehren Flugzeuge bis 2 Felder um das Ziel ab; Chance je Kreuzer und Angriff
+  const flakShips = t => state.ships.filter(s => s.owner === t.owner && s.type === 'KR' && s.pos && cheb(s.pos, t.pos) <= FLAK.reach);
+  const lostOf = s => s.lost || 0;          // abgeschossene Flugzeuge: je 1 weniger auf die Würfelsumme
+  const planeValue = s => lostOf(s) ? '−' + lostOf(s) : '0';
+  function refillPlanes(s) {
+    if (s.type !== 'FT' || !lostOf(s) || !inHarbor(s)) return;
+    delete s.lost; state.log.push(`✈️ Hafen: ${s.type}${s.n} hat wieder alle Flugzeuge`);
+  }
   const airDamage = sum => sum >= 11 ? 100 : sum >= 9 ? 50 : 0;
   const RANGE = { FT: 3, SS: 2, KR: 3, ZR: 3, UB: 1 };   // Felder pro Zug je Schiffstyp
   const SURFACED_RANGE = 2;   // aufgetauchtes U-Boot: doppelt so schnell, aber sichtbar (Salo)
@@ -770,9 +783,11 @@ const MAP = makeMap(boardFor(location.hash));
         <text x="-30" y="-12" text-anchor="middle" font-size="19" font-weight="800" fill="${s.damage >= 50 ? '#c0261a' : '#b36200'}"
           stroke="#fff" stroke-width="4" paint-order="stroke" font-family="system-ui, sans-serif">${pct(s.damage)} %</text>
       </g>` : '') +
+      (s.type === 'FT' && s.pos ? `<text x="${s.kills ? 11 : 5}" y="11" text-anchor="middle" font-size="23" font-weight="900" fill="${lostOf(s) ? '#c0261a' : SIDE_FILL[s.owner]}" stroke="#fff" stroke-width="5"
+          paint-order="stroke" font-family="system-ui, sans-serif" class="planes">✈\uFE0E ${planeValue(s)}</text>` : '') +
       (s.kills ? `<text x="-32" y="13" text-anchor="middle" font-size="21" font-weight="900" fill="#ffd23a" stroke="#3a2a00" stroke-width="4.5"
           paint-order="stroke" font-family="system-ui, sans-serif" class="xp">★${s.kills}</text>` : '') +
-      (s.cargo ? `<g transform="translate(33 6) scale(.62)" class="cargo">${CHEST}</g>` : '') +
+      (s.cargo ? `<g transform="translate(${s.type === 'FT' ? 57 : 33} 6) scale(.62)" class="cargo">${CHEST}</g>` : '') +
       (withLabel ? `<text y="30" text-anchor="middle" font-size="15" font-weight="800" fill="${SIDE_FILL[s.owner]}"
         stroke="#fff" stroke-width="3" paint-order="stroke" font-family="system-ui, sans-serif">${s.type}${s.n}</text>` : '');
   }
@@ -887,7 +902,7 @@ const MAP = makeMap(boardFor(location.hash));
     const left = state.ships.filter(s => s.owner === state.turn && !s.pos).length;
     const st = document.getElementById('status'), btn = document.getElementById('endSetup'), side = SIDE[state.turn].name;
     // zeigt auch, wer feuert: Jedes Schiff ist nur einmal je Zug dran, beim selben Ziel kommt danach das nächste
-    const gunText = t => { const g = pickShooter(t), n = multFor(t); return !g ? '🎯' : `${g.type === 'FT' ? '✈️' : '🎯'} ${n > 1 ? `${n}× ${g.type}` : g.type + g.n} →`; };
+    const gunText = t => { const g = pickShooter(t), n = multFor(t); return !g ? '🎯' : `${g.type === 'FT' ? '✈️' : '🎯'} ${n > 1 ? `${n}× ${g.type}` : g.type + g.n}${lostOf(g) ? ` (${planeValue(g)})` : ''} →`; };
     const aims = ts => ts.map(t => `<button class="tgt${state.target === t.id ? ' sel' : ''}" data-t="${t.id}">${gunText(t)} ${t.type}${t.n} auf ${cellName(t.pos)}</button>`).join('');
     st.className = 'status ' + state.turn;
     if (state.phase === 'setup') {
@@ -1033,6 +1048,7 @@ const MAP = makeMap(boardFor(location.hash));
       : `${no}${ship.type}${ship.n} ${hidBefore ? '?' : from} → ${hidAfter ? '?' : cellName(cell)}`);
     hiddenFoes.filter(spotted).forEach(s => state.log.push(`🔎 ${ship.type}${ship.n} entdeckt ${s.type}${s.n} in ${cellName(s.pos)}!`));
     if (hidBefore && spotted(ship)) state.log.push(`🔎 ${ship.type}${ship.n} wird in ${cellName(cell)} von einem Zerstörer entdeckt!`);
+    refillPlanes(ship);
     ship.refuel = 0;            // wer fährt, unterbricht das Tanken
     ship.movedThisTurn = true;
   }
@@ -1052,6 +1068,7 @@ const MAP = makeMap(boardFor(location.hash));
     });
   }
   function endTurn() {
+    state.ships.filter(s => s.owner === state.turn).forEach(refillPlanes);
     repairInHarbor(state.turn);   // Reparatur am Ende jedes eigenen Zuges
     if (!p30()) refuelInHarbor(state.turn);
     state.moved = []; state.shots = [];
@@ -1102,7 +1119,7 @@ const MAP = makeMap(boardFor(location.hash));
     if (state.step === 'return') return state.ships.find(s => s.id === state.returnFrom);
     if (state.shooterId) return state.ships.find(s => s.id === state.shooterId);
     const cands = state.ships.filter(s => s.owner === who && s.pos && !hasShot(s) && inFireRange(s, t));
-    return cands.sort((a, b) => powerOf(b) * multOf(b) - powerOf(a) * multOf(a))[0];   // stärkste Feuerkraft
+    return cands.sort((a, b) => powerOf(b) * multOf(b) * bonusOn(b, t) - powerOf(a) * multOf(a) * bonusOn(a, t))[0];   // stärkste Feuerkraft
   }
   // Feuerkraft: gleiche Schiffe im selben Feld. Paar × 2; U-Boote zu dritt × 3, zu viert × 4.
   function multOf(sh) {
@@ -1114,8 +1131,8 @@ const MAP = makeMap(boardFor(location.hash));
   // Schaden in % am Ziel für eine Würfelsumme
   function damageFor(t, sum) {
     const sh = pickShooter(t), mult = multOf(sh);
-    if (sh.type === 'FT') return { sh, mult: 1, pts: 0, add: airDamage(sum) };
-    const pts = sum * powerOf(sh) * mult;
+    if (sh.type === 'FT') return { sh, mult: 1, pts: 0, add: airDamage(sum - lostOf(sh)) };
+    const pts = sum * powerOf(sh) * mult * bonusOn(sh, t);
     return { sh, mult, pts, add: pts / HP[t.type] * 100 };
   }
   const fmt = v => (Math.round(v * 100) / 100).toString().replace('.', ',');
@@ -1163,8 +1180,8 @@ const MAP = makeMap(boardFor(location.hash));
   // Flugzeugangriff (Salo): Die Staffel fliegt auf der Karte vom Träger zum Ziel, nach dem Angriff zurück
   const FLIGHT = 700;   // Millisekunden bis zum Ziel; so lange rollen auch die Würfel
   let squad = null;
-  function endFlight() { if (squad) { squad.g.remove(); squad = null; } }
-  function startFlight(sh, t) {
+  function endFlight() { if (squad) { squad.g.remove(); squad.puffs.forEach(f => f.remove()); squad = null; } }
+  function startFlight(sh, t, flak = []) {
     endFlight();
     const mid = p => [X(p[1]) + S / 2, Y(p[0]) + S / 2], [x1, y1] = mid(sh.pos), [x2, y2] = mid(t.pos), same = x1 === x2 && y1 === y2;
     const [sx, sy] = same ? [x1 - S * 1.6, y1 - S * .8] : [x1, y1], deg = Math.atan2(y2 - sy, x2 - sx) * 180 / Math.PI;   // selbes Feld: kurz ausholen
@@ -1175,7 +1192,15 @@ const MAP = makeMap(boardFor(location.hash));
     const at = (x, y) => `translate(${x}px, ${y}px)`, turn = d => `rotate(${d}deg) scale(.9)`, opt = { duration: FLIGHT, fill: 'forwards', easing: 'ease-in-out' };
     g.animate([{ transform: at(sx, sy), opacity: .2 }, { opacity: 1, offset: .15 }, { transform: at(x2, y2), opacity: 1 }], opt);
     g.firstChild.animate([{ transform: turn(deg) }, { transform: turn(deg) }], opt);
-    squad = { g, back() {   // Kurve über dem Ziel und zurück zum Träger
+    const down = [...g.firstChild.children].slice(0, flak.length);   // höchstens die ganze Staffel
+    down.forEach((p, i) => p.animate([{ opacity: 1, offset: 0 }, { opacity: 1, offset: .7 }, { opacity: 0, offset: 1 }], { ...opt, easing: 'linear' }));
+    const puffs = flak.map((k, i) => {   // Leuchtspur vom Kreuzer und Rauchwolke
+      const f = el('g', { class: 'flak', 'pointer-events': 'none' }, svg), [kx, ky] = mid(k.pos), px = x2 - (x2 - sx) * .16 + (i % 2 ? 14 : -10), py = y2 - (y2 - sy) * .16 - 12 + i * 9;
+      f.innerHTML = `<path d="M${kx} ${ky} L${px} ${py}" stroke="#ffd23a" stroke-width="2.4" stroke-dasharray="5 6"/><circle cx="${px}" cy="${py}" r="9" fill="#ff8a1c"/><circle cx="${px + 4}" cy="${py - 6}" r="7" fill="#555" opacity=".75"/>`;
+      f.animate([{ opacity: 0 }, { opacity: 0, offset: .4 }, { opacity: 1, offset: .5 }, { opacity: 1, offset: .8 }, { opacity: 0 }], { duration: FLIGHT * 1.5, fill: 'forwards' });
+      return f;
+    });
+    squad = { g, puffs, back() {   // Kurve über dem Ziel und zurück zum Träger
       g.animate([{ transform: at(x2, y2), opacity: 1 }, { opacity: 1, offset: .85 }, { transform: at(sx, sy), opacity: 0 }], { ...opt, duration: 780, easing: 'ease-in' });
       g.firstChild.animate([{ transform: turn(deg) }, { transform: turn(deg + 180), offset: .35 }, { transform: turn(deg + 180) }], { ...opt, duration: 780 });
     } };
@@ -1187,7 +1212,7 @@ const MAP = makeMap(boardFor(location.hash));
     const sinks = newDamage >= 100 - 1e-9;
     const hit = add > 0, plane = shooter.type === 'FT', outcome = !hit ? 'daneben' : sinks ? 'versenkt!' : `+${pct(add)} % (jetzt ${pct(newDamage)} %)`;
     const who = shooterOwner(), ret = state.step === 'return';
-    const shotLog = where => plane ? `${state.moveNo + 1}. ${PLAYER[who]}: Flugzeuge von ${shooter.type}${shooter.n} aus ${cellName(shooter.pos)} greifen ${t.type}${t.n} in ${cellName(t.pos)} an: ${raw} – ${outcome}` : `${ret || state.shooterId ? '↳' : (state.moveNo + 1) + '.'} ${PLAYER[who]} ${ret ? 'schießt zurück' : 'feuert'} ${where}auf ${t.type}${t.n} in ${cellName(t.pos)}: ${raw} × ${fmt(powerOf(shooter) * 100)} %${mult > 1 ? ` × ${mult} (${mult}× ${shooter.type})` : ''} = ${fmt(pts)} Treffer (${t.type} hält ${HP[t.type]}) – ${sinks ? 'versenkt!' : `+${pct(add)} % (jetzt ${pct(newDamage)} %)`}`;
+    const shotLog = where => plane ? `${state.moveNo + 1}. ${PLAYER[who]}: Flugzeuge von ${shooter.type}${shooter.n} aus ${cellName(shooter.pos)} greifen ${t.type}${t.n} in ${cellName(t.pos)} an: ${raw}${lostOf(shooter) ? ` − ${lostOf(shooter)} = ${raw - lostOf(shooter)}` : ''} – ${outcome}` : `${ret || state.shooterId ? '↳' : (state.moveNo + 1) + '.'} ${PLAYER[who]} ${ret ? 'schießt zurück' : 'feuert'} ${where}auf ${t.type}${t.n} in ${cellName(t.pos)}: ${raw} × ${fmt(powerOf(shooter) * 100)} %${mult > 1 ? ` × ${mult} (${mult}× ${shooter.type})` : ''}${bonusOn(shooter, t) > 1 ? ` × ${fmt(bonusOn(shooter, t))} (gegen Flugzeugträger)` : ''} = ${fmt(pts)} Treffer (${t.type} hält ${HP[t.type]}) – ${sinks ? 'versenkt!' : `+${pct(add)} % (jetzt ${pct(newDamage)} %)`}`;
     const place = `mit ${mult > 1 ? `${mult}× ${shooter.type}` : shooter.type + shooter.n} von ${cellName(shooter.pos)} `;
     if (submerged(shooter)) logSecret(who, shotLog(place), shotLog('getaucht ')); else state.log.push(shotLog(place));
     const g = shipLayer.querySelector(`[data-id="${t.id}"]`);
@@ -1384,7 +1409,7 @@ const MAP = makeMap(boardFor(location.hash));
     if (!s) return;
     e.preventDefault(); e.stopPropagation();
     if (use === 'target') { hideLens(); selectTarget(s.id); }
-    else if (use === 'ship') { const box = lens.getBoundingClientRect(); startDrag(e, s.id); if (dragging) dragging.box = box; }
+    else if (use === 'ship') { startDrag(e, s.id); if (dragging) dragging.fromLens = true; }
     else if (s.owner === state.turn && !mayGo(s)) info.textContent = whyDone(s) + '.';
   });
   lens.addEventListener('contextmenu', e => {   // U-Boot auf- und abtauchen wie auf der Karte
@@ -1413,7 +1438,7 @@ const MAP = makeMap(boardFor(location.hash));
     lens.querySelector('.title').innerHTML = `Feld ${colName(c)}${r + 1}${can ? ` <small>· ${can}</small>` : ''}`;
     lensSvg.classList.toggle('can', !!can);
     lens.querySelector('ul').innerHTML = here.map((s, i) =>
-      `<li data-id="${s.id}"${uses[i] ? ' class="can"' : ''}><i style="background:${SIDE_FILL[s.owner]}"></i>${s.type}${s.n} · ${shipName(s)} (${SIDE[s.owner].name})${s.damage ? ` · <b style="color:#c46a00">${pct(s.damage)} % beschädigt</b>` + (inHarbor(s) ? ' · im Hafen' : '') : ''}${p30() ? '' : ` · ⛽ ${fuelOf(s)}`}${s.kills ? ` · ⭐ ${s.kills} Erfahrung${s.type === 'FT' ? '' : ` (Feuerkraft ${fmt(powerOf(s) * 100)} %)`}` : ''}${s.cargo ? ' · 💰 Schatz an Bord' : ''}${p30() && s.owner === state.turn && state.moved.includes(s.id) ? ' · ✓ gefahren' : ''}${hasShot(s) ? ' · ✹ hat gefeuert' : ''}${s.refuel ? ` (tankt ${s.refuel}/${REFUEL_ROUNDS})` : ''}${s.type === 'UB' ? (submerged(s) ? ' · getaucht, für den Gegner unsichtbar' : isUp(s) ? ' · aufgetaucht, sichtbar' : ' · getaucht, vom Zerstörer entdeckt') : ''}</li>`).join('');
+      `<li data-id="${s.id}"${uses[i] ? ' class="can"' : ''}><i style="background:${SIDE_FILL[s.owner]}"></i>${s.type}${s.n} · ${shipName(s)} (${SIDE[s.owner].name})${s.damage ? ` · <b style="color:#c46a00">${pct(s.damage)} % beschädigt</b>` + (inHarbor(s) ? ' · im Hafen' : '') : ''}${p30() ? '' : ` · ⛽ ${fuelOf(s)}`}${s.type === 'FT' ? ` · ✈️ Flugzeugwert ${planeValue(s)}` : ''}${s.kills ? ` · ⭐ ${s.kills} Erfahrung${s.type === 'FT' ? '' : ` (Feuerkraft ${fmt(powerOf(s) * 100)} %)`}` : ''}${s.cargo ? ' · 💰 Schatz an Bord' : ''}${p30() && s.owner === state.turn && state.moved.includes(s.id) ? ' · ✓ gefahren' : ''}${hasShot(s) ? ' · ✹ hat gefeuert' : ''}${s.refuel ? ` (tankt ${s.refuel}/${REFUEL_ROUNDS})` : ''}${s.type === 'UB' ? (submerged(s) ? ' · getaucht, für den Gegner unsichtbar' : isUp(s) ? ' · aufgetaucht, sichtbar' : ' · getaucht, vom Zerstörer entdeckt') : ''}</li>`).join('');
     if (lensCell && lensCell[0] === r && lensCell[1] === c) return;   // steht schon da
     hideLens(); lensCell = cell;
     lensTimer = setTimeout(() => {
@@ -1480,9 +1505,8 @@ const MAP = makeMap(boardFor(location.hash));
   }
   function moveDrag(e) {
     if (!dragging) return;
-    // aus der Lupe gezogen zählt erst, wenn der Zeiger sie verlassen hat, sonst fiele das Schiff auf ein verdecktes Feld
-    const b = dragging.box, inside = b && e.clientX >= b.left && e.clientX <= b.right && e.clientY >= b.top && e.clientY <= b.bottom;
-    if (!inside && Math.hypot(e.clientX - dragging.x, e.clientY - dragging.y) > 8) dragging.moved = true;
+    // Aus der Lupe zählt erst ein deutlicher Weg als Ziehen: Sie liegt über anderen Feldern, ein Klick mit wackelnder Maus soll dort nichts ablegen
+    if (Math.hypot(e.clientX - dragging.x, e.clientY - dragging.y) > (dragging.fromLens ? 20 : 8)) dragging.moved = true;
     dragging.ghost.style.left = e.clientX + 'px'; dragging.ghost.style.top = e.clientY + 'px';
     const cell = cellFromClient(e.clientX, e.clientY);
     const ok = canDrop(dragging.ship, cell);
@@ -1678,14 +1702,16 @@ const MAP = makeMap(boardFor(location.hash));
   showDie(die1, 6); showDie(die2, 6);
   rollBtn.addEventListener('click', () => { if (!locked()) doRoll(); });
   // forced: Augen eines schon gefallenen Wurfs (Online-Spiel zeigt den Schuss des Mitspielers nach)
-  function doRoll(forced) {
+  // downed: dazu die Kreuzer, die dabei ein Flugzeug abgeschossen haben
+  function doRoll(forced, downed) {
     if (busy) return;
     const shooting = isShooting();
     if (shooting && !state.target) return;
     busy = true; rollBtn.disabled = true;
-    let fly = false;
+    let fly = false, flak = [];
     if (shooting) { const t = state.ships.find(s => s.id === state.target); const gun = pickShooter(t);
-      if (gun.type !== 'FT') startScene(gun, t, !!forced); else if (!calm) { fly = true; startFlight(gun, t); } }
+      if (gun.type === 'FT') flak = flakShips(t).filter(s => forced ? (downed || []).includes(s.id) : Math.random() < FLAK.chance);
+      if (gun.type !== 'FT') startScene(gun, t, !!forced); else if (!calm) { fly = true; startFlight(gun, t, flak); } }
     die1.classList.add('rolling'); die2.classList.add('rolling');
     document.getElementById('diceSum').textContent = '…';
     document.getElementById('diceDetail').textContent = 'wird gewürfelt';
@@ -1698,17 +1724,23 @@ const MAP = makeMap(boardFor(location.hash));
       showDie(die1, a); showDie(die2, b);
       die1.classList.remove('rolling'); die2.classList.remove('rolling');
       const sum = a + b;
+      if (shooting && net && !forced) state.shot = { no: (state.shot ? state.shot.no : 0) + 1, dice: [a, b], target: state.target, flak: flak.map(s => s.id),
+        shooterId: state.shooterId || null, turn: state.turn, shots: [...state.shots], ships: JSON.parse(JSON.stringify(state.ships)) };
       document.getElementById('diceSum').textContent = sum;
       if (shooting) {
-        const t = state.ships.find(s => s.id === state.target), d = damageFor(t, sum);
-        if (d.sh.type === 'FT') document.getElementById('diceDetail').textContent = `${a} + ${b} · ✈️ Flugzeuge → ` + (!d.add ? 'daneben' : (t.damage || 0) + d.add >= 100 ? 'versenkt!' : `+${d.add} %`);
+        const t = state.ships.find(s => s.id === state.target), gun = pickShooter(t);
+        if (flak.length) {   // zählt schon für diesen Angriff
+          gun.lost = lostOf(gun) + flak.length;
+          flak.forEach(s => state.log.push(`🛡️ ${s.type}${s.n} schießt ein Flugzeug von ${gun.type}${gun.n} ab`));
+        }
+        const d = damageFor(t, sum), less = gun.type === 'FT' ? lostOf(gun) : 0;
+        if (less) document.getElementById('diceSum').textContent = sum - less;
+        if (d.sh.type === 'FT') document.getElementById('diceDetail').textContent = `${a} + ${b}${less ? ` − ${less}` : ''} · ✈️ ${flak.length ? `${flak.length} abgeschossen` : 'Flugzeuge'} → ` + (!d.add ? 'daneben' : (t.damage || 0) + d.add >= 100 ? 'versenkt!' : `+${d.add} %`);
         else document.getElementById('diceDetail').textContent = `${a} + ${b} · × ${fmt(powerOf(d.sh) * 100)} % ${d.sh.type}` +
-          (d.mult > 1 ? ` × ${d.mult}` : '') + ` = ${fmt(d.pts)} Treffer → ` +
+          (d.mult > 1 ? ` × ${d.mult}` : '') + (bonusOn(d.sh, t) > 1 ? ` × ${fmt(bonusOn(d.sh, t))}` : '') + ` = ${fmt(d.pts)} Treffer → ` +
           ((t.damage || 0) + d.add >= 100 - 1e-9 ? 'versenkt!' : `+${pct(d.add)} %`);
       } else document.getElementById('diceDetail').textContent = `${a} + ${b}`;
       state.lastRoll = [a, b];
-      if (shooting && net && !forced) state.shot = { no: (state.shot ? state.shot.no : 0) + 1, dice: [a, b], target: state.target,
-        shooterId: state.shooterId || null, turn: state.turn, shots: [...state.shots], ships: JSON.parse(JSON.stringify(state.ships)) };
       if (shooting) shoot(sum); else { busy = false; render(); }
     }, 50);
   }
@@ -1906,14 +1938,14 @@ const MAP = makeMap(boardFor(location.hash));
     const fit = aiShips().filter(mayGo);
     // Schatz oder schweren Schaden in den Hafen bringen
     const home = s => harborDist(AI_SIDE, s.pos);
-    for (const s of fit.filter(s => (s.cargo || s.damage >= 40) && !inHarbor(s)).sort((a, b) => !!b.cargo - !!a.cargo || (b.damage || 0) - (a.damage || 0))) {
+    for (const s of fit.filter(s => (s.cargo || s.damage >= 40 || lostOf(s) >= 2) && !inHarbor(s)).sort((a, b) => !!b.cargo - !!a.cargo || (b.damage || 0) - (a.damage || 0))) {
       const m = bestMove(s, cell => -harborDist(AI_SIDE, cell) - .3 * foes.filter(f => cheb(f.pos, cell) <= fireReach(f, s)).length);
       if (m && m.score > -home(s)) return aiMove(s, m.cell);
     }
     // sonst dorthin, wo ein Schiff am meisten bewirkt; wer schon gut steht, bleibt
     const chests = eco() && !aiShips().some(s => s.cargo) ? MAP.treasures.map((_, i) => i).filter(treasureAt) : [];
     const toChest = cell => Math.min(...chests.map(i => treasureDist(i, cell)));
-    const ready = fit.filter(s => !(inHarbor(s) && s.damage > 0) && !(s.damage >= 40));
+    const ready = fit.filter(s => !(inHarbor(s) && s.damage > 0) && !(s.damage >= 40) && lostOf(s) < 2);
     const fetcher = chests.length ? aiShips().filter(s => RANGE[s.type] > 2 && !crippled(s)).sort((a, b) => toChest(a.pos) - toChest(b.pos))[0] : null;
     let best = null;
     for (const s of ready) {
@@ -2051,6 +2083,7 @@ const MAP = makeMap(boardFor(location.hash));
       s.damage = num(x.damage, 100); s.fuel = Math.round(num(x.fuel ?? FUEL_MAX, FUEL_MAX)); s.refuel = Math.round(num(x.refuel, REFUEL_ROUNDS));
       s.movedThisTurn = !!x.movedThisTurn; if (s.type === 'UB' && x.surfaced) s.surfaced = true;
       const kills = Math.floor(num(x.kills, 2 * MAX_FLEET)); if (kills) s.kills = kills;
+      const lost = s.type === 'FT' ? Math.floor(num(x.lost, 99)) : 0; if (lost) s.lost = lost;
       if (eco() && x.cargo && s.pos) s.cargo = true;
       return s;
     });
@@ -2079,7 +2112,7 @@ const MAP = makeMap(boardFor(location.hash));
     f.rev = Math.max(0, Math.min(1e9, Math.floor(Number(x.rev) || 0))); f.stamp = String(x.stamp || '').slice(0, 40);
     const die = v => Number.isInteger(v) && v >= 1 && v <= 6, sh = x.shot;
     if (sh && Array.isArray(sh.dice) && sh.dice.length === 2 && sh.dice.every(die) && ids.includes(sh.target))
-      f.shot = { no: Math.floor(Number(sh.no) || 0), dice: [...sh.dice], target: sh.target, shooterId: one(sh.shooterId, ids, null),
+      f.shot = { no: Math.floor(Number(sh.no) || 0), dice: [...sh.dice], target: sh.target, flak: (Array.isArray(sh.flak) ? sh.flak : []).filter(id => ids.includes(id)), shooterId: one(sh.shooterId, ids, null),
                  turn: one(sh.turn, ['blau', 'rot'], 'blau'), shots: ownIds(sh.shots, sh.turn), ships: cleanShips(sh.ships) };
     if (state.lastRoll) f.lastRoll = state.lastRoll;
     return f;
@@ -2164,7 +2197,7 @@ const MAP = makeMap(boardFor(location.hash));
       if (shotTargets().some(t => t.id === s.target)) {
         me.pending = next;
         me.adopting = true; render(); me.adopting = false;
-        afterShot = finish; doRoll(s.dice); return;
+        afterShot = finish; doRoll(s.dice, s.flak); return;
       }
       state = old;
     }
