@@ -82,7 +82,8 @@
   .token .pips { display: flex; gap: 5px; margin: 3px 0 1px; } .token .pips i { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid #6b6556; box-sizing: border-box; } .token .pips i.on { background: #2f6b3c; border-color: #2f6b3c; }
   .token .score { font-size: 15px; white-space: nowrap; } .token .goal { font-size: 11px; color: #6b6556; }
   #tokenBar { display: none; } .now1 { min-width: 0; }
-  body.p30 .old, body:not(.p30) .new, body:not(.air) .airnew { display: none; }
+  body.p30 .old, body:not(.p30) .new, body:not(.air) .airnew, body:not(.land) .landnew, body.land .landold { display: none; }
+  .scenario { display: inline-flex; align-items: center; gap: 6px; } .scenario select { font: inherit; font-weight: 600; padding: 2px 6px; border-radius: 8px; border: 1.5px solid #2b5aa8; background: #fff; color: #1f3558; } .menu .scenario { padding: 4px 2px; flex-wrap: wrap; } .menu .scenario select { padding: 7px 8px; }
   .tray.blau.active { box-shadow: 0 0 0 3px #2b5aa8; } .tray.rot.active { box-shadow: 0 0 0 3px #9e2b20; }
   .tray:not(.active) .slot svg { cursor: default; opacity: .75; }
   @keyframes pulse { 50% { transform: scale(1.06); } }
@@ -121,7 +122,7 @@
   .points { margin: -4px 0 8px; text-align: center; font-weight: 700; font-size: 14px; color: #7a4a10; }
   .points[hidden] { display: none; }
   .build-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(98px, 1fr)); gap: 8px; margin-top: 8px; }
-  .build-list button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; }
+  .build-list button { font-size: 12.5px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; }
   .build-list svg { width: 72px; height: 33px; } .build-list button:disabled { color: #7a7466; background: #f1ece0; cursor: not-allowed; } .build-list button:disabled svg { opacity: .45; }
   .weights #buildInfo { margin-top: 0; }
   .rules h2 { font-size: 18px; margin: 0; } .rules h3 { font-size: 14.5px; margin: 14px 0 4px; color: #2b5aa8; }
@@ -233,7 +234,7 @@
         <div class="now">
           <div class="now1"><span id="tokenBar"></span><div id="status" class="status" role="status"></div></div>
           <div class="now2">
-            <div id="act" class="act"><button id="diveBtn"></button><button id="passBtn" class="primary" data-pass="1"></button><button id="endSetup" class="primary">Aufstellung beenden</button><button id="noShot" class="primary">Zug beenden ohne Feuern</button><span id="actText"></span></div>
+            <div id="act" class="act"><button id="diveBtn"></button><span id="scenarioSpot"><label id="scenarioBox" class="scenario"><span>Gewinnszenario</span> <select id="scenario" aria-label="Gewinnszenario"><option value="punkte">🏆 Punkte sammeln (40)</option><option value="insel">🪖 Insel erobern</option></select></label></span><button id="passBtn" class="primary" data-pass="1"></button><button id="endSetup" class="primary">Aufstellung beenden</button><button id="noShot" class="primary">Zug beenden ohne Feuern</button><span id="actText"></span></div>
             <span id="info">Schiff ziehen – oder antippen und dann das Zielfeld antippen.</span>
           </div>
         </div>
@@ -252,11 +253,22 @@
         <label><input type="checkbox" id="coordToggle" checked> Koordinaten anzeigen</label>
       </div>
       <div id="build" class="weights" hidden><p id="buildInfo"></p><div id="buildList" class="build-list"></div>
-        <p><span class="new">Punkte gibt es für versenkte Schiffe und für Schätze im eigenen Hafen. Bauen senkt deine Siegpunkte nicht.</span><span class="old">Ein Schatz bringt 5 Punkte, sobald er im eigenen Hafen ist.</span></p></div>
+        <p><span class="new">Punkte gibt es für versenkte Schiffe und für Schätze im eigenen Hafen<span class="landnew">, dazu jede Runde 1 Punkt. Ein neues Landungsschiff nimmt im Hafen gleich eine Einheit an Bord</span>.<span class="landold"> Bauen senkt deine Siegpunkte nicht.</span></span><span class="old">Ein Schatz bringt 5 Punkte, sobald er im eigenen Hafen ist.</span></p></div>
       <div id="weights" class="weights rules" hidden>
         <h2>Spielregeln</h2>
         <h3>Ziel</h3>
-        <p class="new"><b>Wer zuerst 40 Punkte hat, gewinnt.</b> Versenken bringt: <span class="airnew">Flugzeugträger 5, </span>Schlachtschiff 5, Kreuzer 3, Zerstörer 2, U-Boot 1 Punkt. Ein Schatz im eigenen Hafen bringt 5 Punkte.</p>
+        <div class="landnew"><p><b>Insel erobern: Wer zuerst 2 eigene Einheiten gleichzeitig auf der Mittelinsel hat, gewinnt.</b> Hat eine Seite keine 2 Einheiten mehr, gewinnt die andere. Die 40 Punkte zählen in diesem Szenario nicht.</p>
+          <h3>Landung</h3>
+          <ul>
+            <li>Jede Seite hat 6 Einheiten im Hafen und 2 Landungsschiffe. Ein Landungsschiff trägt 1 Einheit (Helm am Schiff). Im eigenen Hafen geht sie von selbst an Bord.</li>
+            <li>Beendet ein beladenes Landungsschiff seine Fahrt direkt neben der Mittelinsel, auch schräg, geht die Einheit von selbst an Land. Danach kann es im Hafen die nächste holen.</li>
+            <li>Ist dort schon eine gegnerische Einheit, wird gekämpft: Beide würfeln mit 2 Würfeln, die Einheit auf der Insel bekommt 10 % dazu. Bei Gleichstand hält sie die Insel. Der Verlierer ist vernichtet, der Sieger verliert 25 % Stärke.</li>
+            <li>Eine geschwächte Einheit verteidigt schlechter: Bei 25 % Schaden zählen nur noch 75 % ihres Wurfs.</li>
+            <li>Schiffe können Einheiten auf der Insel in ihrer normalen Schussweite beschießen. Eine Einheit hält 20 Treffer aus. U-Boote können das nicht, Flugzeuge schon.</li>
+            <li>Landungsschiffe fahren 1 Feld, halten 20 Treffer aus und haben keine Geschütze. Sinkt eines, ist die Einheit an Bord verloren.</li>
+            <li>Beide Seiten bekommen jede Runde 1 Schatzpunkt. Ein neues Landungsschiff kostet 4. Eine geschlagene Einheit bringt 1 Punkt, ein versenktes Landungsschiff 2.</li>
+          </ul></div>
+        <p class="new"><b class="landold">Wer zuerst 40 Punkte hat, gewinnt. </b>Versenken bringt: <span class="airnew">Flugzeugträger 5, </span>Schlachtschiff 5, Kreuzer 3, Zerstörer 2, U-Boot 1 Punkt. Ein Schatz im eigenen Hafen bringt 5 Punkte.<span class="landnew"> Mit den Punkten baust du neue Schiffe.</span></p>
         <p class="old">Wer zuerst ein Schiff in den gegnerischen Hafen bringt, gewinnt. Versenken allein beendet das Spiel nicht.</p>
         <h3>Ablauf</h3>
         <ul>
@@ -315,7 +327,7 @@
             <li class="new">Ein Schatz verschwindet nach 10 Runden wieder. Die kleine Uhr über der Truhe zeigt, wie viele Runden noch bleiben. An Bord ist er sicher.</li>
             <li class="new">Nach dem Abholen oder Verschwinden dauert es 50 Runden bis zum nächsten an dieser Stelle.</li>
             <li class="old">Nach 20 Runden liegt an derselben Stelle ein neuer Schatz.</li>
-            <li>Bauen: U-Boot 3, Zerstörer 3, Kreuzer 5, Schlachtschiff 10<span class="airnew">, Flugzeugträger 10</span> Punkte. Das neue Schiff erscheint sofort im eigenen Hafen. Bauen kostet keinen Zug<span class="old">, geht aber nur, bevor du ein Schiff ziehst</span>.<span class="new"> Deine Siegpunkte bleiben dabei erhalten.</span></li>
+            <li>Bauen: U-Boot 3, Zerstörer 3, Kreuzer 5, Schlachtschiff 10<span class="airnew">, Flugzeugträger 10</span><span class="landnew">, Landungsschiff 4</span> Punkte. Das neue Schiff erscheint sofort im eigenen Hafen. Bauen kostet keinen Zug<span class="old">, geht aber nur, bevor du ein Schiff ziehst</span>.<span class="new landold"> Deine Siegpunkte bleiben dabei erhalten.</span></li>
           </ul>
         </div>
       </div>
@@ -448,8 +460,35 @@ const Kampf3D = (() => {
       g.tube([.8, 2.7, 1.08], [.8, 3.8, 1.08], .04, .02, DARK, 5);
       for (const x of [-4.4, -3.3, -2.2]) { g.box(x, 1.5, -.6, .8, .14, .14, TEAM[side]); g.box(x + .1, 1.54, -.6, .24, .05, 1, TEAM[side]); }
       return 11.8;
+    },
+    LS(g, c, side) {   // Landungsboot: offener Kasten, Steuerstand hinten; die Bugklappe ist ein eigener Körper
+      const s = tint(side);
+      g.box(0, -.45, 0, 6.2, .75, 2.6, c); g.box(0, .3, 0, 6, .06, 2.4, WOOD);
+      for (const z of [-1.22, 1.22]) { g.box(0, .3, z, 6.2, .85, .16, c); g.box(0, 1.15, z, 6.2, .08, .22, STEEL); }
+      g.box(-2.6, .3, 0, 1, .95, 2.4, s); g.box(-2.5, 1.25, 0, .75, .7, 1.1, s, .85); g.box(-2.5, 1.95, 0, .85, .08, 1.2, DARK);
+      g.tube([-2.8, 1.9, 0], [-2.8, 3.2, 0], .04, .02, DARK, 5); g.box(-3.05, 2.8, 0, .5, .32, .03, TEAM[side]);
+      return 6.2;
     }
   };
+  const SAND = [.86, .76, .52], GRASS = [.42, .56, .26], HILL = 8.5;   // Mittelinsel: Halbmesser des Hügels
+  const ground = (x, z) => { const d = Math.hypot(x, z) / HILL; return d < 1 ? 1.7 * Math.pow(1 - d * d, .8) - .25 : -.25; };
+  function island(g) {
+    const rings = 12, seg = 28, at = (i, j) => { const q = i / rings * HILL, a = j / seg * 6.2832; return [Math.cos(a) * q, i === rings ? -.8 : ground(Math.cos(a) * q, Math.sin(a) * q), Math.sin(a) * q]; };
+    for (let i = 0; i < rings; i++) for (let j = 0; j < seg; j++) g.quad(at(i + 1, j + 1), at(i + 1, j), at(i, j), at(i, j + 1), i < 6 ? GRASS : SAND);
+    for (const [x, z, h, lean] of [[2.5, -3.2, 4.2, .7], [4, -1.8, 3.4, -.5], [3.6, 3, 3.8, .6], [-.5, -4.6, 3.2, -.6]]) {   // Palmen
+      const y = ground(x, z) - .1, top = [x + lean, y + h, z];
+      g.tube([x, y, z], [x + lean * .3, y + h * .55, z], .17, .13, [.5, .38, .24], 6); g.tube([x + lean * .3, y + h * .55, z], top, .13, .1, [.5, .38, .24], 6);
+      for (let k = 0; k < 7; k++) { const a = k / 7 * 6.28, c = Math.cos(a), q = Math.sin(a), m = [top[0] + c * .95, top[1] + .3, top[2] + q * .95], e = [top[0] + c * 1.9, top[1] - .5, top[2] + q * 1.9], w = [-q * .3, 0, c * .3];
+        const L = p => p.map((v, i) => v - w[i]), R = p => p.map((v, i) => v + w[i]); g.quad(top, L(m), m, top, [.24, .47, .18]); g.quad(top, m, R(m), top, [.3, .55, .22]); g.quad(e, R(m), L(m), e, [.27, .5, .2]); }
+    }
+    for (let k = -3; k <= 3; k++) { const a = Math.PI + k * .24, x = Math.cos(a) * 3.2, z = Math.sin(a) * 3.2; for (let l = 0; l < 2; l++) g.box(x, ground(x, z) + l * .26 - .05, z + (l ? .2 : 0), .42, .3, .72, [.72, .64, .46], .85); }   // Sandsäcke
+  }
+  function man(g, c) {   // Soldat, Blick nach +x
+    const u = [.36, .41, .25];
+    for (const [z, x] of [[-.13, .1], [.13, -.1]]) g.box(x, 0, z, .2, .62, .18, [.27, .3, .2]);
+    g.box(0, .6, 0, .28, .58, .48, u); g.box(-.22, .68, 0, .2, .42, .36, [.45, .4, .26]); g.box(.02, 1.2, 0, .24, .24, .22, [.85, .66, .5]);
+    g.box(0, 1.36, 0, .4, .17, .38, c, .7); g.box(.24, .95, -.24, .5, .13, .13, u); g.tube([.1, .98, -.12], [1, 1.08, -.12], .045, .03, DARK, 5);
+  }
   function build(key) {
     if (meshes[key]) return meshes[key];
     const [kind, side] = key.split('-'), g = solid(), c = TEAM[side] || DARK;
@@ -461,6 +500,10 @@ const Kampf3D = (() => {
       for (const z of [-.95, .95]) g.box(.2, .015, z, .3, .012, .3, [1, 1, 1]);
     } else if (kind === 'shell') { g.tube([-.35, 0, 0], [.1, 0, 0], .12, .12, DARK, 7); g.tube([.1, 0, 0], [.4, 0, 0], .12, .02, [1, .75, .25], 7); }
     else if (kind === 'torpedo') { g.tube([-1, 0, 0], [.8, 0, 0], .16, .16, STEEL, 8); g.tube([.8, 0, 0], [1.1, 0, 0], .16, .05, [.75, .2, .1], 8); }
+    else if (kind === 'isle') island(g);
+    else if (kind === 'man') man(g, c);
+    else if (kind === 'ramp') g.box(.85, 0, 0, 1.7, .12, 2.4, STEEL);
+    else if (kind === 'flag') { g.tube([0, 0, 0], [0, 3, 0], .05, .04, DARK, 5); g.box(-.62, 2.05, 0, 1.2, .85, .04, c); }
     else if (kind === 'barrel') g.tube([0, -.3, 0], [0, .3, 0], .22, .22, [.3, .32, .28], 9);
     const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(g.v), gl.STATIC_DRAW);
     return meshes[key] = { b, n: g.v.length / 9, length };
@@ -531,11 +574,16 @@ const Kampf3D = (() => {
     puff({ p: [x, y, z], life: .14, s: [.8 * size, 2.6 * size], c: [1, .9, .65], a: .9, add: true });
     run.flash = { p: [x, y + .5, z], t: run.t, k: 1.6 * size };
   }
+  function dirt([x, z], size) {   // Einschlag im Sand
+    const y = Math.max(.1, ground(x - TARGET, z));
+    for (let i = 0; i < 40 * size; i++) { const a = rnd(0, 6.28), q = rnd(0, 1.6) * size, k = rnd(.55, .85); puff({ p: [x, y, z], v: [Math.cos(a) * q * 1.6, rnd(2, 8) * size, Math.sin(a) * q * 1.6], g: 12, life: rnd(.5, 1.1), s: [.14 * size, rnd(.3, .65) * size], c: [k, k * .86, k * .6], a: .6, drag: .6 }); }
+  }
   function column([x, z], size) {   // Wassersäule
     for (let i = 0; i < 46 * size; i++) { const a = rnd(0, 6.28), r = rnd(0, 1.1) * size, up = rnd(3, 11) * size;
       puff({ p: [x + Math.cos(a) * r * .4, .1, z + Math.sin(a) * r * .4], v: [Math.cos(a) * r, up, Math.sin(a) * r], g: 13, life: rnd(.6, 1.2), s: [.16 * size, rnd(.35, .7) * size], c: [.90, .96, 1], a: .55, drag: .5 }); }
     for (let i = 0; i < 18; i++) { const a = i / 18 * 6.28; puff({ p: [x, .15, z], v: [Math.cos(a) * 3 * size, .3, Math.sin(a) * 3 * size], life: .8, s: [.3, .9 * size], c: [.92, .97, 1], a: .4, drag: 2 }); }
   }
+  // kind 'land': Landungsschiff setzt Truppen ab; to.type 'TR' = Einheit auf der Insel, 'none' = leere Insel
   // o: { kind: 'gun' | 'torpedo' | 'charge' | 'air', n, from: {type, side, deep}, to: {type, side, deep, damaged}, downed, onImpact }
   function start(host, o) {
     if (!init()) return false;
@@ -543,13 +591,19 @@ const Kampf3D = (() => {
     const w = host.clientWidth || 460, h = Math.round(w * .5), q = Math.min(2, window.devicePixelRatio || 1) * detail;
     canvas.width = Math.round(w * q); canvas.height = Math.round(h * q); canvas.style.cssText = `display:block;width:100%;aspect-ratio:${w}/${h}`;
     host.prepend(canvas);
-    run = { o, t: 0, last: performance.now(), dust: [], done: null, result: null, flash: null, shots: [], shake: 0, id: 0 };
+    run = { o, t: 0, last: performance.now(), dust: [], done: null, result: null, flash: null, shots: [], shake: 0, id: 0, land: o.kind === 'land', isle: o.to.type === 'TR' || o.to.type === 'none', men: [] };
+    run.hit = run.land ? 1.02 : IMPACT;
     const deepT = o.to.deep, own = [];
     if (o.kind !== 'air') for (let i = 0; i < o.n; i++) own.push({ p: [-(i % 2) * 2.5 - (i > 1 ? 4 : 0), o.from.deep ? -1.35 : 0, [0, 4.4, -4.4, 8.6][i] || 0], yaw: .1 });
     run.own = own; run.foe = { p: [TARGET, deepT ? -1.7 : 0, 0], yaw: 1.95 };
     const guns = { SS: 3, KR: 2, ZR: 1, UB: 1, FT: 3 }[o.from.type];
     if (o.kind === 'air') for (let i = 0; i < 3; i++) run.shots.push({ kind: 'plane', i, z: [0, 3, -3][i], down: i < (o.downed || 0) });
     else own.forEach((s, k) => { for (let i = 0; i < (o.kind === 'gun' ? guns : 1); i++) run.shots.push({ kind: o.kind, at: k * .05 + i * .045, from: s, off: (i - (guns - 1) / 2) * .5, spread: [rnd(-2, 2), rnd(-.7, .7)] }); });
+    if (run.isle) {
+      if (o.to.type === 'TR') for (let i = 0; i < 5; i++) run.men.push({ side: o.to.side, foe: true, at: [-2.5 + (i % 2) * .5, (i - 2) * 1.05], wait: i * .05 });
+      if (run.land) for (let i = 0; i < 6; i++) run.men.push({ side: o.from.side, i, at: [o.to.type === 'TR' ? -4.6 + (i % 2) * .7 : -1.6 + (i % 2) * 1.1, (i - 2.5) * .95], wait: i * .05 });
+    }
+    if (run.land) { run.shots = []; run.own = [{ p: [TARGET - 21, 0, 0], yaw: 0 }]; }
     run.id = requestAnimationFrame(loop);
     return true;
   }
@@ -571,7 +625,7 @@ const Kampf3D = (() => {
   const planeAt = (s, t) => { const u = t / IMPACT, x = mix(-6, TARGET - 4, Math.min(u, 1)) + Math.max(0, u - 1) * 17; return [x - (s.i ? 2.6 : 0), 5.6 - 1.6 * Math.sin(clamp(u, 0, 2) * 1.57) + Math.max(0, u - 1) * 2.4, s.z]; };
   function step(dt) {
     const o = run.o, before = run.t; let t = run.t += dt;
-    if (!run.done && t >= IMPACT && !run.result) t = run.t = IMPACT - .001;   // Ergebnis steht noch nicht fest
+    if (!run.done && t >= run.hit && !run.result) t = run.t = run.hit - .001;   // Ergebnis steht noch nicht fest
     const passed = x => before < x && t >= x;
     for (const s of run.shots) {
       if (s.kind === 'plane') {
@@ -594,24 +648,45 @@ const Kampf3D = (() => {
         if (s.kind === 'gun') puff({ p, life: .22, s: [.2, .05], c: [1, .75, .35], a: .8, add: true });
         else if (s.kind === 'torpedo') for (let i = 0; i < 3; i++) puff({ p: [p[0] - rnd(.5, 1.6), .14, p[2] + rnd(-.15, .15)], v: [0, .2, rnd(-.6, .6)], life: rnd(.5, .9), s: [.14, .4], c: [.93, .98, 1], a: .55 }); }
     }
-    const foe = run.foe, deep = o.to.deep;
-    if (!run.done && t >= IMPACT) {   // Einschlag
+    const foe = run.foe, deep = o.to.deep, squad = run.isle && o.to.type === 'TR';
+    if (run.land) {   // auflaufen, Klappe fällt, Soldaten laufen an Land
+      run.own[0].p[0] = TARGET - 21 + 10.3 * (1 - Math.pow(1 - clamp(t / .5), 2)); run.own[0].pitch = .05 * smooth((t - .4) / .1);
+      if (passed(.48)) for (let i = 0; i < 24; i++) puff({ p: [TARGET - 7.6, .2, rnd(-1.6, 1.6)], v: [rnd(0, 3), rnd(1, 4), rnd(-3, 3)], g: 9, life: rnd(.4, .8), s: [.15, .5], c: [.94, .97, 1], a: .5 });
+      if (squad && t > .35 && t < 1.15 && Math.random() < .75) {   // Feuergefecht
+        const m = run.men.filter(m => m.p && !m.fall)[Math.floor(rnd(0, 11))]; if (m) puff({ p: [m.p[0] + (m.foe ? -1 : 1) * 1.15, m.p[1] + 1.1, m.p[2]], life: .09, s: [.18, .5], c: [1, .8, .35], add: true });
+      }
+    }
+    for (const m of run.men) {
+      const u = m.foe ? 1 : clamp((t - .55 - m.wait) / .62), bx = run.land ? run.own[0].p[0] : 0, x0 = bx + 1.6 - (m.i >> 1) * .8, z0 = (m.i % 2 - .5) * 1.1;
+      const x = m.foe ? TARGET + m.at[0] : u > 0 ? mix(x0, TARGET + m.at[0], u) : x0, z = m.foe ? m.at[1] : u > 0 ? mix(z0, m.at[1], smooth(u)) : z0;
+      m.p = [x, u > 0 || m.foe ? Math.max(ground(x - TARGET, z), mix(.4, -.25, clamp((x - bx - 3) / 1.7))) : .36, z]; m.run = u > 0 && u < 1;
+      const lost = run.done && (run.land ? squad && (run.result === 'miss' ? !m.foe : m.foe) : m.foe && (run.result === 'sunk' || (run.result === 'hit' && m.at[1] > .5)));
+      if (lost && !m.fall && t > run.done + m.wait) m.fall = t;
+    }
+    if (run.isle && !run.done && t >= run.hit) {
+      run.done = t; const res = run.result;
+      if (run.land) { if (squad) fire(res === 'miss' ? [TARGET - 4.6, .9, .4] : [TARGET - 2.3, 1.8, 0], 12, .7); }
+      else if (res === 'miss') { dirt([TARGET - 5.5, 3], 1); dirt([TARGET - 1, -4], .9); }
+      else { fire([TARGET - 2.6, 1.9, 1], res === 'sunk' ? 34 : 18, res === 'sunk' ? 1.5 : 1); dirt([TARGET - 2.6, .6], 1.2); if (res === 'sunk') dirt([TARGET - 2, -1.6], 1); run.shake = .3; }
+      if (o.onImpact) o.onImpact(res);
+    }
+    if (!run.done && t >= run.hit) {   // Einschlag
       run.done = t; const r = run.result, big = r === 'sunk', side = [2.2, -2.4];
       if (r === 'miss') { column([TARGET - 3, 2.4], .9); column([TARGET - 1.5, -3], .75); if (o.n > 1 || o.kind === 'air') column([TARGET + 3, 1], .8); }
       else if (deep) { column([TARGET, 0], big ? 1.5 : 1.1); if (big) fire([TARGET, .3, 0], 14, .9); run.shake = .35; }
       else { fire([TARGET - .6, 1.4, side[0] * .3], big ? 44 : 26, big ? 1.8 : 1.15); if (o.kind === 'torpedo') column([TARGET - 1, 0], 1.1); run.shake = big ? .6 : .3; }
       if (o.onImpact) o.onImpact(r);
     }
-    if (run.done && run.result === 'sunk') {
+    if (run.done && run.result === 'sunk' && !run.isle) {
       const f = t - run.done; foe.p[1] = (deep ? -1.7 : 0) - f * f * 1.5; foe.pitch = f * .42; foe.roll = f * .38;
       if (passed(run.done + .22)) fire([TARGET + .4, 1, -2], 26, 1.4);
       if (Math.random() < .7) puff({ p: [TARGET + rnd(-1, 1), .4, rnd(-2.5, 2.5)], v: [0, rnd(1, 3), 0], life: 1.1, s: [.5, 1.8], c: [.15, .14, .14], a: .55 });
       if (f > .3) puff({ p: [TARGET + rnd(-1.2, 1.2), .15, rnd(-4, 4)], v: [rnd(-1, 1), rnd(.5, 2), rnd(-1, 1)], life: .6, s: [.2, .7], c: [.93, .98, 1], a: .5 });
     }
-    const burns = !deep && (o.to.damaged || (run.done && run.result === 'hit'));
+    const burns = !deep && !run.isle && (o.to.damaged || (run.done && run.result === 'hit'));
     if (burns && Math.random() < .5) puff({ p: [TARGET - .2, 1.6, rnd(-.6, .6)], v: [.6, rnd(1.5, 2.6), .4], life: 1, s: [.3, 1.2], c: [.2, .19, .19], a: .5 });
     // Bugwellen
-    for (const [s, L, on] of [...run.own.map(s => [s, build(o.from.type + '-' + o.from.side).length, !o.from.deep]), [foe, build(o.to.type + '-' + o.to.side).length, !deep && !(run.done && run.result === 'sunk')]])
+    for (const [s, L, on] of [...run.own.map(s => [s, build(o.from.type + '-' + o.from.side).length, !o.from.deep && !(run.land && t > .5)]), ...run.isle ? [] : [[foe, build(o.to.type + '-' + o.to.side).length, !deep && !(run.done && run.result === 'sunk')]]])
       if (on && Math.random() < .6) { const c = Math.cos(s.yaw), q = Math.sin(s.yaw), k = L * .46; puff({ p: [s.p[0] + c * k, .15, s.p[2] - q * k], v: [-c * 2 + rnd(-.8, .8), rnd(.3, 1), q * 2 + rnd(-.8, .8)], g: 3, life: .6, s: [.12, .5], c: [.95, .98, 1], a: .5 }); }
     for (const d of run.dust) { d.age += dt; const k = Math.exp(-d.drag * dt); for (let i = 0; i < 3; i++) { d.v[i] *= k; d.p[i] += d.v[i] * dt; } d.v[1] -= d.g * dt; }
     run.dust = run.dust.filter(d => d.age < d.life && d.p[1] > -.3);
@@ -619,6 +694,7 @@ const Kampf3D = (() => {
   }
   function camera() {
     const t = run.t, o = run.o, k = smooth((t - .06) / (IMPACT + .02)), end = Math.max(0, t - IMPACT), jolt = () => rnd(-1, 1) * run.shake;
+    if (run.land) { const q = smooth(t / .8); return { eye: mix3([TARGET - 27, 4.4, 6.5], [TARGET - 11.5, 4.3, 8.8], q).map(v => v + jolt() * .3), at: mix3([TARGET - 13, 1, 0], [TARGET - 4, 1.2, 0], q) }; }
     const air = o.kind === 'air', from = air ? [-13, 5.6, 5] : [-10.5, 4.2, 5], to = [TARGET - (air ? 10.5 : 8.2) + end * 1.4, (o.to.deep ? 4.6 : air ? 2.4 : 2.7) + end * .3, 7.2 - end * 1.8];
     const look0 = air ? [6, 4, 0] : [9, 1.1, 0], look1 = [TARGET, o.to.deep ? .2 : air ? 2.3 : 1.3, 0];
     return { eye: mix3(from, to, k).map((v, i) => v + jolt() * (i === 1 ? .3 : .4)), at: mix3(look0, look1, smooth(k * 1.15)) };
@@ -637,8 +713,17 @@ const Kampf3D = (() => {
     gl.enable(gl.DEPTH_TEST); use(prog.body);
     const body = (key, m) => { const g = build(key); gl.bindBuffer(gl.ARRAY_BUFFER, g.b); attrs(prog.body, [['p', 3], ['n', 3], ['c', 3]], 9); gl.uniformMatrix4fv(prog.body.u.m, false, m); gl.drawArrays(gl.TRIANGLES, 0, g.n); };
     const ship = (s, who) => { const kick = s.kick ? Math.exp(-(t - s.kick) * 9) : 0, bob = who.deep ? 0 : wave(s.p[0], s.p[2], t) * .6;
-      body(who.type + '-' + who.side, pose([s.p[0] - kick * .35, s.p[1] + bob, s.p[2]], s.yaw, (s.pitch || 0) + Math.sin(t * 2 + s.p[2]) * .012, (s.roll || 0) + Math.sin(t * 1.7 + s.p[0]) * .03)); };
-    run.own.forEach(s => ship(s, o.from)); ship(run.foe, o.to);
+      body(who.type + '-' + who.side, pose([s.p[0] - kick * .35, s.p[1] + bob, s.p[2]], s.yaw, (s.pitch || 0) + Math.sin(t * 2 + s.p[2]) * .012, (s.roll || 0) + Math.sin(t * 1.7 + s.p[0]) * .03));
+      if (who.type === 'LS') { const m = pose([s.p[0] - kick * .35, s.p[1] + bob, s.p[2]], s.yaw, s.pitch || 0, s.roll || 0); body('ramp-x', mul(m, pose([3.05, .3, 0], 0, run.land ? mix(1.35, -.32, smooth((t - .42) / .14)) : 1.35))); } };
+    run.own.forEach(s => ship(s, o.from));
+    if (!run.isle) ship(run.foe, o.to);
+    else {
+      body('isle-x', pose([TARGET, 0, 0]));
+      const flag = run.land && run.done && run.result !== 'miss' ? o.from.side : o.to.type === 'TR' && !(run.done && run.result === 'sunk') ? o.to.side : null;
+      if (flag) body('flag-' + flag, pose([TARGET - .9, ground(-.9, 0) - .1, 0], .25 + Math.sin(t * 6) * .12, 0, 0, run.land && flag === o.from.side ? smooth((t - run.done) / .25) * 1.15 : 1.15));
+      for (const m of run.men) if (m.p) { const f = m.fall ? smooth((t - m.fall) / .25) : 0;
+        body('man-' + m.side, pose([m.p[0], m.p[1] + (m.run ? Math.abs(Math.sin(t * 19 + m.at[1])) * .16 : 0) + f * .15, m.p[2]], m.foe ? Math.PI : 0, f * 1.45 - (m.run ? .15 : 0), 0, 1.15)); }
+    }
     for (const s of run.shots) {
       if (s.kind === 'plane') { if (s.p && !s.wet) body('plane-' + o.from.side, pose(s.p, 0, s.spin ? -.6 - s.spin * .05 : .05, s.spin || Math.sin(t * 3 + s.i) * .08, 1.15)); if (s.bomb) body('barrel-x', pose(s.bomb, 0, 1.2, 0, .8)); }
       else if (s.u > 0 && s.u < 1) { const q = shotAt(s, s.u); body(s.kind === 'gun' ? 'shell-x' : s.kind === 'torpedo' ? 'torpedo-x' : 'barrel-x', pose(q.p, 0, s.kind === 'charge' ? t * 11 : q.pitch, 0, s.kind === 'gun' ? 1.3 : 1.2)); }
@@ -692,7 +777,7 @@ const makeMap = size => {
 const BOARD = 14, BIG_BOARD = 20, LOCAL_STORE = 'seeschlacht-v7';
 const boardFor = hash => {
   if (/^#gross\d=/.test(hash)) return BIG_BOARD;
-  if (hash === '#neu' || /^#(spiel|partie|flotte\d|schatz\d|punkte\d|traeger\d)=/.test(hash)) return BOARD;
+  if (hash === '#neu' || /^#(spiel|partie|flotte\d|schatz\d|punkte\d|traeger\d|landung\d)=/.test(hash)) return BOARD;
   try { const s = JSON.parse(localStorage.getItem(LOCAL_STORE)); if (s && s.phase !== 'setup' && s.size === BIG_BOARD) return BIG_BOARD; } catch {}
   return BOARD;
 };
@@ -945,7 +1030,12 @@ const MAP = makeMap(boardFor(location.hash));
   // Punkteregeln (Salo 26.12.2026): bis zu 3 Schiffe je Zug, Sieg bei 40 Punkten, kein Treibstoff. Ältere Partien laufen nach ihren alten Regeln weiter
   const p30 = () => net ? net.p30 : !!state.p30;
   const air = () => net ? net.air : !!state.air;   // Partien mit Flugzeugträger
-  const MOVES = 3, GOAL = 40, SINK_POINTS = { FT: 5, SS: 5, KR: 3, ZR: 2, UB: 1 };
+  // Zweites Gewinnszenario (Salo 27.12.2026): Mittelinsel mit Landungsschiffen erobern. Sonst gelten die Punkteregeln, nur die 40 Punkte entscheiden dort nicht.
+  const land = () => net ? net.land : !!state.land;
+  const MOVES = 3, GOAL = 40, SINK_POINTS = { FT: 5, SS: 5, KR: 3, ZR: 2, UB: 1, LS: 2, TR: 1 };
+  const TROOPS = 6, TROOPS_TO_WIN = 2, INCOME = 1;   // Salo: 6 Einheiten je Seite, 2 auf der Insel gewinnen, 1 Schatzpunkt je Runde
+  const DEFENCE = 1.1, FIGHT_LOSS = 25;              // Salo: 10 % Bonus für die Einheit auf der Insel; der Sieger verliert 25 % Stärke
+  const midIsland = MAP.islands.find(i => i.eco).cells;
   const islandAt = {
     has: k => islandCells.has(k) && (!islandCells.get(k).eco || eco()),
     get: k => islandCells.get(k).name
@@ -959,9 +1049,12 @@ const MAP = makeMap(boardFor(location.hash));
     { id: 'SS', name: 'Schlachtschiff' },
     { id: 'KR', name: 'Kreuzer' },
     { id: 'ZR', name: 'Zerstörer' },
-    { id: 'UB', name: 'U-Boot' }
+    { id: 'UB', name: 'U-Boot' },
+    { id: 'LS', name: 'Landungsschiff' }
   ];
-  const TYPE = Object.fromEntries(TYPES.map(t => [t.id, t]));
+  const types = () => TYPES.filter(t => (t.id !== 'FT' || air()) && (t.id !== 'LS' || land()));   // Schiffstypen dieser Partie
+  // TR = Einheit an Land: steht wie ein Schiff in der Liste, sobald sie auf der Insel ist, damit Zielen, Schaden und Anzeige gleich funktionieren
+  const TYPE = { ...Object.fromEntries(TYPES.map(t => [t.id, t])), TR: { id: 'TR', name: 'Einheit' } };
   const SIDE = {
     blau: { name: 'Blau', face: '#d3dbe5', rim: '#2b4a7a', ink: '#1f3558' },
     rot:  { name: 'Rot',  face: '#ecd2c0', rim: '#8a2a1c', ink: '#5e1c12' }
@@ -969,11 +1062,11 @@ const MAP = makeMap(boardFor(location.hash));
 
   // Spielzustand: reines JSON (später für Spiellogik / Netzwerk nutzbar)
   let STORE = LOCAL_STORE;   // im Online-Spiel eigener Speicherplatz je Partie
-  const COUNT = { FT: 1, SS: 2, KR: 2, ZR: 6, UB: 4 };   // Schiffe je Typ und Spieler
-  const fleetOf = owner => state.ships.filter(s => s.owner === owner).length;
+  const COUNT = { FT: 1, SS: 2, KR: 2, ZR: 6, UB: 4, LS: 2 };   // Schiffe je Typ und Spieler
+  const fleetOf = owner => state.ships.filter(s => s.owner === owner && s.type !== 'TR').length;
   const CHEST_FIRST = [10, 30], CHEST_STAY = 10;   // Salo: erster Schatz zufällig nach 10 bis 30 Runden, jeder verschwindet nach 10 Runden
   const randomRound = () => CHEST_FIRST[0] + Math.floor(Math.random() * (CHEST_FIRST[1] - CHEST_FIRST[0] + 1));
-  const freshState = (count = COUNT, withEco = true, withP30 = true, withAir = true) => ({
+  const freshState = (count = COUNT, withEco = true, withP30 = true, withAir = true, withLand = false) => ({
     seat: 'blau',        // an einem Gerät: wer gerade auf den Bildschirm schaut (verborgene U-Boote)
     phase: 'setup',      // 'setup' = Aufstellung, 'move' = Bewegen, 'over' = Spielende
     step: 'move',        // im Bewegen: 'move' = Schiff ziehen, 'shoot' = schießen
@@ -986,24 +1079,29 @@ const MAP = makeMap(boardFor(location.hash));
     points: { blau: 0, rot: 0 },   // Guthaben zum Bauen
     p30: withP30,        // Punkteregeln
     air: withAir,        // mit Flugzeugträgern
+    land: withLand,      // Szenario „Insel erobern“
+    troops: { blau: TROOPS, rot: TROOPS },   // Einheiten, die noch im Hafen warten
     score: { blau: 0, rot: 0 },    // alle je verdienten Punkte; Bauen senkt sie nicht
     moved: [],           // Schiffe, die in diesem Zug schon gefahren sind
     shots: [],           // Schiffe, die in diesem Zug schon gefeuert haben
     treasures: MAP.treasures.map(() => withP30 ? 2 * randomRound() : 0),   // je Schatzplatz: ab welchem Halbzug (moveNo) dort ein Schatz liegt
-    ships: ['blau', 'rot'].flatMap(owner => TYPES.flatMap(t => Array.from({ length: t.id === 'FT' && !withAir ? 0 : count[t.id] }, (_, i) => i + 1).map(n => ({
-      id: `${owner}-${t.id}-${n}`, owner, type: t.id, n, pos: null
+    ships: ['blau', 'rot'].flatMap(owner => TYPES.flatMap(t => Array.from({ length: (t.id === 'FT' && !withAir) || (t.id === 'LS' && !withLand) ? 0 : count[t.id] }, (_, i) => i + 1).map(n => ({
+      id: `${owner}-${t.id}-${n}`, owner, type: t.id, n, pos: t.id === 'LS' ? MAP.harbors[owner][n] : null   // Landungsschiffe warten schon bei den Truppen im Hafen
     }))))
   });
   let net = null;   // laufende Online-Partie, sonst null (siehe Abschnitt „Online zu zweit“)
   let state;
   // Partien vom 23.12.2026 hatten zwei Schätze in der Mitte: den zweiten streichen, damit die Plätze stimmen
   const chestList = t => Array.isArray(t) && t.length === MAP.treasures.length + 1 ? [t[0], ...t.slice(2)] : t;
+  const SCENARIO = 'seeschlacht-szenario';   // zuletzt gewähltes Gewinnszenario für neue Partien
+  const wantLand = () => { try { return localStorage.getItem(SCENARIO) === 'insel'; } catch { return false; } };
+  const newState = () => freshState(COUNT, true, true, true, wantLand());
   function loadLocal() {
-    try { state = JSON.parse(localStorage.getItem(STORE)) || freshState(); } catch { state = freshState(); }
+    try { state = JSON.parse(localStorage.getItem(STORE)) || newState(); } catch { state = newState(); }
     // Alter Spielstand mitten in der Aufstellung: mit neuer Flotte, neuen Regeln und neuem Spielfeld neu beginnen
-    if (state.phase === 'setup' && (!state.p30 || !state.air || state.size !== N || state.ships.length < freshState().ships.length))
-      state = { ...freshState(), ai: state.ai };
-    state = { moved: [], shots: [], score: { blau: 0, rot: 0 }, ...state, treasures: chestList(state.treasures) };   // Felder, die ältere Stände nicht haben
+    if (state.phase === 'setup' && (!state.p30 || !state.air || state.size !== N || state.ships.length < freshState(COUNT, true, true, true, state.land).ships.length))
+      state = { ...newState(), ai: state.ai };
+    state = { moved: [], shots: [], score: { blau: 0, rot: 0 }, troops: { blau: TROOPS, rot: TROOPS }, ...state, treasures: chestList(state.treasures) };   // Felder, die ältere Stände nicht haben
   }
   loadLocal();
   const OTHER = { blau: 'rot', rot: 'blau' };
@@ -1012,10 +1110,10 @@ const MAP = makeMap(boardFor(location.hash));
   // Ein schon beschädigtes Schiff (50 %) sinkt beim nächsten Schaden-Treffer.
   // Schadenssystem (Salo): Treffer = Würfelsumme × Feuerkraft des Schützen × Gruppenfaktor.
   // Ein Schiff sinkt, wenn seine Treffer die Standfestigkeit erreichen. Schaden wird in % angezeigt.
-  const POWER = { FT: 0, UB: .5, ZR: .75, KR: 1.3, SS: 1.875 };   // Feuerkraft (Salo: Kreuzer +30 %, Schlachtschiff +50 %)
+  const POWER = { LS: 0, TR: 0, FT: 0, UB: .5, ZR: .75, KR: 1.3, SS: 1.875 };   // Feuerkraft (Salo: Kreuzer +30 %, Schlachtschiff +50 %)
   const XP_BONUS = .25;   // Salo: jede Versenkung gibt dem Schützen einen Erfahrungspunkt und 25 % mehr Feuerkraft
   const powerOf = s => POWER[s.type] * (1 + XP_BONUS * (s.kills || 0));
-  const HP = { UB: 10, ZR: 20, KR: 30, SS: 40, FT: 40 };        // Treffer bis versenkt
+  const HP = { UB: 10, ZR: 20, KR: 30, SS: 40, FT: 40, LS: 20, TR: 20 };        // Treffer bis versenkt
   const pct = v => Math.round(v);
   const SUB_VS_CARRIER = 1.5;   // Salo: U-Boote treffen Flugzeugträger 50 % stärker
   const bonusOn = (sh, t) => sh.type === 'UB' && t.type === 'FT' ? SUB_VS_CARRIER : 1;
@@ -1029,12 +1127,12 @@ const MAP = makeMap(boardFor(location.hash));
     delete s.lost; state.log.push(`✈️ Hafen: ${s.type}${s.n} hat wieder alle Flugzeuge`);
   }
   const airDamage = sum => sum >= 11 ? 100 : sum >= 9 ? 50 : 0;
-  const RANGE = { FT: 3, SS: 2, KR: 3, ZR: 3, UB: 1 };   // Felder pro Zug je Schiffstyp
+  const RANGE = { FT: 3, SS: 2, KR: 3, ZR: 3, UB: 1, LS: 1, TR: 0 };   // Felder pro Zug je Schiffstyp
   const SURFACED_RANGE = 2;   // aufgetauchtes U-Boot: doppelt so schnell, aber sichtbar (Salo)
   const isUp = s => s.type === 'UB' && !!s.pos && (!!s.surfaced || s.damage > 0);   // beschädigte U-Boote müssen oben bleiben
   const SLOW_AT = 50;   // Salo: erst ab 50 % Schaden fährt ein Schiff nur noch 1 Feld (gerundet, wie angezeigt)
   const crippled = s => pct(s.damage || 0) >= SLOW_AT;
-  const topSpeed = s => crippled(s) ? 1 : isUp(s) ? SURFACED_RANGE : RANGE[s.type];
+  const topSpeed = s => s.type === 'TR' ? 0 : crippled(s) ? 1 : isUp(s) ? SURFACED_RANGE : RANGE[s.type];
   const rangeOf = s => Math.min(topSpeed(s), fuelOf(s));   // nie mehr als der Tank
   // Treibstoff (Salo): voll = 60 Felder, jedes gefahrene Feld kostet 1. Auftanken im eigenen Hafen dauert 2 Runden.
   const FUEL_MAX = 60, REFUEL_ROUNDS = 2;
@@ -1083,6 +1181,11 @@ const MAP = makeMap(boardFor(location.hash));
     UB: `M-46 8 Q-46 3 -36 2 L32 2 Q44 3 47 7 Q44 12 32 12 L-36 12 Q-46 12 -46 8 Z
          M-8 2 L-6 -8 L7 -8 L9 2 Z M-1 -8 L-1 -16 L1 -16 L1 -8 Z`
   };
+  // Landungsschiff: flacher Kahn mit Bugklappe; Einheit: drei Soldaten mit Flagge
+  SIL.LS = `M-44 -3 L-41 12 L38 12 L49 -6 L45 -8 L38 1 L-14 1 L-14 -5 L-19 -5 L-19 -14 L-24 -14 L-24 -20 L-26 -20 L-26 -14 L-36 -14 L-36 -3 Z`;
+  const man = (x, y) => `M${x - 5} ${y - 21} a5.5 5.5 0 0 1 11 0 l2 1.5 h-3 q-.5 4 -4 4 q-3.500 0 -4 -4 h-3 Z M${x - 5} ${y - 14} h11 l12 -4 l1 2 l-12 6 v6 l3 12 h-5 l-4 -9 l-4 9 h-5 l3 -12 Z`;
+  SIL.TR = `${man(-24, 10)} ${man(2, 12)} ${man(28, 10)} M-44 14 V-26 H-42 V14 Z M-42 -26 L-24 -21 L-42 -15 Z`;
+  const HELMET = `<path d="M-10 0 Q-10 -11 0 -11 Q10 -11 10 0 L13 2.500 H-13 Z" fill="#5d7034" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke"/>`;
   // Aufgetauchtes U-Boot: hoher Rumpf mit Deck, Geschütz, großem Turm und Flagge, dazu Bugwelle
   const SIL_UP = `M-50 1 L-42 12 L38 12 L50 -1 L15 -1 L15 -5 L11 -5 L10 -13 L8 -13 L8 -20 L6 -20 L6 -13 L-9 -13 L-11 -5 L-15 -5 L-15 -1
          L-22 -1 L-22 -5 L-26 -5 L-26 -7 L-39 -9 L-39 -7 L-30 -4 L-30 -1 Z`;
@@ -1117,6 +1220,7 @@ const MAP = makeMap(boardFor(location.hash));
           paint-order="stroke" font-family="system-ui, sans-serif" class="planes">✈\uFE0E ${planeValue(s)}</text>` : '') +
       (s.kills ? `<text x="-32" y="13" text-anchor="middle" font-size="21" font-weight="900" fill="#ffd23a" stroke="#3a2a00" stroke-width="4.5"
           paint-order="stroke" font-family="system-ui, sans-serif" class="xp">★${s.kills}</text>` : '') +
+      (s.troop ? `<g transform="translate(12 -3)" class="troop">${HELMET}</g>` : '') +
       (s.cargo ? `<g transform="translate(${s.type === 'FT' ? 57 : 33} 6) scale(.62)" class="cargo">${CHEST}</g>` : '') +
       (withLabel ? `<text y="30" text-anchor="middle" font-size="15" font-weight="800" fill="${SIDE_FILL[s.owner]}"
         stroke="#fff" stroke-width="3" paint-order="stroke" font-family="system-ui, sans-serif">${s.type}${s.n}</text>` : '');
@@ -1171,8 +1275,10 @@ const MAP = makeMap(boardFor(location.hash));
           <circle cx="${cx}" cy="${cy}" r="${S * .8}" fill="none" stroke="#e06a00" stroke-width="2.5" class="ping"/>`;
       }
       list.forEach((s, i) => {
-        const [cx, cy] = slotCenter(s.pos, i, list.length);
-        const scale = SHIP_SCALE; // immer gleich groß: 4 passen untereinander auf ein Feld
+        let [cx, cy] = slotCenter(s.pos, i, list.length);
+        const unit = s.type === 'TR';
+        if (unit) { const top = s.pos[0] === midIsland[0][0], left = s.pos[1] === midIsland[0][1]; cx = X(s.pos[1]) + S * (left ? .47 : .56); cy = Y(s.pos[0]) + S * (top ? .33 : .74); }   // Einheiten nach außen, in der Mitte steht die Schatztruhe
+        const scale = unit ? SHIP_SCALE * 1.15 : SHIP_SCALE; // immer gleich groß: 4 passen untereinander auf ein Feld
         const isT = state.phase === 'move' && !busy && !passWait() && shotTargets().some(t => t.id === s.id);
         const g = el('g', { class: 'ship' + (s.owner === state.turn && canMoveNow() && mayGo(s) ? ' mine' : '') + (isT ? ' target' : ''), 'data-id': s.id,
                             transform: `translate(${cx} ${cy}) scale(${scale})` }, shipLayer);
@@ -1190,8 +1296,7 @@ const MAP = makeMap(boardFor(location.hash));
   function renderTray(owner) {
     const tray = document.getElementById('tray-' + owner);
     tray.querySelectorAll('.group').forEach(g => g.remove());
-    for (const t of TYPES) {
-      if (t.id === 'FT' && !air()) continue;
+    for (const t of types()) {
       const grp = document.createElement('div'); grp.className = 'group';
       grp.innerHTML = `<div class="label">${t.name} · ${RANGE[t.id]} ${RANGE[t.id] === 1 ? 'Feld' : 'Felder'}</div><div class="slots"></div>`;
       const slots = grp.querySelector('.slots');
@@ -1203,12 +1308,12 @@ const MAP = makeMap(boardFor(location.hash));
       });
       tray.appendChild(grp);
     }
-    const on = state.ships.filter(s => s.owner === owner && s.pos).length;
-    const sunk = state.ships.filter(s => s.owner === owner && s.sunk).length;
+    const on = state.ships.filter(s => s.owner === owner && s.pos && s.type !== 'TR').length;
+    const sunk = state.ships.filter(s => s.owner === owner && s.sunk && s.type !== 'TR').length;
     document.getElementById('count-' + owner).textContent = `Auf dem Brett: ${on} von ${fleetOf(owner)}` + (sunk ? ` · versenkt: ${sunk}` : '');
     const pts = document.getElementById('points-' + owner);
-    pts.hidden = !eco(); pts.textContent = p30() ? `🏆 ${state.score[owner]} von ${GOAL} · 💰 ${state.points[owner]}` : '💰 ' + pointsText(eco() ? state.points[owner] : 0);
-    pts.title = p30() ? 'Siegpunkte · Guthaben zum Bauen' : '';
+    pts.hidden = !eco(); pts.textContent = land() ? `🪖 Insel ${ashore(owner).length} von ${TROOPS_TO_WIN} · an Bord ${aboard(owner)} · Hafen ${state.troops[owner]} · 💰 ${state.points[owner]}` : p30() ? `🏆 ${state.score[owner]} von ${GOAL} · 💰 ${state.points[owner]}` : '💰 ' + pointsText(eco() ? state.points[owner] : 0);
+    pts.title = land() ? 'Einheiten auf der Mittelinsel, auf Landungsschiffen und im Hafen · Guthaben zum Bauen' : p30() ? 'Siegpunkte · Guthaben zum Bauen' : '';
     tray.classList.toggle('active', state.turn === owner);
   }
   // Token neben dem Spielfeld (Salo): liegt immer auf der Seite, die am Zug ist, und bleibt beim Scrollen stehen. Am Handy sitzt es in der oberen Leiste.
@@ -1223,8 +1328,9 @@ const MAP = makeMap(boardFor(location.hash));
       : net && net.side ? (who === net.side ? 'Du bist am Zug' : 'Mitspieler am Zug') : 'am Zug';
     token.innerHTML = `<span class="disc">${over ? '🏆' : '⚓'}</span><b class="who">${name}</b><span class="say">${say}</span>` +
       (p30() ? (state.phase === 'move' ? `<span class="pips" title="gezogene Schiffe">${Array.from({ length: MOVES }, (_, i) => `<i${i < state.moved.length ? ' class="on"' : ''}></i>`).join('')}</span>` : '') +
-        `<span class="score" title="Siegpunkte Blau : Rot, Sieg bei ${GOAL}"><b class="b">${state.score.blau}</b> : <b class="r">${state.score.rot}</b></span><span class="goal">Sieg bei ${GOAL}</span>` : '');
-    token.setAttribute('aria-label', `${name} ${say}` + (p30() ? `, Punkte Blau ${state.score.blau}, Rot ${state.score.rot}` : ''));
+        (land() ? `<span class="score" title="Einheiten auf der Mittelinsel, Blau : Rot">🪖 <b class="b">${ashore('blau').length}</b> : <b class="r">${ashore('rot').length}</b></span><span class="goal">Sieg bei ${TROOPS_TO_WIN}</span>`
+          : `<span class="score" title="Siegpunkte Blau : Rot, Sieg bei ${GOAL}"><b class="b">${state.score.blau}</b> : <b class="r">${state.score.rot}</b></span><span class="goal">Sieg bei ${GOAL}</span>`) : '');
+    token.setAttribute('aria-label', `${name} ${say}` + (land() ? `, Einheiten auf der Insel: Blau ${ashore('blau').length}, Rot ${ashore('rot').length}` : p30() ? `, Punkte Blau ${state.score.blau}, Rot ${state.score.rot}` : ''));
   }
   let statusHead = '';
   function renderStatus() {
@@ -1240,7 +1346,7 @@ const MAP = makeMap(boardFor(location.hash));
       btn.hidden = false; btn.disabled = left > 0;
     } else if (state.phase === 'over') {
       st.className = 'status ' + (state.winner || '');
-      st.innerHTML = `🏆 <b>${state.winner ? SIDE[state.winner].name + ' hat gewonnen!' : 'Unentschieden, kein Spieler kann mehr ziehen.'}</b>${state.winner && p30() ? ` Endstand ${state.score.blau} : ${state.score.rot} (Blau : Rot).` : state.winner ? ' Ein Schiff ist in den gegnerischen Hafen eingelaufen.' : ''}`;
+      st.innerHTML = `🏆 <b>${state.winner ? SIDE[state.winner].name + ' hat gewonnen!' : 'Unentschieden, kein Spieler kann mehr ziehen.'}</b>${state.winner && land() ? (ashore(state.winner).length >= TROOPS_TO_WIN ? ' Die Mittelinsel ist erobert.' : ` ${SIDE[OTHER[state.winner]].name} hat keine ${TROOPS_TO_WIN} Einheiten mehr.`) : state.winner && p30() ? ` Endstand ${state.score.blau} : ${state.score.rot} (Blau : Rot).` : state.winner ? ' Ein Schiff ist in den gegnerischen Hafen eingelaufen.' : ''}`;
       btn.hidden = true;
     } else if (isShooting()) {
       const ts = shotTargets();
@@ -1291,7 +1397,7 @@ const MAP = makeMap(boardFor(location.hash));
     document.getElementById('log').innerHTML = logLines().slice(-6).reverse().map(l => `<li>${esc(l)}</li>`).join('');
   }
   // Kann der Spieler am Zug weder ziehen noch feuern, ist automatisch der Gegner dran
-  const mayGo = s => !p30() || state.phase !== 'move' || (state.moved.length < MOVES && !state.moved.includes(s.id));
+  const mayGo = s => s.type !== 'TR' && (!p30() || state.phase !== 'move' || (state.moved.length < MOVES && !state.moved.includes(s.id)));
   // Punkteregeln: Der Zug endet von selbst, wenn weder ein Schiff ziehen noch eines feuern kann
   function settle() {
     if (shotTargets().length) return;
@@ -1301,6 +1407,7 @@ const MAP = makeMap(boardFor(location.hash));
   // Punkte zählen zum Siegstand und als Guthaben zum Bauen; true = Partie gewonnen
   function earn(owner, n, why) {
     state.points[owner] += n;
+    if (land()) { state.log.push(`💰 ${PLAYER[owner]} ${why}: +${pointsText(n)} (Guthaben ${state.points[owner]})`); return false; }
     if (!p30()) { state.log.push(`💰 ${PLAYER[owner]} ${why}: +${n} Punkte (jetzt ${state.points[owner]})`); return false; }
     state.score[owner] += n;
     state.log.push(`🏆 ${PLAYER[owner]} ${why}: +${pointsText(n)} (jetzt ${state.score[owner]} von ${GOAL})`);
@@ -1309,7 +1416,7 @@ const MAP = makeMap(boardFor(location.hash));
     state.log.push(`🏆 ${PLAYER[owner]} hat ${state.score[owner]} Punkte und gewinnt!`);
     return true;
   }
-  const canAct = owner => TYPES.some(t => canPay(owner, t.id)) || state.ships.some(s => s.owner === owner && s.pos && !s.sunk &&
+  const canAct = owner => types().some(t => canPay(owner, t.id)) || state.ships.some(s => s.owner === owner && s.pos && !s.sunk &&
       (reachable(s.pos, rangeOf(s)).some(([r, c]) => occupied(r, c, owner) < MAX_PER_CELL) ||
        state.ships.some(t => t.owner !== owner && !t.sunk && seenBy(t, owner) && inFireRange(s, t))));
   function checkStuck() {
@@ -1321,7 +1428,7 @@ const MAP = makeMap(boardFor(location.hash));
   }
   function render() {
     checkStuck(); renderTreasures(); renderBoardShips(); renderTray('blau'); renderTray('rot'); renderStatus(); renderToken(); renderBuild(); renderAI();
-    document.body.classList.toggle('p30', p30()); document.body.classList.toggle('air', air());
+    document.body.classList.toggle('p30', p30()); document.body.classList.toggle('air', air()); document.body.classList.toggle('land', land()); renderScenario();
     document.body.classList.toggle('setup', state.phase === 'setup');
     if (lensOpen) fillLens();   // zeigt immer den aktuellen Stand
     onlineChanged(); save(); maybeAI();
@@ -1332,11 +1439,12 @@ const MAP = makeMap(boardFor(location.hash));
   let busy = false;   // während Würfel/Animation laufen
   const near = (a, b) => Math.abs(a[0] - b[0]) <= 1 && Math.abs(a[1] - b[1]) <= 1;
   // Schussweite je Typ (Salo): Felder in jede Richtung, auch diagonal, über Inseln hinweg
-  const FIRE_RANGE = { FT: 5, SS: 3, KR: 2, ZR: 1, UB: 1 };
+  const FIRE_RANGE = { FT: 5, SS: 3, KR: 2, ZR: 1, UB: 1, LS: -1, TR: -1 };   // -1 = unbewaffnet
   const dist = (a, b) => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]));
   // Reichweite von sh auf t (Salo): Getauchte U-Boote bekämpfen nur Zerstörer (im selben Feld) und andere U-Boote.
   // Aufgetauchte U-Boote trifft jedes Schiff in seiner normalen Schussweite. -1 = kann nicht treffen
-  const fireReach = (sh, t) => t.type === 'UB' && !isUp(t) && sh.type !== 'UB' ? (sh.type === 'ZR' ? 0 : -1) : FIRE_RANGE[sh.type];
+  // Einheiten an Land: Torpedos treffen sie nicht
+  const fireReach = (sh, t) => t.type === 'TR' && sh.type === 'UB' ? -1 : t.type === 'UB' && !isUp(t) && sh.type !== 'UB' ? (sh.type === 'ZR' ? 0 : -1) : FIRE_RANGE[sh.type];
   const inFireRange = (sh, t) => !!sh.pos && !!t.pos && dist(sh.pos, t.pos) <= fireReach(sh, t);
   // Gegnerische Schiffe im selben oder einem benachbarten Feld (auch diagonal) eines eigenen Schiffes
   // Pro Runde schießt höchstens ein Schiff je Seite: erst der Spieler am Zug,
@@ -1402,9 +1510,11 @@ const MAP = makeMap(boardFor(location.hash));
     state.ships.filter(s => s.owner === state.turn).forEach(refillPlanes);
     repairInHarbor(state.turn);   // Reparatur am Ende jedes eigenen Zuges
     if (!p30()) refuelInHarbor(state.turn);
+    takeTroops(state.turn);
     state.moved = []; state.shots = [];
     state.step = 'move'; state.target = null; state.returnFrom = null; state.shooterId = null;
     state.moveNo++; state.turn = OTHER[state.turn];
+    if (land() && state.moveNo > 1) state.points[state.turn] += INCOME;   // Salo: jede Runde 1 Schatzpunkt, zu Beginn des eigenen Zuges
     if (eco()) state.treasures.forEach((due, i) => {
       const spot = islandAt.get(key(...MAP.treasures[i].map(Math.floor)));
       if (p30() && state.moveNo >= due + 2 * CHEST_STAY) {
@@ -1420,7 +1530,7 @@ const MAP = makeMap(boardFor(location.hash));
   function afterMove(ship) {
     if (p30()) {   // bis zu 3 Schiffe ziehen, dazu feuert jedes Schiff in Schussweite höchstens einmal
       state.moved.push(ship.id);
-      handleTreasure(ship);
+      if (ship.type === 'LS') { takeTroops(ship.owner); landTroops(ship); } else handleTreasure(ship);
       if (state.phase === 'move') settle();
       return;
     }
@@ -1507,11 +1617,23 @@ const MAP = makeMap(boardFor(location.hash));
       <g class="big"><circle cx="292" cy="${ty - 16}" r="32" fill="#c0361a"/><circle cx="266" cy="${ty - 12}" r="24" fill="#ffb020"/><circle cx="282" cy="${ty - 20}" r="15" fill="#fff3c4"/></g>
       ${lbl(n > 1 ? `${n}× ${sh.type}` : visible(sh) ? sh.type + sh.n : sh.type, 74)}${lbl(t.type + t.n, 284)}
       <text class="word" x="180" y="40" text-anchor="middle" font-size="27" font-weight="900" fill="#fff" stroke="#7a1a10" stroke-width="6" paint-order="stroke"></text></svg>`;
-    // über oder unter dem Ziel, damit man es auf der Karte weiter sieht
-    const m = boardFrame(), x = m.a * (X(t.pos[1]) + S / 2) + m.e, top = m.d * Y(t.pos[0]) + m.f, bot = top + m.d * S, w = scene.offsetWidth, h = scene.offsetHeight;
+    placeScene(t.pos);
+  }
+  function placeScene(pos) {   // über oder unter dem Feld, damit man es auf der Karte weiter sieht
+    const m = boardFrame(), x = m.a * (X(pos[1]) + S / 2) + m.e, top = m.d * Y(pos[0]) + m.f, bot = top + m.d * S, w = scene.offsetWidth, h = scene.offsetHeight;
     const bar = document.querySelector('.topbar').getBoundingClientRect().bottom + 6;
     scene.style.left = Math.max(8, Math.min(x - w / 2, innerWidth - w - 8)) + 'px';
     scene.style.top = Math.max(bar, Math.min(top - h - 10 >= bar ? top - h - 10 : bot + 10, innerHeight - h - 8)) + 'px';
+  }
+  function startLanding(ship, unit, foe, c) {   // Truppen gehen an Land, nur in 3D
+    endScene(); hideLens();
+    scene = document.createElement('div'); scene.id = 'scene'; scene.setAttribute('aria-hidden', 'true'); document.body.append(scene);
+    const me = c.side, them = OTHER[me];
+    if (!Kampf3D.start(scene, { kind: 'land', n: 1, from: { type: 'LS', side: me }, to: { type: foe ? 'TR' : 'none', side: them }, onImpact: () => { if (scene) scene.classList.add('impact'); } })) { endScene(); return; }
+    sceneAt = performance.now(); scene.classList.add('real');
+    scene.insertAdjacentHTML('beforeend', `<div class="who"><b class="${me}">LS${ship.n}</b> → Mittelinsel${foe ? ` · <b class="${me}">${c.a[0] + c.a[1]}</b> gegen <b class="${them}">${clashSum(c)}</b>` : ''}</div><div class="word"></div>`);
+    placeScene(ship.pos);
+    sceneResult(c.win ? 'hit' : 'miss', !foe ? 'Gelandet!' : c.win ? 'Landung gelingt!' : 'Abgewehrt!');
   }
   function sceneResult(result, text) { if (scene) { Kampf3D.result(result); scene.querySelector('.word').textContent = text; scene.classList.add(result); } }
   // Flugzeugangriff (Salo): Die Staffel fliegt auf der Karte vom Träger zum Ziel, nach dem Angriff zurück
@@ -1543,14 +1665,15 @@ const MAP = makeMap(boardFor(location.hash));
     } };
   }
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setTimeout(() => Kampf3D.warm(), 1200);   // Grafik vorbereiten, damit der erste Schuss nicht ruckelt
+  const gone = t => t.type === 'TR' ? 'vernichtet!' : 'versenkt!';
   function shoot(raw) {
     const t = state.ships.find(s => s.id === state.target);
     const { sh: shooter, mult, pts, add } = damageFor(t, raw), volley = groupOf(shooter).map(s => s.id);
     const newDamage = (t.damage || 0) + add;
     const sinks = newDamage >= 100 - 1e-9;
-    const hit = add > 0, plane = shooter.type === 'FT', outcome = !hit ? 'daneben' : sinks ? 'versenkt!' : `+${pct(add)} % (jetzt ${pct(newDamage)} %)`;
+    const hit = add > 0, plane = shooter.type === 'FT', outcome = !hit ? 'daneben' : sinks ? gone(t) : `+${pct(add)} % (jetzt ${pct(newDamage)} %)`;
     const who = shooterOwner(), ret = state.step === 'return';
-    const shotLog = where => plane ? `${state.moveNo + 1}. ${PLAYER[who]}: Flugzeuge von ${shooter.type}${shooter.n} aus ${cellName(shooter.pos)} greifen ${t.type}${t.n} in ${cellName(t.pos)} an: ${raw}${lostOf(shooter) ? ` − ${lostOf(shooter)} = ${raw - lostOf(shooter)}` : ''} – ${outcome}` : `${ret || state.shooterId ? '↳' : (state.moveNo + 1) + '.'} ${PLAYER[who]} ${ret ? 'schießt zurück' : 'feuert'} ${where}auf ${t.type}${t.n} in ${cellName(t.pos)}: ${raw} × ${fmt(powerOf(shooter) * 100)} %${mult > 1 ? ` × ${mult} (${mult}× ${shooter.type})` : ''}${bonusOn(shooter, t) > 1 ? ` × ${fmt(bonusOn(shooter, t))} (gegen Flugzeugträger)` : ''} = ${fmt(pts)} Treffer (${t.type} hält ${HP[t.type]}) – ${sinks ? 'versenkt!' : `+${pct(add)} % (jetzt ${pct(newDamage)} %)`}`;
+    const shotLog = where => plane ? `${state.moveNo + 1}. ${PLAYER[who]}: Flugzeuge von ${shooter.type}${shooter.n} aus ${cellName(shooter.pos)} greifen ${t.type}${t.n} in ${cellName(t.pos)} an: ${raw}${lostOf(shooter) ? ` − ${lostOf(shooter)} = ${raw - lostOf(shooter)}` : ''} – ${outcome}` : `${ret || state.shooterId ? '↳' : (state.moveNo + 1) + '.'} ${PLAYER[who]} ${ret ? 'schießt zurück' : 'feuert'} ${where}auf ${t.type}${t.n} in ${cellName(t.pos)}: ${raw} × ${fmt(powerOf(shooter) * 100)} %${mult > 1 ? ` × ${mult} (${mult}× ${shooter.type})` : ''}${bonusOn(shooter, t) > 1 ? ` × ${fmt(bonusOn(shooter, t))} (gegen Flugzeugträger)` : ''} = ${fmt(pts)} Treffer (${t.type} hält ${HP[t.type]}) – ${sinks ? gone(t) : `+${pct(add)} % (jetzt ${pct(newDamage)} %)`}`;
     const place = `mit ${mult > 1 ? `${mult}× ${shooter.type}` : shooter.type + shooter.n} von ${cellName(shooter.pos)} `;
     if (submerged(shooter)) logSecret(who, shotLog(place), shotLog('getaucht ')); else state.log.push(shotLog(place));
     const g = shipLayer.querySelector(`[data-id="${t.id}"]`);
@@ -1581,7 +1704,7 @@ const MAP = makeMap(boardFor(location.hash));
     const word = el('text', { x: cx, y: cy - 16, 'text-anchor': 'middle', 'font-size': 15, 'font-weight': 800,
       fill: sinks ? '#c0261a' : hit ? '#c46a00' : '#1f4f9c', stroke: '#fff', 'stroke-width': 3, 'paint-order': 'stroke', class: 'pop',
       'font-family': 'system-ui, sans-serif' }, fx);
-    word.textContent = sinks ? 'Versenkt!' : hit ? `+${pct(add)} %` : 'Daneben';
+    word.textContent = sinks ? (t.type === 'TR' ? 'Vernichtet!' : 'Versenkt!') : hit ? `+${pct(add)} %` : 'Daneben';
     sceneResult(sinks ? 'sunk' : hit ? 'hit' : 'miss', word.textContent);
     setTimeout(() => {
       fx.remove(); endScene(); endFlight();
@@ -1589,12 +1712,13 @@ const MAP = makeMap(boardFor(location.hash));
         shooter.kills = (shooter.kills || 0) + 1;
         ownLog(shooter, `⭐ ${shooter.type}${shooter.n} hat jetzt ${shooter.kills} ${shooter.kills === 1 ? 'Erfahrungspunkt' : 'Erfahrungspunkte'}${plane ? '' : `: Feuerkraft ${fmt(powerOf(shooter) * 100)} %`}`);
         if (t.cargo) { t.cargo = false; state.log.push(`💰 Der Schatz an Bord von ${t.type}${t.n} geht mit unter.`); }
+        if (t.troop) { t.troop = false; state.log.push(`🪖 Die Einheit an Bord von LS${t.n} geht mit unter.`); }
         t.sunk = true; t.damage = 100; t.pos = null;
       }
       else t.damage = newDamage;
       if (p30()) {
         state.shots.push(...volley); state.step = 'move'; state.target = null;
-        if (!(sinks && earn(who, SINK_POINTS[t.type], `versenkt ${t.type}${t.n}`))) settle();
+        if (!(sinks && earn(who, SINK_POINTS[t.type], t.type === 'TR' ? 'schlägt eine Einheit auf der Insel' : `versenkt ${t.type}${t.n}`))) { checkTroops(); if (state.phase === 'move') settle(); }
       } else endTurn();   // ältere Partien: ein Schuss beendet den Zug
       busy = false; if (afterShot) { const f = afterShot; afterShot = null; f(); } else render();
     }, Math.max(sinks ? 1050 : 850, sceneAt ? sceneAt + Kampf3D.IMPACT * 1000 + (sinks ? 1200 : 800) - performance.now() : 0));
@@ -1642,7 +1766,7 @@ const MAP = makeMap(boardFor(location.hash));
 
   // --- Schätze und Schiffbau (Salo) --------------------------------------------
   // Wer seinen Zug direkt neben einer Schatztruhe beendet, lädt sie ein. Im eigenen Hafen bringt sie Punkte, mit denen neue Schiffe bezahlt werden.
-  const TREASURE_POINTS = 5, COST = { UB: 3, ZR: 3, KR: 5, SS: 10, FT: 10 };
+  const TREASURE_POINTS = 5, COST = { UB: 3, ZR: 3, KR: 5, SS: 10, FT: 10, LS: 4 };   // Salo: Landungsschiff 4
   const treasureRounds = () => p30() ? 50 : 20;   // Salo
   const MAX_FLEET = 30;   // Obergrenze je Spieler, versenkte eingerechnet
   const chestEnd = i => state.treasures[i] + 2 * CHEST_STAY;   // Punkteregeln: ab diesem Halbzug ist der Schatz wieder weg
@@ -1661,10 +1785,70 @@ const MAP = makeMap(boardFor(location.hash));
       if (submerged(ship)) logSecret(ship.owner, full, '💰 Ein getauchtes U-Boot hat einen Schatz geholt.'); else state.log.push(full);
     }
   }
+  // --- Insel erobern (Salo): Landungsschiffe holen je eine Einheit im eigenen Hafen und setzen sie an der Mittelinsel von selbst ab ------
+  const ashore = owner => state.ships.filter(s => s.owner === owner && s.type === 'TR' && s.pos);
+  const aboard = owner => state.ships.filter(s => s.owner === owner && s.troop && s.pos).length;
+  const besideIsland = cell => midIsland.some(c => dist(c, cell) === 1);
+  const islandDist = cell => seaDist('insel', Array.from({ length: N * N }, (_, k) => [Math.floor(k / N), k % N]).filter(c => besideIsland(c) && !islandAt.has(key(...c))), cell);
+  function takeTroops(owner) {
+    if (!land()) return;
+    for (const s of state.ships) if (s.owner === owner && s.type === 'LS' && !s.troop && inHarbor(s) && state.troops[owner] > 0) {
+      s.troop = true; state.troops[owner]--;
+      state.log.push(`🪖 ${SIDE[owner].name}: Eine Einheit geht an Bord von LS${s.n} (noch ${state.troops[owner]} im Hafen)`);
+    }
+  }
+  function winLand(owner, why) {
+    state.phase = 'over'; state.winner = owner; state.step = 'move'; state.target = null; state.shooterId = null;
+    state.log.push(`🏆 ${PLAYER[owner]} ${why}`);
+  }
+  // Wer keine 2 Einheiten mehr hat, kann die Insel nicht mehr erobern: Dann gewinnt der andere
+  function checkTroops() {
+    if (!land() || state.phase === 'over') return;
+    for (const o of ['blau', 'rot']) if (ashore(o).length + aboard(o) + state.troops[o] < TROOPS_TO_WIN) { winLand(OTHER[o], `gewinnt: ${SIDE[o].name} hat keine ${TROOPS_TO_WIN} Einheiten mehr.`); return; }
+  }
+  function landTroops(ship) {
+    if (!land() || !ship.troop || !besideIsland(ship.pos)) return;
+    ship.troop = false;
+    const me = ship.owner, foe = ashore(OTHER[me])[0], n = 1 + Math.max(0, ...state.ships.filter(s => s.owner === me && s.type === 'TR').map(s => s.n));
+    // Platz auf der Insel: das freie Feld, das dem Landungsschiff am nächsten liegt
+    const cell = midIsland.filter(c => !shipsAt(...c).some(s => s !== foe)).sort((a, b) => Math.hypot(a[0] - ship.pos[0], a[1] - ship.pos[1]) - Math.hypot(b[0] - ship.pos[0], b[1] - ship.pos[1]))[0];
+    const unit = { id: `${me}-TR-${n}`, owner: me, type: 'TR', n, pos: [...cell], damage: 0 };
+    state.ships.push(unit);
+    const c = { no: (state.clash ? state.clash.no : 0) + 1, side: me, ship: ship.id, unit: unit.id, foe: null, a: null, d: null, win: true };
+    if (foe) {   // Kampf: 2 Würfel gegen 2 Würfel, je nach Stärke; wer schon oben ist, hat 10 % Bonus
+      c.foe = foe.id; c.a = [d6(), d6()]; c.d = [d6(), d6()]; c.str = Math.round(100 - (foe.damage || 0));
+      const att = c.a[0] + c.a[1], def = (c.d[0] + c.d[1]) * DEFENCE * c.str / 100;
+      c.win = att > def + 1e-9;
+      const [up, down] = c.win ? [unit, foe] : [foe, unit];
+      down.sunk = true; down.pos = null; down.damage = 100; up.damage = Math.min(90, (up.damage || 0) + FIGHT_LOSS);
+      state.log.push(`⚔️ Kampf auf der Insel: ${SIDE[me].name} landet und würfelt ${att}, ${SIDE[OTHER[me]].name} verteidigt mit ${clashSum(c)}. ${SIDE[up.owner].name} gewinnt.`);
+      earn(up.owner, SINK_POINTS.TR, 'schlägt eine Einheit');
+    } else state.log.push(`🪖 ${SIDE[me].name}: LS${ship.n} setzt eine Einheit auf der Mittelinsel ab (${ashore(me).length} von ${TROOPS_TO_WIN})`);
+    state.clash = c;
+    if (ashore(me).length >= TROOPS_TO_WIN) winLand(me, `hat ${TROOPS_TO_WIN} Einheiten auf der Mittelinsel und gewinnt!`); else checkTroops();
+    showClash(c);
+  }
+  const clashSum = c => `${c.d[0] + c.d[1]} × 1,1${c.str < 100 ? ` × ${c.str} %` : ''} = ${fmt((c.d[0] + c.d[1]) * DEFENCE * c.str / 100)}`;
+  // Landung und Kampf zeigen; der Spielstand steht da schon fest
+  function showClash(c) {
+    const ship = state.ships.find(s => s.id === c.ship), unit = state.ships.find(s => s.id === c.unit), foe = state.ships.find(s => s.id === c.foe);
+    if (!ship || !unit) return;
+    if (c.foe) {
+      showDie(die1, c.a[0]); showDie(die2, c.a[1]);
+      document.getElementById('diceSum').textContent = c.a[0] + c.a[1];
+      document.getElementById('diceDetail').textContent = `Landung gegen ${clashSum(c)} → ${c.win ? 'Landung gelingt' : 'abgewehrt'}`;
+    }
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    busy = true; startLanding(ship, unit, foe, c);
+    setTimeout(() => {
+      busy = false; endScene(); render();
+      if (net && net.pending) { const next = net.pending; net.pending = null; adopt(next); }   // inzwischen kam der nächste Schritt an
+    }, sceneAt ? 2100 : 300);
+  }
   // Neue Schiffe erscheinen im eigenen Hafen; ist er voll, im Heimatgebiet
   const buildCell = owner => [...MAP.harbors[owner], ...(owner === 'blau' ? MAP.homeBlue : MAP.homeRed)]
     .find(([r, c]) => occupied(r, c, owner) < MAX_PER_CELL);
-  const canPay = (owner, type) => eco() && (type !== 'FT' || air()) && state.points[owner] >= COST[type] && fleetOf(owner) < MAX_FLEET && !!buildCell(owner);
+  const canPay = (owner, type) => eco() && types().some(t => t.id === type) && state.points[owner] >= COST[type] && fleetOf(owner) < MAX_FLEET && !!buildCell(owner);
   const mayBuild = () => eco() && state.phase === 'move' && canMoveNow() && !busy;
   function buildShip(type) {
     const owner = state.turn;
@@ -1673,6 +1857,7 @@ const MAP = makeMap(boardFor(location.hash));
     const [r, c] = buildCell(owner), ship = { id: `${owner}-${type}-${n}`, owner, type, n, pos: [r, c] };
     state.points[owner] -= COST[type]; state.ships.push(ship);
     state.log.push(`🏗️ ${PLAYER[owner]} baut ${shipName(ship)} für ${COST[type]} Punkte (Rest ${state.points[owner]})`);
+    if (type === 'LS') takeTroops(owner);
     return ship;
   }
   const buildBtn = document.getElementById('buildBtn'), buildBox = document.getElementById('build');
@@ -1682,11 +1867,11 @@ const MAP = makeMap(boardFor(location.hash));
     if (!on) { buildBox.hidden = true; return; }
     const mine = !locked() && state.turn === me && mayBuild(), have = state.points[me];
     buildBtn.querySelector('.n').textContent = have;
-    buildBtn.classList.toggle('primary', mine && TYPES.some(t => canPay(me, t.id)));
+    buildBtn.classList.toggle('primary', mine && types().some(t => canPay(me, t.id)));
     buildBtn.setAttribute('aria-label', `Schiff bauen, ${pointsText(have)}`);
     document.getElementById('buildInfo').innerHTML = `<b>${SIDE[me].name} hat ${pointsText(have)}.</b> ` +
       (mine ? 'Das neue Schiff erscheint sofort in deinem Hafen. Bauen kostet keinen Zug.' : p30() ? 'Bauen geht, wenn du am Zug bist.' : 'Bauen geht, wenn du am Zug bist, bevor du ein Schiff ziehst.');
-    document.getElementById('buildList').innerHTML = TYPES.filter(t => t.id !== 'FT' || air()).map(t =>
+    document.getElementById('buildList').innerHTML = types().map(t =>
       `<button data-build="${t.id}"${mine && canPay(me, t.id) ? '' : ' disabled'}>${shipSvg({ owner: me, type: t.id, pos: null })}<b>${t.name}</b><span>${COST[t.id]} Punkte</span></button>`).join('');
   }
   // Klappfelder der oberen Leiste: höchstens eines offen, Klick daneben oder Esc schließt
@@ -1810,7 +1995,7 @@ const MAP = makeMap(boardFor(location.hash));
     putHtml(lens.querySelector('.title'), `Feld ${colName(c)}${r + 1}${can ? ` <small>· ${can}</small>` : ''}`);
     lensSvg.classList.toggle('can', !!can);
     putHtml(lens.querySelector('ul'), here.map((s, i) =>
-      `<li data-id="${s.id}"${uses[i] ? ' class="can"' : ''}><i style="background:${SIDE_FILL[s.owner]}"></i>${s.type}${s.n} · ${shipName(s)} (${SIDE[s.owner].name})${s.damage ? ` · <b style="color:#c46a00">${pct(s.damage)} % beschädigt</b>` + (inHarbor(s) ? ' · im Hafen' : '') : ''}${p30() ? '' : ` · ⛽ ${fuelOf(s)}`}${s.type === 'FT' ? ` · ✈️ Flugzeugwert ${planeValue(s)}` : ''}${s.kills ? ` · ⭐ ${s.kills} Erfahrung${s.type === 'FT' ? '' : ` (Feuerkraft ${fmt(powerOf(s) * 100)} %)`}` : ''}${s.cargo ? ' · 💰 Schatz an Bord' : ''}${p30() && s.owner === state.turn && state.moved.includes(s.id) ? ' · ✓ gefahren' : ''}${hasShot(s) ? ' · ✹ hat gefeuert' : ''}${s.refuel ? ` (tankt ${s.refuel}/${REFUEL_ROUNDS})` : ''}${s.type === 'UB' ? (submerged(s) ? ' · getaucht, für den Gegner unsichtbar' : isUp(s) ? ' · aufgetaucht, sichtbar' : ' · getaucht, vom Zerstörer entdeckt') : ''}</li>`).join(''));
+      `<li data-id="${s.id}"${uses[i] ? ' class="can"' : ''}><i style="background:${SIDE_FILL[s.owner]}"></i>${s.type}${s.n} · ${shipName(s)} (${SIDE[s.owner].name})${s.type === 'LS' ? (s.troop ? ' · 1 Einheit an Bord' : ' · leer') : ''}${s.damage ? ` · <b style="color:#c46a00">${pct(s.damage)} % ${s.type === 'TR' ? 'geschwächt' : 'beschädigt'}</b>` + (inHarbor(s) ? ' · im Hafen' : '') : ''}${p30() ? '' : ` · ⛽ ${fuelOf(s)}`}${s.type === 'FT' ? ` · ✈️ Flugzeugwert ${planeValue(s)}` : ''}${s.kills ? ` · ⭐ ${s.kills} Erfahrung${s.type === 'FT' ? '' : ` (Feuerkraft ${fmt(powerOf(s) * 100)} %)`}` : ''}${s.cargo ? ' · 💰 Schatz an Bord' : ''}${p30() && s.owner === state.turn && state.moved.includes(s.id) ? ' · ✓ gefahren' : ''}${hasShot(s) ? ' · ✹ hat gefeuert' : ''}${s.refuel ? ` (tankt ${s.refuel}/${REFUEL_ROUNDS})` : ''}${s.type === 'UB' ? (submerged(s) ? ' · getaucht, für den Gegner unsichtbar' : isUp(s) ? ' · aufgetaucht, sichtbar' : ' · getaucht, vom Zerstörer entdeckt') : ''}</li>`).join(''));
   }
   function openLens(cell) {
     hideLens(); lensCell = cell; lensOpen = true; lensGap = Infinity;
@@ -1840,7 +2025,7 @@ const MAP = makeMap(boardFor(location.hash));
   // --- Ziehen und Ablegen (nur Blau, Testmodus) ---------------------------------
   let dragging = null;
   const trayOf = owner => document.getElementById('tray-' + owner);
-  const whyDone = ship => state.moved.includes(ship.id) ? `${ship.type}${ship.n} ist in diesem Zug schon gefahren` : `in diesem Zug sind schon ${MOVES} Schiffe gefahren`;
+  const whyDone = ship => ship.type === 'TR' ? 'Einheiten halten die Insel und ziehen nicht' : state.moved.includes(ship.id) ? `${ship.type}${ship.n} ist in diesem Zug schon gefahren` : `in diesem Zug sind schon ${MOVES} Schiffe gefahren`;
   function whyNot(ship, cell) {  // null = erlaubt, sonst Begründung
     if (!cell) return 'außerhalb';
     const [r, c] = cell;
@@ -2028,7 +2213,7 @@ const MAP = makeMap(boardFor(location.hash));
     if (busy || (net && (!net.side || net.old)) || !confirmNew()) return;
     openPanel(null);
     const { ai, rev, stamp } = state; selected = null; showTargets(null);
-    state = freshState(); state.ai = ai;
+    state = net ? freshState(COUNT, true, true, true, land()) : newState(); state.ai = ai;
     if (!net && N !== boardFor('#neu')) { state.size = BOARD; save(); location.reload(); return; }   // neue Partie auf dem kleinen Feld
     if (net) { state.rev = rev || 0; state.stamp = stamp; net.force = true; }   // neue Partie gilt für beide
     render();
@@ -2065,7 +2250,7 @@ const MAP = makeMap(boardFor(location.hash));
     if (state.phase !== 'setup' || state.ships.some(s => s.owner === state.turn && !s.pos)) return;
     state.log.push(`${PLAYER[state.turn]} hat aufgestellt.`);
     if (state.turn === 'blau') state.turn = 'rot';
-    else { state.phase = 'move'; state.turn = 'blau'; }
+    else { state.phase = 'move'; state.turn = 'blau'; takeTroops('blau'); takeTroops('rot'); }
     render();
   });
   document.getElementById('coordToggle').addEventListener('change', e =>
@@ -2120,10 +2305,10 @@ const MAP = makeMap(boardFor(location.hash));
         }
         const d = damageFor(t, sum), less = gun.type === 'FT' ? lostOf(gun) : 0;
         if (less) document.getElementById('diceSum').textContent = sum - less;
-        if (d.sh.type === 'FT') document.getElementById('diceDetail').textContent = `${a} + ${b}${less ? ` − ${less}` : ''} · ✈️ ${flak.length ? `${flak.length} abgeschossen` : 'Flugzeuge'} → ` + (!d.add ? 'daneben' : (t.damage || 0) + d.add >= 100 ? 'versenkt!' : `+${d.add} %`);
+        if (d.sh.type === 'FT') document.getElementById('diceDetail').textContent = `${a} + ${b}${less ? ` − ${less}` : ''} · ✈️ ${flak.length ? `${flak.length} abgeschossen` : 'Flugzeuge'} → ` + (!d.add ? 'daneben' : (t.damage || 0) + d.add >= 100 ? gone(t) : `+${d.add} %`);
         else document.getElementById('diceDetail').textContent = `${a} + ${b} · × ${fmt(powerOf(d.sh) * 100)} % ${d.sh.type}` +
           (d.mult > 1 ? ` × ${d.mult}` : '') + (bonusOn(d.sh, t) > 1 ? ` × ${fmt(bonusOn(d.sh, t))}` : '') + ` = ${fmt(d.pts)} Treffer → ` +
-          ((t.damage || 0) + d.add >= 100 - 1e-9 ? 'versenkt!' : `+${pct(d.add)} %`);
+          ((t.damage || 0) + d.add >= 100 - 1e-9 ? gone(t) : `+${pct(d.add)} %`);
       } else document.getElementById('diceDetail').textContent = `${a} + ${b}`;
       state.lastRoll = [a, b];
       if (shooting && fly) { const t = state.ships.find(s => s.id === state.target); startScene(pickShooter(t), t, !!forced, flak.length); }
@@ -2214,13 +2399,13 @@ const MAP = makeMap(boardFor(location.hash));
     aiTimer = setTimeout(() => { aiTimer = null; if (aiActive() && !busy && !dragging) aiStep(); }, p30() ? 500 : 900);
   }
   const cheb = (a, b) => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]));
-  const aiShips = () => state.ships.filter(s => s.owner === AI_SIDE && s.pos);
+  const aiShips = () => state.ships.filter(s => s.owner === AI_SIDE && s.pos && s.type !== 'TR');
   const foeShips = () => state.ships.filter(s => s.owner !== AI_SIDE && s.pos && seenBy(s, AI_SIDE));   // der Computer kennt getauchte U-Boote nicht
-  const TYPE_VALUE = { FT: 5, SS: 4, KR: 3, ZR: 2, UB: 1 };
+  const TYPE_VALUE = { FT: 5, SS: 4, KR: 3, ZR: 2, UB: 1, LS: 3, TR: 6 };
   // bestes Ziel: das am stärksten beschädigte, dann das wertvollste
   // Ziel mit dem größten erwarteten Erfolg (Durchschnittswurf 7): versenkbar zuerst, dann meister Schaden
   const aiScore = t => { const after = (t.damage || 0) + damageFor(t, 7).add;
-                         return (after >= 100 ? 1000 + TYPE_VALUE[t.type] * 10 : Math.min(100, after)) + (t.cargo ? 15 : 0) + TYPE_VALUE[t.type]; };
+                         return (after >= 100 ? 1000 + TYPE_VALUE[t.type] * 10 : Math.min(100, after)) + (t.cargo ? 15 : 0) + (t.troop ? 60 - 5 * Math.min(8, islandDist(t.pos)) : t.type === 'TR' ? 50 : 0) + TYPE_VALUE[t.type]; };
   const bestTarget = list => list.slice().sort((a, b) => aiScore(b) - aiScore(a))[0];
   function aiFire(t) {
     if (state.step === 'move') state.step = 'shoot';
@@ -2317,22 +2502,37 @@ const MAP = makeMap(boardFor(location.hash));
     if (!state.moved.length) aiShips().filter(s => s.type === 'UB' && !s.damage).forEach(s => {   // fern vom Gegner aufgetaucht und schnell
       s.surfaced = !foeShips().some(f => cheb(f.pos, s.pos) <= 5);
     });
-    for (const type of ['SS', 'KR', 'ZR']) while (buildShip(type));
+    if (land()) {   // Landungsschiffe zuerst, das übrige Guthaben in Kriegsschiffe
+      while (state.troops[AI_SIDE] > 0 && aiShips().filter(s => s.type === 'LS').length < 3 && buildShip('LS'));
+      if (!state.troops[AI_SIDE] || aiShips().filter(s => s.type === 'LS').length >= 3) while (buildShip('KR'));
+    } else for (const type of ['SS', 'KR', 'ZR']) while (buildShip(type));
     const ts = shotTargets(), foes = foeShips();
     const killable = ts.filter(t => (t.damage || 0) + damageFor(t, 7).add >= 100);
     if (killable.length) return aiFire(bestTarget(killable));
     const fit = aiShips().filter(mayGo);
+    if (land()) for (const s of fit.filter(s => s.type === 'LS')) {   // mit Truppen zur Insel, leer zurück in den Hafen
+      if (!s.troop && (inHarbor(s) || !state.troops[AI_SIDE])) continue;
+      const way = cell => s.troop ? islandDist(cell) : harborDist(AI_SIDE, cell);
+      const danger = cell => foes.filter(f => cheb(f.pos, cell) <= fireReach(f, s)).length;
+      const m = bestMove(s, cell => -way(cell) - .12 * danger(cell) + Math.random() * .05);
+      if (!m || way(m.cell) >= way(s.pos)) continue;
+      // erst Kriegsschiffe an die Insel, sonst fährt der Kahn allein ins Feuer; das Absetzen selbst geht immer vor
+      const lands = s.troop && way(m.cell) === 0, guards = aiShips().filter(o => FIRE_RANGE[o.type] > 0 && !(o.damage >= 40) && islandDist(o.pos) <= 2).length;
+      const alarm = foes.some(f => f.troop && islandDist(f.pos) <= 4);
+      if (lands || state.moved.length >= 2 || (guards >= 5 && !alarm)) return aiMove(s, m.cell);
+    }
+    const boats = land() ? foes.filter(f => f.troop) : [];
     // Schatz oder schweren Schaden in den Hafen bringen
     const home = s => harborDist(AI_SIDE, s.pos);
-    for (const s of fit.filter(s => (s.cargo || s.damage >= 40 || lostOf(s) >= 2) && !inHarbor(s)).sort((a, b) => !!b.cargo - !!a.cargo || (b.damage || 0) - (a.damage || 0))) {
+    for (const s of fit.filter(s => s.type !== 'LS' && (s.cargo || s.damage >= 40 || lostOf(s) >= 2) && !inHarbor(s)).sort((a, b) => !!b.cargo - !!a.cargo || (b.damage || 0) - (a.damage || 0))) {
       const m = bestMove(s, cell => -harborDist(AI_SIDE, cell) - .3 * foes.filter(f => cheb(f.pos, cell) <= fireReach(f, s)).length);
       if (m && m.score > -home(s)) return aiMove(s, m.cell);
     }
     // sonst dorthin, wo ein Schiff am meisten bewirkt; wer schon gut steht, bleibt
     const chests = eco() && !aiShips().some(s => s.cargo) ? MAP.treasures.map((_, i) => i).filter(treasureAt) : [];
     const toChest = cell => Math.min(...chests.map(i => treasureDist(i, cell)));
-    const ready = fit.filter(s => !(inHarbor(s) && s.damage > 0) && !(s.damage >= 40) && lostOf(s) < 2);
-    const fetcher = chests.length ? aiShips().filter(s => RANGE[s.type] > 2 && !crippled(s)).sort((a, b) => toChest(a.pos) - toChest(b.pos))[0] : null;
+    const ready = fit.filter(s => s.type !== 'LS' && !(inHarbor(s) && s.damage > 0) && !(s.damage >= 40) && lostOf(s) < 2);
+    const fetcher = chests.length ? aiShips().filter(s => s.type !== 'LS' && RANGE[s.type] > 2 && !crippled(s)).sort((a, b) => toChest(a.pos) - toChest(b.pos))[0] : null;
     let best = null;
     for (const s of ready) {
       const value = cell => {
@@ -2340,7 +2540,9 @@ const MAP = makeMap(boardFor(location.hash));
         const adj = foes.filter(f => cheb(f.pos, cell) <= fireReach(s, f));
         const same = shipsAt(...cell).filter(o => o.owner === s.owner && o.type === s.type && o !== s).length;
         return (adj.length ? 10 + Math.max(...adj.map(f => f.damage || 0)) / 10 - adj.length + same * 3 : -d + same * .8)
-          - .05 * harborDist(OTHER[AI_SIDE], cell) + (s === fetcher ? 25 - 1.5 * toChest(cell) : 0);
+          - .05 * harborDist(OTHER[AI_SIDE], cell) + (s === fetcher ? 25 - 1.5 * toChest(cell) : 0)
+          + (land() ? Math.max(0, ...adj.map(f => f.troop ? 9 : f.type === 'TR' ? 8 : 0)) - 1.6 * Math.max(0, islandDist(cell) - 1)
+            - Math.min(8, ...boats.map(f => Math.max(0, cheb(f.pos, cell) - fireReach(s, f)))) : 0);   // Insel sichern, Landungen abwehren
       };
       const m = bestMove(s, cell => value(cell) + Math.random() * .3), gain = m ? m.score - value(s.pos) : 0;
       if (gain > .4 && (!best || gain > best.gain)) best = { ship: s, cell: m.cell, gain };
@@ -2359,6 +2561,27 @@ const MAP = makeMap(boardFor(location.hash));
     }
     return best;
   }
+  // Gewinnszenario (Salo): Listenfeld. Während Blau aufstellt, steht es oben in der Leiste und gilt sofort, danach im Menü für die nächste Partie.
+  const scenario = document.getElementById('scenario'), scenarioBox = document.getElementById('scenarioBox');
+  const canSwitch = () => state.phase === 'setup' && state.turn === 'blau' && !(net && (net.old || net.side !== 'blau' || net.met || state.rev > 0));
+  function renderScenario() {
+    const now = canSwitch(), spot = now ? document.getElementById('scenarioSpot') : document.getElementById('menu');
+    if (scenarioBox.parentNode !== spot) { if (now) spot.append(scenarioBox); else spot.insertBefore(scenarioBox, document.getElementById('zoomBtn')); }
+    scenarioBox.firstElementChild.textContent = now ? 'Gewinnszenario' : 'Nächste Partie:';
+    const value = (now ? land() : wantLand()) ? 'insel' : 'punkte';
+    if (scenario.value !== value) scenario.value = value;
+  }
+  scenario.addEventListener('change', () => {
+    const now = canSwitch(); store.set(SCENARIO, scenario.value);
+    if (!now || wantLand() === land()) return;
+    if (net) { location.hash = 'neu'; setTimeout(() => { info.textContent = 'Neues Szenario, neuer Link: Bitte diesen verschicken.'; }, 400); return; }
+    const had = state.ships, ai = state.ai;
+    selected = null; choices = []; showTargets(null); hideLens();
+    state = newState(); state.ai = ai;
+    for (const s of state.ships) { const o = had.find(x => x.id === s.id); if (o && s.type !== 'LS') s.pos = o.pos; }   // schon aufgestellte Schiffe behalten ihren Platz
+    render();
+    info.textContent = land() ? 'Insel erobern: Bring 2 Einheiten mit Landungsschiffen auf die Mittelinsel.' : 'Punkte sammeln: Wer zuerst 40 Punkte hat, gewinnt.';
+  });
   const aiBtn = document.getElementById('aiToggle');
   function renderAI() {
     aiBtn.hidden = !!net;
@@ -2369,8 +2592,8 @@ const MAP = makeMap(boardFor(location.hash));
 
   document.getElementById('gateRot').textContent = cellName(MAP.gates.rot);
   // Schiffstabelle in den Regeln
-  document.getElementById('weightsBody').innerHTML = TYPES.map(t => `<tr${t.id === 'FT' ? ' class="airnew"' : ''}><td>${t.name}</td><td>${t.id === 'FT' ? 'Flugzeuge' : fmt(POWER[t.id] * 100) + ' %'}</td>
-    <td>${HP[t.id]}</td><td>${FIRE_RANGE[t.id]} ${FIRE_RANGE[t.id] === 1 ? 'Feld' : 'Felder'}</td><td>${RANGE[t.id]} ${RANGE[t.id] === 1 ? 'Feld' : 'Felder'}${t.id === 'UB' ? ', aufgetaucht 2' : ''}</td></tr>`).join('');
+  document.getElementById('weightsBody').innerHTML = TYPES.map(t => `<tr${t.id === 'FT' ? ' class="airnew"' : t.id === 'LS' ? ' class="landnew"' : ''}><td>${t.name}</td><td>${t.id === 'FT' ? 'Flugzeuge' : t.id === 'LS' ? 'keine' : fmt(POWER[t.id] * 100) + ' %'}</td>
+    <td>${HP[t.id]}</td><td>${FIRE_RANGE[t.id] < 0 ? '–' : `${FIRE_RANGE[t.id]} ${FIRE_RANGE[t.id] === 1 ? 'Feld' : 'Felder'}`}</td><td>${RANGE[t.id]} ${RANGE[t.id] === 1 ? 'Feld' : 'Felder'}${t.id === 'UB' ? ', aufgetaucht 2' : ''}</td></tr>`).join('');
   // --- Online zu zweit ----------------------------------------------------------
   // Der Link enthält hinter dem # einen Zufallsschlüssel. Daraus entstehen das "Postfach" und die
   // Verschlüsselung (AES-GCM); der Teil hinter # wird nie an einen Server gesendet.
@@ -2450,21 +2673,23 @@ const MAP = makeMap(boardFor(location.hash));
   }
 
   // Fremde Daten nie ungeprüft übernehmen: nur bekannte Schiffe, Zahlen und Felder
-  const onlineFresh = () => freshState({ ...COUNT, ZR: net ? net.zr : COUNT.ZR }, net ? net.eco : true, net ? net.p30 : true, net ? net.air : true);
+  const onlineFresh = () => freshState({ ...COUNT, ZR: net ? net.zr : COUNT.ZR }, net ? net.eco : true, net ? net.p30 : true, net ? net.air : true, land());
   function cleanShips(list) {
     const num = (v, max) => Math.max(0, Math.min(max, Number(v) || 0));
     const base = onlineFresh().ships, ids = new Set(base.map(s => s.id));
     // gebaute Schiffe: nur in Partien mit Schiffbau, nur bekannte Typen, höchstens MAX_FLEET je Spieler
     if (eco() && Array.isArray(list)) for (const y of list) {
-      const m = y && /^(blau|rot)-(FT|SS|KR|ZR|UB)-([1-9]\d?)$/.exec(y.id);
-      if (!m || (m[2] === 'FT' && !air()) || ids.has(y.id) || base.filter(s => s.owner === m[1]).length >= MAX_FLEET) continue;
+      const m = y && /^(blau|rot)-(FT|SS|KR|ZR|UB|LS|TR)-([1-9]\d?)$/.exec(y.id);
+      if (!m || (m[2] === 'FT' && !air()) || (/LS|TR/.test(m[2]) && !land()) || ids.has(y.id)) continue;
+      if (m[2] === 'TR' ? Number(m[3]) > TROOPS : base.filter(s => s.owner === m[1] && s.type !== 'TR').length >= MAX_FLEET) continue;
       ids.add(y.id); base.push({ id: y.id, owner: m[1], type: m[2], n: Number(m[3]), pos: null });
     }
     return base.map(s => {
       const x = Array.isArray(list) && list.find(y => y && y.id === s.id);
       if (!x) throw new Error('Schiff fehlt');
       const p = x.pos;
-      if (Array.isArray(p) && p.length === 2 && p.every(v => Number.isInteger(v) && v >= 0 && v < N) && !islandAt.has(key(...p))) s.pos = [p[0], p[1]];
+      if (Array.isArray(p) && p.length === 2 && p.every(v => Number.isInteger(v) && v >= 0 && v < N) && (s.type === 'TR' ? midIsland.some(c => c[0] === p[0] && c[1] === p[1]) : !islandAt.has(key(...p)))) s.pos = [p[0], p[1]]; else s.pos = null;
+      if (s.type === 'LS' && x.troop && s.pos) s.troop = true;
       if (x.sunk) { s.sunk = true; s.pos = null; }
       s.damage = num(x.damage, 100); s.fuel = Math.round(num(x.fuel ?? FUEL_MAX, FUEL_MAX)); s.refuel = Math.round(num(x.refuel, REFUEL_ROUNDS));
       s.movedThisTurn = !!x.movedThisTurn; if (s.type === 'UB' && x.surfaced) s.surfaced = true;
@@ -2493,6 +2718,12 @@ const MAP = makeMap(boardFor(location.hash));
       for (const o of ['blau', 'rot']) f.score[o] = int(x.score && x.score[o], 999);
       f.moved = ownIds(x.moved, f.turn).slice(0, MOVES);
       f.shots = ownIds(x.shots, f.turn);
+    }
+    if (f.land) {
+      for (const o of ['blau', 'rot']) f.troops[o] = int(x.troops && x.troops[o], TROOPS);
+      const c = x.clash, two = d => Array.isArray(d) && d.length === 2 && d.every(v => Number.isInteger(v) && v >= 1 && v <= 6);
+      if (c && ids.includes(c.ship) && ids.includes(c.unit) && (!c.foe || (ids.includes(c.foe) && two(c.a) && two(c.d))))
+        f.clash = { no: int(c.no, 999), side: one(c.side, ['blau', 'rot'], 'blau'), ship: c.ship, unit: c.unit, foe: c.foe || null, a: c.foe ? [...c.a] : null, d: c.foe ? [...c.d] : null, str: int(c.str, 100), win: !!c.win };
     }
     f.log = (Array.isArray(x.log) ? x.log : []).slice(-30).map(l => String(l).slice(0, 900));
     f.rev = Math.max(0, Math.min(1e9, Math.floor(Number(x.rev) || 0))); f.stamp = String(x.stamp || '').slice(0, 40);
@@ -2570,9 +2801,11 @@ const MAP = makeMap(boardFor(location.hash));
     const finish = () => {
       if (net !== me) return;
       const later = me.pending && newer(me.pending, next) ? me.pending : null;   // inzwischen kam schon der nächste Schritt
+      const landed = next.clash && next.clash.side !== me.side && next.clash.no > (state.clash ? state.clash.no : 0) && state.phase === 'move' && !document.hidden ? next.clash : null;
       me.pending = null; state = next; me.sent = fingerprint(); me.mayWrite = !onlineWait();
       selected = null; choices = []; showTargets(null);
       if (dragging) { dragging.ghost.remove(); dragging = null; }
+      if (landed) showClash(landed);
       render(); renderOnline();
       if (later) adopt(later);
     };
@@ -2599,7 +2832,7 @@ const MAP = makeMap(boardFor(location.hash));
   function renderOnline() {
     let html = '', chip = null;
     if (net && !net.side) {
-      html = `<b>Du bist zu einer Seeschlacht eingeladen!</b>
+      html = `<b>Du bist zu einer Seeschlacht eingeladen!</b>${net.old ? '' : ` Gewinnszenario: ${net.land ? 'Insel erobern' : 'Punkte sammeln'}.`}
         <div class="row"><button id="joinRot" class="primary">Als Rot mitspielen</button>
         <button id="joinBlau">Ich bin Blau und wechsle nur das Gerät</button></div>`;
     } else if (net) {
@@ -2659,10 +2892,10 @@ const MAP = makeMap(boardFor(location.hash));
     render(); renderOnline(); hello(true);
   }
   // Der Link nennt die Flotte, damit angefangene Partien nach einer Regeländerung weiterlaufen
-  const NEW_KIND = 'traeger' + COUNT.ZR;
+  const POINTS_KIND = 'traeger' + COUNT.ZR, LAND_KIND = 'landung' + COUNT.ZR, newKind = () => wantLand() ? LAND_KIND : POINTS_KIND;
   const ZR_OF = kind => kind === 'spiel' ? 2 : kind === 'partie' ? 5 : Number(kind.match(/\d+$/)[0]);
   async function openGame(kind, id) {
-    const me = net = { id, hash: kind + '=' + id, zr: ZR_OF(kind), eco: /^(schatz|gross|punkte|traeger)/.test(kind), p30: /^(punkte|traeger)/.test(kind), air: /^traeger/.test(kind), old: kind !== NEW_KIND, side: null, links: [], key: null, mayWrite: false, sent: '' };
+    const me = net = { id, hash: kind + '=' + id, zr: ZR_OF(kind), eco: /^(schatz|gross|punkte|traeger|landung)/.test(kind), p30: /^(punkte|traeger|landung)/.test(kind), air: /^(traeger|landung)/.test(kind), land: kind === LAND_KIND, old: kind !== POINTS_KIND && kind !== LAND_KIND, side: null, links: [], key: null, mayWrite: false, sent: '' };
     STORE = 'seeschlacht-online-' + id;
     state = onlineFresh();
     try { const saved = JSON.parse(store.get(STORE)); if (saved) { state = cleanState(saved); } } catch {}
@@ -2699,15 +2932,15 @@ const MAP = makeMap(boardFor(location.hash));
     clearInterval(net.tick); net.links.forEach(l => l.mq.close());
     net = null; document.title = 'Seeschlacht';
   }
-  // Link öffnen: #traeger6=… = Partie nach Punkteregeln mit Flugzeugträger und 6 Zerstörern (älter: #punkte6=… ohne Träger, #gross6=… auf 20 × 20, auf 14 × 14: #schatz6=…, ohne Schätze: #flotte6=…, #partie=… mit 5, #spiel=… mit 2), #neu = neue Partie als Blau, sonst Spiel an einem Gerät
+  // Link öffnen: #landung6=… = Szenario „Insel erobern“, #traeger6=… = Partie nach Punkteregeln mit Flugzeugträger und 6 Zerstörern (älter: #punkte6=… ohne Träger, #gross6=… auf 20 × 20, auf 14 × 14: #schatz6=…, ohne Schätze: #flotte6=…, #partie=… mit 5, #spiel=… mit 2), #neu = neue Partie als Blau, sonst Spiel an einem Gerät
   function startFromLink() {
-    const m = location.hash.match(/^#(spiel|partie|flotte[1-9]|schatz[1-9]|gross[1-9]|punkte[1-9]|traeger[1-9])=([\w-]{20,60})$/);
+    const m = location.hash.match(/^#(spiel|partie|flotte[1-9]|schatz[1-9]|gross[1-9]|punkte[1-9]|traeger[1-9]|landung[1-9])=([\w-]{20,60})$/);
     if (m && net && net.id === m[2]) return;
     if (boardFor(location.hash) !== N) { location.reload(); return; }   // anderes Spielfeld
     if (location.hash === '#neu') {
       const id = randomId(18);
       store.set('seeschlacht-online-' + id + '-seite', 'blau');
-      location.replace('#' + NEW_KIND + '=' + id); return;
+      location.replace('#' + newKind() + '=' + id); return;
     }
     if (busy) { setTimeout(startFromLink, 500); return; }   // laufende Würfelanimation abwarten
     const had = !!net;
