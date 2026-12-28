@@ -35,7 +35,7 @@
   .ghost svg { width: 84px; height: 39px; display: block; }
   .tray.active .slot svg, #board .ship.mine { cursor: grab; touch-action: none; }
   .tray.rot.drop { outline-color: #9e2b20; }
-  .tray.drop { outline: 3px dashed #2b5aa8; outline-offset: 2px; }
+  .tray.drop { outline: 3px dashed #2b5aa8; outline-offset: -4px; }
   .ghost { position: fixed; pointer-events: none; z-index: 20; transform: translate(-50%, -50%); filter: drop-shadow(0 3px 4px rgba(0,0,0,.35)); }
   #lens { position: fixed; z-index: 10; display: none; background: #fffdf7; border: 1px solid #c9bc9c;
           border-radius: 12px; padding: 8px; box-shadow: 0 10px 28px rgba(0,0,0,.3); width: 260px; }
@@ -73,7 +73,8 @@
   .status.blau { border-color: #2b5aa8; } .status.rot { border-color: #9e2b20; }
   button.primary { background: #2f6b3c; color: #fff; border-color: #2f6b3c; font-weight: 600; padding: 7px 14px; }
   button.primary:disabled { background: #b9b3a4; border-color: #b9b3a4; cursor: not-allowed; }
-  .side { min-width: 0; }
+  .side { min-width: 0; position: sticky; top: 74px; box-sizing: border-box; max-height: calc(100vh - 102px); display: flex; flex-direction: column; }
+  .side .tray { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
   .admiral { position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; overflow: hidden; background: linear-gradient(#0b1230, #2b2140 55%, #0c2238 56%, #071521); color: #fff; } .admiral.live { animation: admIn .5s ease-out; }
   .admiral[hidden] { display: none; }
   .admiral::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 42%, rgba(4,8,24,.62) 0 24%, transparent 68%); pointer-events: none; }
@@ -107,7 +108,7 @@
   #pickBlau { background: #2b5aa8; color: #fff; border-color: #2b5aa8; } #pickRot { background: #b23a2a; color: #fff; border-color: #b23a2a; }
   .toss .quiet { margin-top: 10px; }
   @media (prefers-reduced-motion: reduce) { .tossrow.fresh .die { animation: none; } }
-  .spot { position: sticky; top: 74px; z-index: 5; height: 216px; margin-bottom: 8px; display: flex; flex-direction: column; gap: 6px; }
+  .spot { flex: none; height: 216px; margin-bottom: 12px; display: flex; flex-direction: column; gap: 6px; }
   .spot .token { flex: 1; min-height: 0; height: auto; }
   #noShot.turn { font-weight: 700; color: #fff; } #noShot.turn.blau { background: #2b5aa8; border-color: #2b5aa8; } #noShot.turn.rot { background: #9e2b20; border-color: #9e2b20; }
   .spot #noShot.turn { order: 2; padding: 0 6px; height: 40px; flex: none; width: 100%; font-size: 15px; border-radius: 12px; }
@@ -122,7 +123,7 @@
   #tokenBar { display: none; } .now1 { min-width: 0; }
   body.p30 .old, body:not(.p30) .new, body:not(.air) .airnew, body:not(.land) .landnew, body.land .landold { display: none; }
   .scenario { display: inline-flex; align-items: center; gap: 6px; } .scenario select { font: inherit; font-weight: 600; padding: 2px 6px; border-radius: 8px; border: 1.5px solid #2b5aa8; background: #fff; color: #1f3558; } .menu .scenario { padding: 4px 2px; flex-wrap: wrap; } .menu .scenario select { padding: 7px 8px; }
-  .tray.blau.active { box-shadow: 0 0 0 3px #2b5aa8; } .tray.rot.active { box-shadow: 0 0 0 3px #9e2b20; }
+  .tray.blau.active { border-color: #2b5aa8; box-shadow: inset 0 0 0 2px #2b5aa8; } .tray.rot.active { border-color: #9e2b20; box-shadow: inset 0 0 0 2px #9e2b20; }
   .tray:not(.active) .slot svg { cursor: default; opacity: .75; }
   #lens li.chosen { font-weight: 700; background: #dfeadf; border-radius: 6px; }
   .blink { animation: blink 1.8s ease-in-out infinite; } @keyframes blink { 50% { opacity: .2 } }
@@ -230,7 +231,7 @@
   @media (max-width: 1240px) {
     html { scroll-padding-top: 96px; } .weights { max-height: calc(100vh - 110px); }   /* zweite Zeile für die Meldungen, sonst wird es zu eng */
     .dicebar { flex-wrap: wrap; row-gap: 4px; } .now { order: 5; flex: 1 0 100%; display: flex; gap: 10px; } .now1, .now2 { flex: 1 1 0; min-width: 0; margin: 0; }
-    .spot { top: 97px; }
+    .side { top: 97px; max-height: calc(100vh - 125px); }
     .dice-result { flex: 1; }
   }
   @media (max-width: 820px) {
@@ -966,15 +967,22 @@ const MAP = makeMap(boardFor(location.hash));
     <linearGradient id="frameGrad" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#e4cf98"/><stop offset="1" stop-color="#c9ad6c"/>
     </linearGradient>
+    <linearGradient id="sandGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbeebf"/><stop offset="1" stop-color="#e6c98a"/></linearGradient>
+    <linearGradient id="rockGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a58d7c"/><stop offset=".5" stop-color="#75604f"/><stop offset="1" stop-color="#4b3a30"/></linearGradient>
+    <radialGradient id="lava"><stop offset="0" stop-color="#fff2a0"/><stop offset=".45" stop-color="#ff9a1f"/><stop offset="1" stop-color="#c8310c"/></radialGradient>
+    <radialGradient id="crown" cx=".35" cy=".28" r=".8"><stop offset="0" stop-color="#a6d15a"/><stop offset=".55" stop-color="#4f9440"/><stop offset="1" stop-color="#2a6433"/></radialGradient>
+    <symbol id="tree" viewBox="-10 -10 20 20" overflow="visible"><ellipse cx="2.500" cy="4.500" rx="8" ry="5" fill="#173a1c" opacity=".35"/><circle r="7.500" fill="url(#crown)" stroke="#23552b" stroke-width=".7"/><path d="M-4 -2q2 -4 6 -3" stroke="#d6ee9a" stroke-width="1.100" fill="none" stroke-linecap="round" opacity=".7"/></symbol>
+    <symbol id="hut" viewBox="-10 -10 20 20" overflow="visible"><ellipse cx="2" cy="7" rx="10" ry="3" fill="#5d4520" opacity=".3"/><path d="M-6 0H6V7H-6Z" fill="#b98647" stroke="#5f3d18" stroke-width=".8"/><path d="M-1.500 2.500H2V7H-1.500Z" fill="#4a2c10"/><path d="M-9.500 1.500L0 -8L9.500 1.500Z" fill="#e2b352" stroke="#7a5418" stroke-width=".9" stroke-linejoin="round"/><path d="M-5 .5L0 -7M0 .8V-7M5 .5L0 -7" stroke="#a97a28" stroke-width=".7"/></symbol>
+    <symbol id="stone" viewBox="-10 -10 20 20" overflow="visible"><ellipse cx="1.500" cy="4" rx="9" ry="3" fill="#3b3020" opacity=".3"/><path d="M-8 4L-6 -3L-1 -6L5 -4L8 4Z" fill="#8f8a82" stroke="#55504a" stroke-width=".8" stroke-linejoin="round"/><path d="M-6 -3L-1 -6L1 -1L-3 1Z" fill="#c4bfb5"/></symbol>
     <symbol id="palm" viewBox="-20 -24 40 40" overflow="visible">
-      <path d="M0 14 C 2 6, 1 -2, -1 -10" stroke="#6b4a24" stroke-width="2.6" fill="none" stroke-linecap="round"/>
-      <g fill="#2f7a35" stroke="#1f5a26" stroke-width=".6">
-        <path d="M-1 -10 C -8 -16, -15 -12, -18 -6 C -12 -10, -6 -10, -1 -10Z"/>
-        <path d="M-1 -10 C 6 -17, 14 -14, 17 -7 C 11 -11, 5 -11, -1 -10Z"/>
-        <path d="M-1 -10 C -4 -19, -1 -24, 4 -24 C 1 -19, 0 -14, -1 -10Z"/>
-        <path d="M-1 -10 C -10 -9, -14 -2, -13 4 C -9 -2, -5 -7, -1 -10Z"/>
-        <path d="M-1 -10 C 8 -9, 13 -3, 13 3 C 8 -3, 4 -7, -1 -10Z"/>
+      <ellipse cx="7" cy="14" rx="12" ry="3.500" fill="#5d4520" opacity=".32"/>
+      <path d="M0 14 C 3 6, 2 -2, -1 -10" stroke="#5c3d1c" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M0 14 C 3 6, 2 -2, -1 -10" stroke="#a87a43" stroke-width="2.200" fill="none" stroke-dasharray="2 1.200"/>
+      <g stroke="#1b4f25" stroke-width=".6">
+        <path d="M-1 -10 C -10 -9, -15 -2, -14 5 C -9 -2, -5 -7, -1 -10Z" fill="#2c7a37"/><path d="M-1 -10 C 9 -9, 14 -3, 14 4 C 8 -3, 4 -7, -1 -10Z" fill="#2c7a37"/>
+        <path d="M-1 -10 C -8 -17, -16 -13, -19 -6 C -12 -10, -6 -10, -1 -10Z" fill="#43973f"/><path d="M-1 -10 C 6 -18, 15 -15, 18 -7 C 11 -11, 5 -11, -1 -10Z" fill="#43973f"/>
+        <path d="M-1 -10 C -6 -19, -4 -24, 2 -25 C 0 -19, 0 -14, -1 -10Z" fill="#6bb84c"/><path d="M-1 -10 C -2 -5, -5 0, -4 4 C -1 0, 0 -5, -1 -10Z" fill="#358a3a"/>
       </g>
+      <circle cx="-2.500" cy="-8" r="1.700" fill="#7a4a1c"/><circle cx="1" cy="-7.500" r="1.700" fill="#8d5722"/>
     </symbol>`;
 
   root = el('g', { id: 'world' });
@@ -1010,12 +1018,7 @@ const MAP = makeMap(boardFor(location.hash));
   el('path', { d: borderPath(MAP.homeBlue), stroke: '#2b5aa8', 'stroke-width': 3, fill: 'none', 'stroke-linecap': 'square' });
   el('path', { d: borderPath(MAP.homeRed),  stroke: '#b23a2a', 'stroke-width': 3, fill: 'none', 'stroke-linecap': 'square' });
 
-  // --- Inseln -------------------------------------------------------------
-  const palette = {
-    sand:  { base: '#ecd7a4', edge: '#c9a868' },
-    green: { base: '#e6d39d', edge: '#b89a5c' },
-    rock:  { base: '#d79a4e', edge: '#8a5a2b' }
-  };
+  // --- Inseln: Flachwasser, Brandung, Strand und je nach Insel Dschungel, Palmen oder ein Vulkan (Salo 28.12.2026) ---
   // Pseudo-Zufall, damit die Inseln bei jedem Laden gleich aussehen
   let seed = 42; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
@@ -1039,8 +1042,7 @@ const MAP = makeMap(boardFor(location.hash));
   const islandLayer = el('g');
   for (const isl of MAP.islands) {
     const g = el('g', { 'data-name': isl.name, ...(isl.eco ? { id: 'midIsland' } : {}) }, islandLayer);
-    const col = palette[isl.style];
-    const centers = isl.cells.map(([r, c]) => [X(c) + S / 2, Y(r) + S / 2]);
+    const centers = isl.cells.map(([r, c]) => [X(c) + S / 2, Y(r) + S / 2]), rock = isl.style === 'rock';
     // Landbrücken zwischen benachbarten Feldern (auch diagonal)
     let necks = '';
     for (let i = 0; i < centers.length; i++) for (let j = i + 1; j < centers.length; j++) {
@@ -1051,33 +1053,46 @@ const MAP = makeMap(boardFor(location.hash));
       if (dr <= 1 && dc <= 1 && !viaOrth)
         necks += `M${centers[i][0]} ${centers[i][1]}L${centers[j][0]} ${centers[j][1]}`;
     }
-    if (necks) el('path', { d: necks, stroke: col.edge, 'stroke-width': 30, 'stroke-linecap': 'round', fill: 'none' }, g);
-    const shapes = centers.map(([x, y]) => blob(x, y, S * .47, S * .46)).join('');
-    el('path', { d: shapes, fill: col.edge }, g);
-    if (necks) el('path', { d: necks, stroke: col.base, 'stroke-width': 25, 'stroke-linecap': 'round', fill: 'none' }, g);
-    const inner = centers.map(([x, y]) => blob(x, y, S * .42, S * .41)).join('');
-    el('path', { d: inner, fill: col.base }, g);
-    el('path', { d: inner, fill: '#fff', filter: 'url(#grain)', opacity: .7 }, g);
-
-    centers.forEach(([x, y], i) => {
-      if (isl.style === 'sand') {
-        el('use', { href: '#palm', x: x - 2 - 18, y: y - 4 - 20, width: 26, height: 26 }, g);
-        el('use', { href: '#palm', x: x + 9 - 13, y: y + 2 - 16, width: 22, height: 22 }, g);
-        el('ellipse', { cx: x - 10, cy: y + 12, rx: 7, ry: 3, fill: '#b38d52', opacity: .6 }, g);
-      } else if (isl.style === 'green') {
-        el('path', { d: blob(x + 3, y, S * .28, S * .3, 9, .22), fill: '#7fae4c' }, g);
-        el('path', { d: blob(x + 6, y - 3, S * .14, S * .16, 7, .25), fill: '#5c8f37' }, g);
-        el('path', { d: `M${x + 16} ${y - 18}q6 9 1 18t2 18`, stroke: '#8b4a2b', 'stroke-width': 3, fill: 'none', 'stroke-linecap': 'round' }, g);
-        if (i === 0) el('path', { d: blob(x - 10, y + 6, 6, 4, 6, .2), fill: '#9b4e33' }, g);
-      } else { // Fels
-        el('path', { d: blob(x, y, S * .3, S * .28, 9, .25), fill: '#a8642c' }, g);
-        for (let k = 0; k < 5; k++) {
-          const a = k / 5 * Math.PI * 2 + .4;
-          el('path', { d: blob(x + Math.cos(a) * 11, y + Math.sin(a) * 10, 6, 4.5, 6, .3), fill: '#3e2a1a', opacity: .75 }, g);
-        }
-        el('path', { d: blob(x - 2, y - 2, 7, 6, 7, .2), fill: '#e3b06a' }, g);
+    const mid = isl.eco && [centers.reduce((a, p) => a + p[0], 0) / centers.length, centers.reduce((a, p) => a + p[1], 0) / centers.length];
+    const shape = centers.map(([x, y]) => blob(x, y, S * .43, S * .42, 11, .1)).join('') + (mid ? blob(...mid, 17, 17, 8, .05) : '');
+    // eine Schicht der ganzen Insel, um grow nach außen verbreitert
+    const layer = (fill, grow, extra = {}) => { const q = el('g', extra, g);
+      if (necks) el('path', { d: necks, stroke: fill, 'stroke-width': 27 + 2 * grow, 'stroke-linecap': 'round', fill: 'none' }, q);
+      el('path', { d: shape, fill, stroke: grow > 0 ? fill : 'none', 'stroke-width': 2 * Math.max(0, grow), 'stroke-linejoin': 'round' }, q); };
+    layer('#63c3cf', 11, { opacity: .28 }); layer('#8fe0d8', 7, { opacity: .5 }); layer('#ffffff', 3.6, { opacity: .85 }); layer('#9fd9d6', 2.4);   // Riff, Flachwasser, Brandung
+    layer(rock ? '#6e4a2c' : '#b8935a', 1.2, { transform: 'translate(1 2.2)' }); layer(rock ? '#8d6a4b' : '#d9b777', .6); layer(rock ? '#b18a63' : 'url(#sandGrad)', -1.2, { class: 'land' });
+    el('path', { d: shape, fill: '#fff', filter: 'url(#grain)', opacity: .55 }, g);
+    const put = (id, x, y, size) => el('use', { href: '#' + id, x: x - size / 2, y: y - size / 2, width: size, height: size }, g);
+    if (isl.style === 'green') {   // Dschungel: Wiese, darüber Baumkronen von hinten nach vorn, dazwischen Berge
+      if (necks) el('path', { d: necks, stroke: '#8fbf57', 'stroke-width': 15, 'stroke-linecap': 'round', fill: 'none' }, g);
+      el('path', { d: centers.map(([x, y]) => blob(x, y - 1, S * .33, S * .32, 9, .12)).join(''), fill: '#8fbf57', stroke: '#6d9c42', 'stroke-width': 1 }, g);
+      const trees = [];
+      centers.forEach(([x, y], i) => { for (let k = 0; k < 11; k++) { const a = k * 2.4 + rnd() * .5, q = 4 + Math.sqrt(k / 11) * 12; trees.push([x + Math.cos(a) * q, y - 1 + Math.sin(a) * q, 9 + rnd() * 4]); }
+        if (i % 2 === 0) trees.push([x + 2, y + 3, 0]); });
+      trees.sort((a, b) => a[1] - b[1]).forEach(([x, y, size]) => size ? put('tree', x, y, size)
+        : el('path', { d: `M${x - 13} ${y + 5}L${x - 5} ${y - 11}L${x - 1} ${y - 17}L${x + 4} ${y - 10}L${x + 13} ${y + 5}Z`, fill: 'url(#rockGrad)', stroke: '#43342b', 'stroke-width': .8, 'stroke-linejoin': 'round' }, g)
+          && el('path', { d: `M${x - 5} ${y - 11}L${x - 1} ${y - 17}L${x + 4} ${y - 10}L${x + 1} ${y - 11.5}L${x - 1} ${y - 9}L${x - 3} ${y - 11.5}Z`, fill: '#fff' }, g));
+    } else if (rock) {   // Vulkan mit Lavastrom, daneben Felsen
+      const [x, y] = centers[0];
+      el('path', { d: blob(x, y + 2, 20, 18, 11, .12), fill: 'url(#rockGrad)', stroke: '#43342b', 'stroke-width': 1 }, g);
+      for (let k = 0; k < 10; k++) { const a = k * .628 + rnd() * .3; el('path', { d: `M${x + Math.cos(a) * 9} ${y - 2 + Math.sin(a) * 7}L${x + Math.cos(a) * 18} ${y + 2 + Math.sin(a) * 15}`, stroke: k % 2 ? '#3a2c24' : '#c2a58c', 'stroke-width': 1.2, opacity: .55, 'stroke-linecap': 'round' }, g); }
+      el('path', { d: `M${x - 1} ${y}q-6 6 -3 11t-5 9`, stroke: '#c8310c', 'stroke-width': 5, fill: 'none', 'stroke-linecap': 'round' }, g); el('path', { d: `M${x - 1} ${y}q-6 6 -3 11t-5 8`, stroke: '#ffb02e', 'stroke-width': 2.4, fill: 'none', 'stroke-linecap': 'round' }, g);
+      el('ellipse', { cx: x, cy: y - 2, rx: 9.5, ry: 7, fill: '#33251d', stroke: '#c2a58c', 'stroke-width': 1.2 }, g); el('ellipse', { cx: x, cy: y - 1.4, rx: 7, ry: 4.8, fill: 'url(#lava)' }, g);
+      [[3, -10, 5], [8, -17, 6.5], [14, -23, 5]].forEach(([a, b, q], i) => el('circle', { cx: x + a, cy: y + b, r: q, fill: '#efe9e2', opacity: .75 - i * .2 }, g));
+      centers.slice(1).forEach(([a, b]) => { put('stone', a - 6, b - 6, 22); put('stone', a + 8, b + 1, 18); put('tree', a - 9, b + 8, 11); put('stone', a + 1, b + 10, 13); put('tree', a + 10, b - 10, 10); });
+    } else centers.forEach(([x, y], i) => {   // Sandinseln mit Palmen, Hütten und Gebüsch
+      const e = mid ? [Math.sign(x - mid[0]), Math.sign(y - mid[1])] : [0, 0];
+      if (mid) {   // Mitte bleibt frei für Schatz und Einheiten
+        el('path', { d: blob(x + e[0] * 7, y + e[1] * 7, 13, 12, 8, .14), fill: '#a5cc67', opacity: .9 }, g);
+        put('palm', x + e[0] * 11, y + e[1] * 9 - 3, 25); put(i % 3 ? 'tree' : 'stone', x + e[0] * 1, y + e[1] * 14, 10);
+      } else {
+        el('path', { d: blob(x - 2, y - 3, 15, 12, 8, .16), fill: '#a5cc67', opacity: .9 }, g);
+        put('palm', x - 9, y - 7, 27); put('tree', x + 1, y - 12, 9); put('palm', x + 10, y - 4, 22);
+        if (i === 0 && centers.length > 1) put('hut', x + 1, y + 9, 17); else put('stone', x - 9, y + 11, 11);
+        if (i) el('path', { d: `M${x + 7} ${y + 12}l1.300 2.700l3 .4l-2.200 2l.6 3l-2.700 -1.500l-2.700 1.500l.6 -3l-2.200 -2l3 -.4Z`, fill: '#e8743b', stroke: '#a7451a', 'stroke-width': .5 }, g);   // Seestern
       }
     });
+    if (mid) for (const w of [['#fff', 5.5], ['#b3261a', 3]]) el('path', { d: `M${mid[0] - 6} ${mid[1] - 6}l12 12m0 -12l-12 12`, stroke: w[0], 'stroke-width': w[1], 'stroke-linecap': 'round' }, g);   // Hier liegt der Schatz
   }
 
   // --- Häfen ----------------------------------------------------------------
@@ -1356,32 +1371,34 @@ const MAP = makeMap(boardFor(location.hash));
     <path d="M-12 -1 q3 -6 6 -1 q3 -6 6 -1 q3 -6 6 -1 q3 -5 6 1 Z" fill="#ffd23a" stroke="#b07e00" stroke-width=".9"/>
     <path d="M-9 -12 V12 M9 -12 V12" stroke="#e0a100" stroke-width="2.4"/>
     <rect x="-3.5" y="0" width="7" height="7" rx="1" fill="#ffd23a" stroke="#7a5a00" stroke-width="1"/>`;
+  // Salo 28.12.2026: Punkte im Rumpf zeigen den Typ auf einen Blick: Schlachtschiff 3, Kreuzer 2, Zerstörer 1
+  const DOTS = { SS: [-15, 0, 15], KR: [-8, 8], ZR: [0] };
+  const dots = s => (DOTS[s.type] || []).map(x => `<circle class="dot3" cx="${x}" cy="${s.type === 'ZR' ? 8 : 7.4}" r="${s.type === 'ZR' ? 2.7 : 3}" fill="#fff"/>`).join('');
   function shipInner(s, withLabel = false) {
     return `<rect x="-50" y="-26" width="100" height="44" fill="transparent"/>
-      <path d="${isUp(s) ? SIL_UP : SIL[s.type]}" fill="${SIDE_FILL[s.owner]}" stroke="#fff" stroke-width="2.4" stroke-linejoin="round" paint-order="stroke"/>` +
+      <path d="${isUp(s) ? SIL_UP : SIL[s.type]}" fill="${SIDE_FILL[s.owner]}" stroke="#fff" stroke-width="2.4" stroke-linejoin="round" paint-order="stroke"/>` + dots(s) +
       (isUp(s) ? `<path d="M-40 4 H38" stroke="#ffd23a" stroke-width="2.6"/><path d="M8 -20 L20 -17 L8 -14 Z" fill="#ffd23a" stroke="#7a5a00" stroke-width=".6"/>
         <path d="M-52 13 q5 -5 10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round"/>` : '') +
-      (s.pos && p30() && s.owner === state.turn && state.moved.includes(s.id) ? `<text x="${fired(s) ? 16 : 32}" y="-9" text-anchor="middle" font-size="24" font-weight="900" fill="#2f6b3c"
+      (s.pos && p30() && s.owner === state.turn && state.moved.includes(s.id) ? `<text x="${fired(s) ? 60 : 59}" y="${fired(s) ? 13 : 8}" text-anchor="middle" font-size="${fired(s) ? 17 : 24}" font-weight="900" fill="#2f6b3c"
           stroke="#fff" stroke-width="5" paint-order="stroke" font-family="system-ui, sans-serif" class="done">✓</text>` : '') +
-      (fired(s) ? `<g transform="translate(39 -11)" class="fired"><circle r="13" fill="#c0261a" stroke="#fff" stroke-width="2.6"/>
+      (fired(s) ? `<g transform="translate(60 -9) scale(.72)" class="fired"><circle r="13" fill="#c0261a" stroke="#fff" stroke-width="2.6"/>
         <path d="M0 -10 L2.600 -4.200 L8 -6.500 L5.300 -1.200 L10.500 1.500 L4.700 2.800 L5.500 8.500 L0.800 5 L-3.500 9 L-3.800 3.300 L-10 3 L-5.300 -.7 L-8 -6 L-2.700 -4.300 Z" fill="#ffd23a"/></g>` : '') +
       (s.pos && !p30() ? `<text x="30" y="-12" text-anchor="middle" font-size="17" font-weight="800" fill="${fuelOf(s) <= 10 ? '#c0261a' : '#1d4d6b'}"
           stroke="#fff" stroke-width="4" paint-order="stroke" font-family="system-ui, sans-serif">${fuelOf(s)}</text>` : '') +
       (s.damage ? `<g class="dmg">
-        <circle cx="16" cy="-16" r="7" fill="#7a7a7a" opacity=".75" class="smoke"/>
-        <circle cx="24" cy="-25" r="9" fill="#9a9a9a" opacity=".6" class="smoke s2"/>
+        <circle cx="18" cy="-12" r="4" fill="#7a7a7a" opacity=".75" class="smoke"/>
+        <circle cx="23" cy="-17" r="5" fill="#9a9a9a" opacity=".6" class="smoke s2"/>
         <path d="M10 2 C 8 -6, 14 -8, 13 -14 C 18 -9, 22 -6, 20 2 Z" fill="#ff7a00" stroke="#fff" stroke-width="1.5" paint-order="stroke" class="flame"/>
         <path d="M13 2 C 12 -3, 15 -5, 15 -9 C 18 -5, 19 -3, 18 2 Z" fill="#ffd23a" class="flame"/>
-        <rect x="-50" y="13" width="100" height="5" rx="2.5" fill="#fff"/><rect x="-50" y="13" width="${Math.min(100, s.damage)}" height="5" rx="2.5" fill="${s.damage >= 50 ? '#e05a00' : '#e0a100'}"/>
-        <text x="-30" y="-12" text-anchor="middle" font-size="19" font-weight="800" fill="${s.damage >= 50 ? '#c0261a' : '#b36200'}"
+        <rect x="-50" y="12.5" width="100" height="4" rx="2" fill="#fff"/><rect x="-50" y="12.5" width="${Math.min(100, s.damage)}" height="4" rx="2" fill="${s.damage >= 50 ? '#e05a00' : '#e0a100'}"/>
+        <text x="-34" y="-3" text-anchor="middle" font-size="17" font-weight="800" fill="${s.damage >= 50 ? '#c0261a' : '#b36200'}"
           stroke="#fff" stroke-width="4" paint-order="stroke" font-family="system-ui, sans-serif">${pct(s.damage)} %</text>
       </g>` : '') +
-      (s.type === 'FT' && s.pos ? `<text x="${s.kills ? 11 : 5}" y="11" text-anchor="middle" font-size="23" font-weight="900" fill="${lostOf(s) ? '#c0261a' : SIDE_FILL[s.owner]}" stroke="#fff" stroke-width="5"
-          paint-order="stroke" font-family="system-ui, sans-serif" class="planes">✈\uFE0E ${planeValue(s)}</text>` : '') +
-      (s.kills ? `<text x="-32" y="13" text-anchor="middle" font-size="21" font-weight="900" fill="#ffd23a" stroke="#3a2a00" stroke-width="4.5"
+      (s.type === 'FT' && s.pos ? `<text x="-13" y="10.5" text-anchor="middle" font-size="18" font-weight="900" fill="${lostOf(s) ? '#ffd23a' : '#fff'}" font-family="system-ui, sans-serif" class="planes">✈\uFE0E ${planeValue(s)}</text>` : '') +
+      (s.kills ? `<text x="38" y="-3" text-anchor="middle" font-size="16" font-weight="900" fill="#ffd23a" stroke="#3a2a00" stroke-width="3.5"
           paint-order="stroke" font-family="system-ui, sans-serif" class="xp">★${s.kills}</text>` : '') +
       (s.troop ? `<g transform="translate(12 -3)" class="troop">${HELMET}</g>` : '') +
-      (s.cargo ? `<g transform="translate(${s.type === 'FT' ? 57 : 33} 6) scale(.62)" class="cargo">${CHEST}</g>` : '') +
+      (s.cargo ? `<g transform="translate(${s.type === 'FT' ? 57 : 36} 7) scale(.5)" class="cargo">${CHEST}</g>` : '') +
       (withLabel ? `<text y="30" text-anchor="middle" font-size="15" font-weight="800" fill="${SIDE_FILL[s.owner]}"
         stroke="#fff" stroke-width="3" paint-order="stroke" font-family="system-ui, sans-serif">${s.type}${s.n}</text>` : '');
   }
@@ -1457,7 +1474,7 @@ const MAP = makeMap(boardFor(location.hash));
         if (isT) {  // Fadenkreuz über möglichen Zielen
           const sel = state.target === s.id;
           g.insertAdjacentHTML('beforeend', `<g fill="none" stroke="${sel ? '#e0a100' : '#ffd24a'}" stroke-width="${sel ? 8 : 5}">
-            <circle r="38" cy="-3"/><path d="M-54 -3h28M26 -3h28M0 -57v24M0 27v24"/></g>`);
+            ${list.length > 1 ? '<path d="M-53 -9v-10h13M53 -9v-10h-13M-53 4v10h13M53 4v10h-13"/>' : '<path d="M-56 -14v-24h24M56 -14v-24h-24M-56 8v24h24M56 8v24h-24M0 -50v16M0 28v16"/>'}</g>`);   // Zielrahmen, der weder Schiff noch Schaden verdeckt
         }
       });
     }
@@ -2195,7 +2212,7 @@ const MAP = makeMap(boardFor(location.hash));
     const chosen = chosenId();
     putHtml(document.getElementById('lensLabels'), here.map((s, i) => {
       const [x, y] = slotCenter([r, c], i, here.length);
-      return `<text x="${X(c) + S - 1}" y="${y - 2}" text-anchor="end" font-size="3.6" font-weight="800"${s.id === chosen ? ' class="blink"' : ''}
+      return `<text x="${X(c) + S + m - .5}" y="${y - 1}" text-anchor="end" font-size="3.6" font-weight="800"${s.id === chosen ? ' class="blink"' : ''}
         fill="${SIDE_FILL[s.owner]}" stroke="#fff" stroke-width=".7" paint-order="stroke" font-family="system-ui, sans-serif">${s.type}${s.n}</text>`;
     }).join(''));
     const uses = here.map(lensUse), can = uses.includes('ship') ? 'Schiff anklicken' : uses.includes('target') ? 'Ziel anklicken' : '';
