@@ -74,10 +74,26 @@
   button.primary { background: #2f6b3c; color: #fff; border-color: #2f6b3c; font-weight: 600; padding: 7px 14px; }
   button.primary:disabled { background: #b9b3a4; border-color: #b9b3a4; cursor: not-allowed; }
   .side { min-width: 0; }
-  .spot { position: sticky; top: 74px; z-index: 5; height: 194px; margin-bottom: 8px; display: flex; flex-direction: column; gap: 6px; }
+  .center { position: relative; }
+  .toss { position: absolute; z-index: 6; left: 50%; top: 24px; transform: translateX(-50%); box-sizing: border-box; width: min(380px, calc(100% - 16px)); padding: 18px 20px; text-align: center;
+    background: #fffdf6; border: 1px solid #c9b98f; border-radius: 16px; box-shadow: 0 14px 40px rgba(20, 30, 50, .45); }
+  .toss[hidden] { display: none; }
+  .toss h2 { margin: 0 0 4px; font-size: 20px; } .toss p { margin: 0 0 12px; font-size: 14px; line-height: 1.4; } .toss .say { margin: 12px 0; font-size: 16px; font-weight: 700; }
+  .tossrow { display: grid; grid-template-columns: 1fr 38px 38px 44px; gap: 10px; align-items: center; padding: 8px 12px; margin-top: 8px; border-radius: 12px; background: #f1ead8; text-align: left; }
+  .tossrow .die { width: 38px; height: 38px; padding: 5px; box-sizing: border-box; } .tossrow .die > span { width: 7px; height: 7px; }
+  .tossrow:not(.thrown) .die { opacity: .45; } .tossrow strong { font-size: 24px; text-align: right; }
+  .tossrow.win { background: #ffe9a8; box-shadow: inset 0 0 0 2px #d8a91c; }
+  .tossrow.fresh .die { animation: tossdie .6s cubic-bezier(.2, .8, .3, 1); } .tossrow.fresh .die + .die { animation-duration: .75s; }
+  @keyframes tossdie { from { transform: translateX(-90px) rotate(-540deg) scale(.6); opacity: 0; } }
+  .tossact { display: flex; gap: 10px; justify-content: center; min-height: 44px; } .tossact button { flex: 1; min-height: 44px; font-size: 17px; font-weight: 700; border-radius: 10px; }
+  #pickBlau { background: #2b5aa8; color: #fff; border-color: #2b5aa8; } #pickRot { background: #b23a2a; color: #fff; border-color: #b23a2a; }
+  .toss .quiet { margin-top: 10px; }
+  @media (prefers-reduced-motion: reduce) { .tossrow.fresh .die { animation: none; } }
+  .spot { position: sticky; top: 74px; z-index: 5; height: 216px; margin-bottom: 8px; display: flex; flex-direction: column; gap: 6px; }
   .spot .token { flex: 1; min-height: 0; height: auto; }
   #noShot.turn { font-weight: 700; color: #fff; } #noShot.turn.blau { background: #2b5aa8; border-color: #2b5aa8; } #noShot.turn.rot { background: #9e2b20; border-color: #9e2b20; }
   .spot #noShot.turn { order: 2; padding: 0 6px; height: 40px; flex: none; width: 100%; font-size: 15px; border-radius: 12px; }
+  #movesLeft { white-space: nowrap; font-weight: 600; } .spot #movesLeft { order: 3; flex: none; text-align: center; font-size: 13px; line-height: 16px; }
   #noShot.turn:disabled { opacity: .45; cursor: default; }
   .token { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; height: 100%; box-sizing: border-box; padding: 6px; border-radius: 14px; border: 2px solid #8d8576; background: #fffdf7; font-size: 13px; line-height: 1.2; text-align: center; box-shadow: 0 4px 12px rgba(0,0,0,.22); }
   .token .disc { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; font-size: 25px; color: #fff; background: #8d8576; box-shadow: inset 0 0 0 3px rgba(255,255,255,.55), 0 2px 5px rgba(0,0,0,.35); animation: pulse 1.6s ease-in-out infinite; }
@@ -240,7 +256,7 @@
         <div class="now">
           <div class="now1"><span id="tokenBar"></span><div id="status" class="status" role="status"></div></div>
           <div class="now2">
-            <div id="act" class="act"><button id="diveBtn"></button><span id="scenarioSpot"><label id="scenarioBox" class="scenario"><span>Gewinnszenario</span> <select id="scenario" aria-label="Gewinnszenario"><option value="punkte">🏆 Punkte sammeln (40)</option><option value="insel">🪖 Insel erobern</option></select></label></span><button id="passBtn" class="primary" data-pass="1"></button><button id="endSetup" class="primary">Aufstellung beenden</button><button id="noShot" class="primary">Zug beenden ohne Feuern</button><span id="actText"></span></div>
+            <div id="act" class="act"><button id="diveBtn"></button><span id="scenarioSpot"><label id="scenarioBox" class="scenario"><span>Gewinnszenario</span> <select id="scenario" aria-label="Gewinnszenario"><option value="punkte">🏆 Punkte sammeln (35)</option><option value="insel">🪖 Insel erobern</option></select></label></span><button id="passBtn" class="primary" data-pass="1"></button><button id="endSetup" class="primary">Aufstellung beenden</button><button id="noShot" class="primary">Zug beenden ohne Feuern</button><span id="movesLeft" hidden></span><span id="actText"></span></div>
             <span id="info">Schiff ziehen – oder antippen und dann das Zielfeld antippen.</span>
           </div>
         </div>
@@ -263,7 +279,7 @@
       <div id="weights" class="weights rules" hidden>
         <h2>Spielregeln</h2>
         <h3>Ziel</h3>
-        <div class="landnew"><p><b>Insel erobern: Wer zuerst 2 eigene Einheiten gleichzeitig auf der Mittelinsel hat, gewinnt.</b> Hat eine Seite keine 2 Einheiten mehr, gewinnt die andere. Das gilt auch, wenn eine Seite keine Schiffe mehr hat und keines bauen kann. Die 40 Punkte zählen in diesem Szenario nicht.</p>
+        <div class="landnew"><p><b>Insel erobern: Wer zuerst 2 eigene Einheiten gleichzeitig auf der Mittelinsel hat, gewinnt.</b> Hat eine Seite keine 2 Einheiten mehr, gewinnt die andere. Das gilt auch, wenn eine Seite keine Schiffe mehr hat und keines bauen kann. Die 35 Punkte zählen in diesem Szenario nicht.</p>
           <h3>Landung</h3>
           <ul>
             <li>Jede Seite hat 6 Einheiten im Hafen und 2 Landungsschiffe. Ein Landungsschiff trägt 1 Einheit (Helm am Schiff). Im eigenen Hafen geht sie von selbst an Bord.</li>
@@ -274,10 +290,11 @@
             <li>Landungsschiffe fahren 1 Feld, halten 20 Treffer aus und haben keine Geschütze. Sinkt eines, ist die Einheit an Bord verloren.</li>
             <li>Ein neues Landungsschiff kostet 4. Eine geschlagene Einheit bringt 1 Punkt, ein versenktes Landungsschiff 2.</li>
           </ul></div>
-        <p class="new"><b class="landold">Wer zuerst 40 Punkte hat, gewinnt. Wer keine Schiffe mehr hat und keines bauen kann, verliert sofort. </b>Versenken bringt: <span class="airnew">Flugzeugträger 5, </span>Schlachtschiff 5, Kreuzer 3, Zerstörer 2, U-Boot 1 Punkt. Ein Schatz im eigenen Hafen bringt 5 Punkte.<span class="landnew"> Mit den Punkten baust du neue Schiffe.</span></p>
+        <p class="new"><b class="landold">Wer zuerst 35 Punkte hat, gewinnt. Wer keine Schiffe mehr hat und keines bauen kann, verliert sofort. </b>Versenken bringt: <span class="airnew">Flugzeugträger 5, </span>Schlachtschiff 5, Kreuzer 3, Zerstörer 2, U-Boot 1 Punkt. Ein Schatz im eigenen Hafen bringt 5 Punkte.<span class="landnew"> Mit den Punkten baust du neue Schiffe.</span></p>
         <p class="old">Wer zuerst ein Schiff in den gegnerischen Hafen bringt, gewinnt. Versenken allein beendet das Spiel nicht.</p>
         <h3>Ablauf</h3>
         <ul>
+          <li class="new">Vor jeder Partie würfeln beide mit 2 Würfeln. Wer höher würfelt, wählt Blau oder Rot, der andere bekommt die übrige Farbe. Bei Gleichstand wird noch einmal gewürfelt.</li>
           <li>Zu Beginn stellt jeder alle Schiffe im eigenen Heimatgebiet auf. Danach wird abwechselnd gezogen, Blau beginnt.</li>
           <li class="new"><b>Jedes Schiff darf pro Zug höchstens einmal ziehen und einmal feuern.</b></li>
           <li class="new">In deinem Zug ziehst du bis zu 3 verschiedene Schiffe. Dazu darf jedes deiner Schiffe, das einen Gegner in Schussweite hat, einmal feuern, auch wenn es nicht gefahren ist. Die Reihenfolge ist frei.</li>
@@ -293,6 +310,7 @@
         </table>
         <h3>Feuern und Schaden</h3>
         <ul>
+          <li class="new"><b>Würfelsumme 2 bis 4 ist daneben.</b> Das gilt für alle Schiffe, nur der Flugzeugträger hat eigene Werte.</li>
           <li>Treffer = Würfelsumme × Feuerkraft. Beispiel: Ein Kreuzer würfelt 8, das sind 10,4 Treffer. Ein Kreuzer (30) hat dann 35 % Schaden, ein U-Boot (10) sinkt.</li>
           <li>Gleiche Schiffe im selben Feld feuern gemeinsam: zu zweit × 2, zu dritt × 3, zu viert × 4.<span class="new"> Das ist ein Schuss, danach haben alle beteiligten Schiffe gefeuert.</span></li>
           <li>Ab 51 % Schaden fährt ein Schiff nur noch 1 Feld pro Zug. Darunter fährt es normal weiter.</li>
@@ -343,6 +361,7 @@
     <div class="side"><div class="spot" id="spot-blau"><div id="token" class="token" role="status"></div></div>
     <aside class="tray blau" id="tray-blau"><h2>Spieler 1 · Blau</h2><p class="hint" id="count-blau"></p><p class="points" id="points-blau"></p></aside></div>
     <div class="center">
+      <div id="toss" class="toss" hidden></div>
       <div id="boardBox"><svg id="board" xmlns="http://www.w3.org/2000/svg" aria-label="Spielkarte"></svg></div>
       <ul id="log" class="log"></ul>
     </div>
@@ -1033,12 +1052,12 @@ const MAP = makeMap(boardFor(location.hash));
   MAP.islands.forEach(isl => isl.cells.forEach(([r, c]) => islandCells.set(key(r, c), isl)));
   // Neue Partien haben Schätze, Schiffbau und die Schatzinsel; früher begonnene laufen ohne sie weiter
   const eco = () => net ? net.eco : !!state.eco;
-  // Punkteregeln (Salo 26.12.2026): bis zu 3 Schiffe je Zug, Sieg bei 40 Punkten, kein Treibstoff. Ältere Partien laufen nach ihren alten Regeln weiter
+  // Punkteregeln (Salo 26.12.2026): bis zu 3 Schiffe je Zug, Sieg bei 35 Punkten (Salo 28.12.2026, vorher 40), kein Treibstoff. Ältere Partien laufen nach ihren alten Regeln weiter
   const p30 = () => net ? net.p30 : !!state.p30;
   const air = () => net ? net.air : !!state.air;   // Partien mit Flugzeugträger
-  // Zweites Gewinnszenario (Salo 27.12.2026): Mittelinsel mit Landungsschiffen erobern. Sonst gelten die Punkteregeln, nur die 40 Punkte entscheiden dort nicht.
+  // Zweites Gewinnszenario (Salo 27.12.2026): Mittelinsel mit Landungsschiffen erobern. Sonst gelten die Punkteregeln, nur die Siegpunkte entscheiden dort nicht.
   const land = () => !!state.land;   // steht im Spielstand, damit auch online ein neues Spiel das Szenario wechseln kann
-  const MOVES = 3, GOAL = 40, SINK_POINTS = { FT: 5, SS: 5, KR: 3, ZR: 2, UB: 1, LS: 2, TR: 1 };
+  const MOVES = 3, GOAL = 35, SINK_POINTS = { FT: 5, SS: 5, KR: 3, ZR: 2, UB: 1, LS: 2, TR: 1 };
   const TROOPS = 6, TROOPS_TO_WIN = 2;   // Salo: 6 Einheiten je Seite, 2 auf der Insel gewinnen
   const DEFENCE = 1.1, FIGHT_LOSS = 25;              // Salo: 10 % Bonus für die Einheit auf der Insel; der Sieger verliert 25 % Stärke
   const midIsland = MAP.islands.find(i => i.eco).cells;
@@ -1072,10 +1091,15 @@ const MAP = makeMap(boardFor(location.hash));
   const fleetOf = owner => state.ships.filter(s => s.owner === owner && s.type !== 'TR').length;
   const CHEST_FIRST = [10, 30], CHEST_STAY = 10;   // Salo: erster Schatz zufällig nach 10 bis 30 Runden, jeder verschwindet nach 10 Runden
   const randomRound = () => CHEST_FIRST[0] + Math.floor(Math.random() * (CHEST_FIRST[1] - CHEST_FIRST[0] + 1));
+  // Farbwurf (Salo 28.12.2026): Vor der Aufstellung würfeln beide, der Höhere wählt die Farbe. Solange noch keine Farben feststehen,
+  // heißt Spieler 1 „blau“ und Spieler 2 „rot“ (Platz). Mit swap = true spielt Spieler 1 Rot und Spieler 2 Blau.
+  const FIRST = 'toss';
   const freshState = (count = COUNT, withEco = true, withP30 = true, withAir = true, withLand = false) => ({
     seat: 'blau',        // an einem Gerät: wer gerade auf den Bildschirm schaut (verborgene U-Boote)
-    phase: 'setup',      // 'setup' = Aufstellung, 'move' = Bewegen, 'over' = Spielende
+    phase: withP30 ? FIRST : 'setup',   // 'toss' = Farbwurf, 'setup' = Aufstellung, 'move' = Bewegen, 'over' = Spielende
     step: 'move',        // im Bewegen: 'move' = Schiff ziehen, 'shoot' = schießen
+    toss: { blau: null, rot: null },   // Würfe beim Farbwurf, je Platz
+    swap: false,
     target: null, winner: null,
     turn: 'blau',        // wer ist am Zug
     moveNo: 0,
@@ -1112,7 +1136,7 @@ const MAP = makeMap(boardFor(location.hash));
   }
   loadLocal();
   const OTHER = { blau: 'rot', rot: 'blau' };
-  const PLAYER = { blau: 'Spieler 1 (Blau)', rot: 'Spieler 2 (Rot)' };
+  const PLAYER = { get blau() { return `Spieler ${state.swap ? 2 : 1} (Blau)`; }, get rot() { return `Spieler ${state.swap ? 1 : 2} (Rot)`; } };
   // Trefferwertung mit 2 Würfeln: 2–6 daneben, 7–10 50 % Schaden, 11–12 versenkt.
   // Ein schon beschädigtes Schiff (50 %) sinkt beim nächsten Schaden-Treffer.
   // Schadenssystem (Salo): Treffer = Würfelsumme × Feuerkraft des Schützen × Gruppenfaktor.
@@ -1122,6 +1146,7 @@ const MAP = makeMap(boardFor(location.hash));
   const powerOf = s => POWER[s.type] * (1 + XP_BONUS * (s.kills || 0));
   const HP = { UB: 10, ZR: 20, KR: 30, SS: 40, FT: 40, LS: 20, TR: 20 };        // Treffer bis versenkt
   const pct = v => Math.round(v);
+  const MISS_TO = 4;            // Salo 28.12.2026: Würfelsumme 2 bis 4 ist daneben, außer beim Flugzeugträger (eigene Werte, siehe airDamage)
   const SUB_VS_CARRIER = 1.5;   // Salo: U-Boote treffen Flugzeugträger 50 % stärker
   const bonusOn = (sh, t) => sh.type === 'UB' && t.type === 'FT' ? SUB_VS_CARRIER : 1;
   // Flugzeugangriff (Salo): nur die Würfelsumme zählt, 2–7 daneben, 8–9 50 % Schaden, 10–12 sofort versenkt (28.12.2026). Kein Bonus für Gruppen oder Erfahrung.
@@ -1160,8 +1185,8 @@ const MAP = makeMap(boardFor(location.hash));
   const spotted = s => s.type === 'UB' && !!s.pos && !isUp(s) && !submerged(s) && state.phase !== 'over';
   // An einem Gerät: nach jedem Zugwechsel bleiben alle getauchten U-Boote verborgen, bis der Nächste übernimmt
   const passWait = () => !net && !state.ai && state.phase !== 'over' && state.seat !== state.turn && state.ships.some(submerged);
-  // Wessen Sicht zeigt der Bildschirm? online: die eigene, gegen den Computer: Blau, sonst der Spieler am Zug (null = Übergabe)
-  const viewer = () => net ? net.side : state.ai ? 'blau' : passWait() ? null : state.turn;
+  // Wessen Sicht zeigt der Bildschirm? online: die eigene, gegen den Computer: die des Menschen, sonst der Spieler am Zug (null = Übergabe)
+  const viewer = () => net ? net.side : state.ai ? OTHER[aiSide()] : passWait() ? null : state.turn;
   const visible = s => viewer() ? seenBy(s, viewer()) : !submerged(s);
   const visibleAt = (r, c) => shipsAt(r, c).filter(visible);
   // Belegung aus Sicht eines Spielers: verborgene Gegner dürfen sich nicht durch „Feld ist voll“ verraten
@@ -1328,25 +1353,26 @@ const MAP = makeMap(boardFor(location.hash));
       });
       tray.appendChild(grp);
     }
+    tray.querySelector('h2').textContent = state.phase === 'toss' ? SIDE[owner].name : `Spieler ${(owner === 'blau') === !state.swap ? 1 : 2} · ${SIDE[owner].name}`;
     const on = state.ships.filter(s => s.owner === owner && s.pos && s.type !== 'TR').length;
     const sunk = state.ships.filter(s => s.owner === owner && s.sunk && s.type !== 'TR').length;
     document.getElementById('count-' + owner).textContent = `Auf dem Brett: ${on} von ${fleetOf(owner)}` + (sunk ? ` · versenkt: ${sunk}` : '');
     const pts = document.getElementById('points-' + owner);
     pts.hidden = !eco(); pts.textContent = land() ? `🪖 Insel ${ashore(owner).length} von ${TROOPS_TO_WIN} · an Bord ${aboard(owner)} · Hafen ${state.troops[owner]} · 💰 ${state.points[owner]} · 🏗️ noch ${buildsLeft(owner)}` : p30() ? `🏆 ${state.score[owner]} von ${GOAL} · 💰 ${state.points[owner]} · 🏗️ noch ${buildsLeft(owner)}` : '💰 ' + pointsText(eco() ? state.points[owner] : 0);
     pts.title = land() ? 'Einheiten auf der Mittelinsel, auf Landungsschiffen und im Hafen · Guthaben zum Bauen · noch baubare Schiffe' : p30() ? 'Siegpunkte · Guthaben zum Bauen · noch baubare Schiffe' : '';
-    tray.classList.toggle('active', state.turn === owner);
+    tray.classList.toggle('active', state.turn === owner && state.phase !== 'toss');
   }
   // Token neben dem Spielfeld (Salo): liegt immer auf der Seite, die am Zug ist, und bleibt beim Scrollen stehen. Am Handy sitzt es in der oberen Leiste.
   const token = document.getElementById('token'), phone = matchMedia('(max-width: 820px)');
   phone.addEventListener('change', () => renderToken());
   function renderToken() {
-    const over = state.phase === 'over', who = over ? state.winner : state.turn, small = phone.matches;
+    const toss = state.phase === 'toss', over = state.phase === 'over', who = toss ? null : over ? state.winner : state.turn, small = phone.matches;
     const spot = document.getElementById(small ? 'tokenBar' : 'spot-' + (who || 'blau'));
     if (token.parentNode !== spot) spot.append(token);
     token.className = 'token ' + (who || '') + (over ? ' over' : '');
-    const name = who ? SIDE[who].name : 'Remis', say = !who ? 'Spiel beendet' : over ? 'hat gewonnen' : state.phase === 'setup' ? 'stellt auf'
+    const name = toss ? 'Farbwurf' : who ? SIDE[who].name : 'Remis', say = toss ? tossSay() : !who ? 'Spiel beendet' : over ? 'hat gewonnen' : state.phase === 'setup' ? 'stellt auf'
       : net && net.side ? (who === net.side ? 'Du bist am Zug' : 'Mitspieler am Zug') : 'am Zug';
-    token.innerHTML = `<span class="disc">${over ? '🏆' : '⚓'}</span><b class="who">${name}</b><span class="say">${say}</span>` +
+    token.innerHTML = `<span class="disc">${toss ? '🎲' : over ? '🏆' : '⚓'}</span><b class="who">${name}</b><span class="say">${say}</span>` +
       (p30() ? (state.phase === 'move' ? `<span class="pips" title="gezogene Schiffe">${Array.from({ length: MOVES }, (_, i) => `<i${i < state.moved.length ? ' class="on"' : ''}></i>`).join('')}</span>` : '') +
         (land() ? `<span class="score" title="Einheiten auf der Mittelinsel, Blau : Rot">🪖 <b class="b">${ashore('blau').length}</b> : <b class="r">${ashore('rot').length}</b></span><span class="goal">Sieg bei ${TROOPS_TO_WIN}</span>`
           : `<span class="score" title="Siegpunkte Blau : Rot, Sieg bei ${GOAL}"><b class="b">${state.score.blau}</b> : <b class="r">${state.score.rot}</b></span><span class="goal">Sieg bei ${GOAL}</span>`) : '');
@@ -1364,6 +1390,8 @@ const MAP = makeMap(boardFor(location.hash));
     if (state.phase === 'setup') {
       st.innerHTML = `<b>${side}:</b> ` + (left ? `Schiffe im Heimatgebiet aufstellen (noch ${left} von ${fleetOf(state.turn)}).` : 'Alle Schiffe stehen. Fertig? Dann Aufstellung beenden.');
       btn.hidden = false; btn.disabled = left > 0;
+    } else if (state.phase === 'toss') {
+      st.className = 'status'; st.innerHTML = `<b>Farbwurf:</b> ${tossSay()}.`; btn.hidden = true;
     } else if (state.phase === 'over') {
       st.className = 'status ' + (state.winner || '');
       st.innerHTML = `🏆 <b>${state.winner ? SIDE[state.winner].name + ' hat gewonnen!' : 'Unentschieden, kein Spieler kann mehr ziehen.'}</b>${state.winner && fleetGone(OTHER[state.winner]) ? ` ${SIDE[OTHER[state.winner]].name} hat keine Schiffe mehr und kann keines bauen.` : state.winner && land() ? (ashore(state.winner).length >= TROOPS_TO_WIN ? ' Die Mittelinsel ist erobert.' : ` ${SIDE[OTHER[state.winner]].name} hat keine ${TROOPS_TO_WIN} Einheiten mehr.`) : state.winner && p30() ? ` Endstand ${state.score.blau} : ${state.score.rot} (Blau : Rot).` : state.winner ? ' Ein Schiff ist in den gegnerischen Hafen eingelaufen.' : ''}`;
@@ -1383,13 +1411,13 @@ const MAP = makeMap(boardFor(location.hash));
       else st.innerHTML = `<b>${side} ist am Zug:</b> ` + (ts.length ? 'Schiff ziehen oder Ziel wählen' + aims(ts) : 'Schiff ziehen');
       btn.hidden = true;
     }
-    if (aiActive()) st.innerHTML = `<b>🤖 Computer (Rot) ist dran</b> und überlegt …`;
+    if (aiActive() && state.phase !== 'toss') st.innerHTML = `<b>🤖 Computer (${side}) ist dran</b> und überlegt …`;
     const ns = document.getElementById('noShot');
     ns.hidden = !isShooting(); ns.disabled = false;
     if (aiActive()) { ns.hidden = true; btn.hidden = true; }
     if (onlineWait()) {   // online: der Mitspieler ist dran
       ns.hidden = true; btn.hidden = true;
-      if (state.phase !== 'over') st.innerHTML = `<b>${side} ist am Zug.</b> ${state.phase === 'setup' ? 'Die Schiffe werden gerade aufgestellt.' : 'Warte auf den Zug.'}`;
+      if (state.phase !== 'over' && state.phase !== 'toss') st.innerHTML = `<b>${side} ist am Zug.</b> ${state.phase === 'setup' ? 'Die Schiffe werden gerade aufgestellt.' : 'Warte auf den Zug.'}`;
     }
     if (passWait()) {
       ns.hidden = true; btn.hidden = true;
@@ -1415,14 +1443,18 @@ const MAP = makeMap(boardFor(location.hash));
     at.textContent = ns.hidden ? '' : state.target ? 'Ziel gewählt: jetzt würfeln.' : gun ? `${gun.type === 'ZR' && state.ships.some(s => s.owner !== gun.owner && spotted(s) && dist(s.pos, gun.pos) <= SIGHT) ? '🔎 U-Boot entdeckt! ' : ''}` : '';
     const ready = isShooting() && !!state.target;
     document.getElementById('roll').classList.toggle('ready', ready);
-    document.getElementById('roll').disabled = busy || onlineWait() || passWait() || (state.phase === 'move' && !(isShooting() && state.target));
+    document.getElementById('roll').disabled = busy || onlineWait() || passWait() || (state.phase === 'toss' && (aiActive() || !!tossWinner())) || (state.phase === 'move' && !(isShooting() && state.target));
     document.getElementById('log').innerHTML = logLines().slice(-6).reverse().map(l => `<li>${esc(l)}</li>`).join('');
   }
   // Salo 28.12.2026: „Runde fertig“ steht immer beim Spieler am Zug und wechselt mit dem Zug die Seite. Nur dieser Knopf beendet den Zug.
   function renderTurnButton(b) {
     const on = p30() && state.phase === 'move', home = on && !phone.matches ? document.getElementById('spot-' + state.turn) : document.getElementById('act');
     if (b.parentNode !== home) home.id === 'act' ? home.insertBefore(b, document.getElementById('actText')) : home.append(b);
+    // Salo 28.12.2026: darunter, wie viele Schiffe der Spieler am Zug noch ziehen darf
+    const left = document.getElementById('movesLeft'); left.hidden = !on; b.after(left);
     if (!on) return;
+    const n = Math.min(MOVES - state.moved.length, state.ships.filter(s => s.owner === state.turn && s.pos && mayGo(s)).length);
+    left.textContent = n ? `noch ${n} ${n === 1 ? 'Zug' : 'Züge'}` : 'kein Zug mehr offen';
     b.hidden = false; b.className = 'turn ' + state.turn; b.textContent = phone.matches ? `Runde fertig (${SIDE[state.turn].name})` : 'Runde fertig';
     b.disabled = busy || locked();
     b.title = b.disabled ? `${SIDE[state.turn].name} ist am Zug` : 'Zug beenden, der Gegner ist dran';
@@ -1452,7 +1484,7 @@ const MAP = makeMap(boardFor(location.hash));
     endTurn();
   }
   function render() {
-    checkStuck(); renderTreasures(); renderBoardShips(); renderTray('blau'); renderTray('rot'); renderStatus(); renderToken(); renderBuild(); renderAI();
+    checkStuck(); renderTreasures(); renderBoardShips(); renderTray('blau'); renderTray('rot'); renderStatus(); renderToken(); renderBuild(); renderAI(); renderToss();
     document.body.classList.toggle('p30', p30()); document.body.classList.toggle('air', air()); document.body.classList.toggle('land', land()); renderScenario();
     document.body.classList.toggle('setup', state.phase === 'setup');
     if (lensOpen) fillLens();   // zeigt immer den aktuellen Stand
@@ -1599,7 +1631,7 @@ const MAP = makeMap(boardFor(location.hash));
   function damageFor(t, sum) {
     const sh = pickShooter(t), mult = multOf(sh);
     if (sh.type === 'FT') return { sh, mult: 1, pts: 0, add: airDamage(sum - lostOf(sh)) };
-    const pts = sum * powerOf(sh) * mult * bonusOn(sh, t);
+    const pts = p30() && sum <= MISS_TO ? 0 : sum * powerOf(sh) * mult * bonusOn(sh, t);
     return { sh, mult, pts, add: pts / HP[t.type] * 100 };
   }
   const fmt = v => (Math.round(v * 100) / 100).toString().replace('.', ',');
@@ -1699,7 +1731,7 @@ const MAP = makeMap(boardFor(location.hash));
     const newDamage = (t.damage || 0) + add, sinks = newDamage >= 100 - 1e-9, hit = add > 0;
     const plane = shooter.type === 'FT', outcome = !hit ? 'daneben' : sinks ? gone(t) : `+${pct(add)} % (jetzt ${pct(newDamage)} %)`;
     const who = shooterOwner(), ret = state.step === 'return';
-    const shotLog = where => plane ? `${state.moveNo + 1}. ${PLAYER[who]}: Flugzeuge von ${shooter.type}${shooter.n} aus ${cellName(shooter.pos)} greifen ${t.type}${t.n} in ${cellName(t.pos)} an: ${raw}${lostOf(shooter) ? ` − ${lostOf(shooter)} = ${raw - lostOf(shooter)}` : ''} – ${outcome}` : `${ret || state.shooterId ? '↳' : (state.moveNo + 1) + '.'} ${PLAYER[who]} ${ret ? 'schießt zurück' : 'feuert'} ${where}auf ${t.type}${t.n} in ${cellName(t.pos)}: ${raw} × ${fmt(powerOf(shooter) * 100)} %${mult > 1 ? ` × ${mult} (${mult}× ${shooter.type})` : ''}${bonusOn(shooter, t) > 1 ? ` × ${fmt(bonusOn(shooter, t))} (gegen Flugzeugträger)` : ''} = ${fmt(pts)} Treffer (${t.type} hält ${HP[t.type]}) – ${sinks ? gone(t) : `+${pct(add)} % (jetzt ${pct(newDamage)} %)`}`;
+    const shotLog = where => plane ? `${state.moveNo + 1}. ${PLAYER[who]}: Flugzeuge von ${shooter.type}${shooter.n} aus ${cellName(shooter.pos)} greifen ${t.type}${t.n} in ${cellName(t.pos)} an: ${raw}${lostOf(shooter) ? ` − ${lostOf(shooter)} = ${raw - lostOf(shooter)}` : ''} – ${outcome}` : `${ret || state.shooterId ? '↳' : (state.moveNo + 1) + '.'} ${PLAYER[who]} ${ret ? 'schießt zurück' : 'feuert'} ${where}auf ${t.type}${t.n} in ${cellName(t.pos)}: ${!hit ? `${raw} – daneben` : `${raw} × ${fmt(powerOf(shooter) * 100)} %${mult > 1 ? ` × ${mult} (${mult}× ${shooter.type})` : ''}${bonusOn(shooter, t) > 1 ? ` × ${fmt(bonusOn(shooter, t))} (gegen Flugzeugträger)` : ''} = ${fmt(pts)} Treffer (${t.type} hält ${HP[t.type]}) – ${outcome}`}`;
     const place = `mit ${mult > 1 ? `${mult}× ${shooter.type}` : shooter.type + shooter.n} von ${cellName(shooter.pos)} `;
     if (submerged(shooter)) logSecret(who, shotLog(place), shotLog('getaucht ')); else state.log.push(shotLog(place));
     if (sinks) {
@@ -1906,7 +1938,7 @@ const MAP = makeMap(boardFor(location.hash));
   }
   const buildBtn = document.getElementById('buildBtn'), buildBox = document.getElementById('build');
   function renderBuild() {
-    const me = net ? net.side : state.ai ? 'blau' : state.turn, on = eco() && !!me;
+    const me = net ? net.side : state.ai ? OTHER[aiSide()] : state.turn, on = eco() && !!me && state.phase !== 'toss';
     buildBtn.hidden = !on; document.getElementById('ecoRules').hidden = !eco();
     if (!on) { buildBox.hidden = true; return; }
     const mine = !locked() && state.turn === me && mayBuild(), have = state.points[me];
@@ -1966,7 +1998,7 @@ const MAP = makeMap(boardFor(location.hash));
   const LENS_SWITCH = 260;   // so lange muss die Maus auf einem anderen Feld bleiben, bis die offene Lupe wechselt oder schließt
   const LENS_DELAY = 180;   // kurz warten, damit sie beim Überfahren der Karte nicht im Weg ist
   function hideLens() { clearTimeout(lensTimer); lensTimer = null; lensCell = null; lensNext = null; lensOpen = false; lens.style.display = 'none'; }
-  const lensUse = s => locked() || busy ? null : s.owner === state.turn && (state.phase === 'setup' || (state.phase === 'move' && canMoveNow() && mayGo(s))) ? 'ship'
+  const lensUse = s => locked() || busy ? null : s.owner === state.turn && state.phase !== 'toss' && (state.phase === 'setup' || (state.phase === 'move' && canMoveNow() && mayGo(s))) ? 'ship'
     : state.phase === 'move' && shotTargets().some(t => t.id === s.id) ? 'target' : null;
   function lensShip(e) {   // Schiff unter dem Mauszeiger: Zeile der Liste oder nächstes im Bild
     if (!lensCell) return null;
@@ -2110,7 +2142,7 @@ const MAP = makeMap(boardFor(location.hash));
     if (locked() || dragging) return;   // ein zweiter Finger zieht kein zweites Schiff
     const ship = state.ships.find(s => s.id === id);
     if (!ship || ship.owner !== state.turn) return;
-    if (state.phase === 'over' || busy) return;
+    if (state.phase === 'over' || state.phase === 'toss' || busy) return;
     if (state.phase === 'move' && (!ship.pos || !canMoveNow())) return;
     if (state.phase === 'move') gunner = ship.id;
     if (!mayGo(ship)) {   // gefahren, darf aber vielleicht noch feuern: antippen macht es zum Schützen
@@ -2272,7 +2304,7 @@ const MAP = makeMap(boardFor(location.hash));
     const { ai, rev, stamp } = state; selected = null; showTargets(null);
     state = net ? freshState(COUNT, true, true, true, nextLand()) : newState(); state.ai = ai; gunner = null;
     if (!net && N !== boardFor('#neu')) { state.size = BOARD; save(); location.reload(); return; }   // neue Partie auf dem kleinen Feld
-    if (net) { state.rev = rev || 0; state.stamp = stamp; net.force = true; linkKind(); }   // neue Partie gilt für beide
+    if (net) { state.rev = rev || 0; state.stamp = stamp; if (state.phase === 'toss') state.turn = net.seat; net.force = true; linkKind(); }   // neue Partie gilt für beide, wer sie startet, würfelt zuerst
     render();
   });
   // Neues Spiel nur nach zweitem Klick (ohne Browser-Dialog)
@@ -2317,6 +2349,57 @@ const MAP = makeMap(boardFor(location.hash));
   document.getElementById('coordToggle').addEventListener('change', e =>
     document.body.classList.toggle('show-coords', e.target.checked));
 
+  // --- Farbwurf ----------------------------------------------------------------
+  const tossSum = seat => state.toss && state.toss[seat] ? state.toss[seat][0] + state.toss[seat][1] : 0;
+  const tossTie = () => tossSum('blau') > 0 && tossSum('blau') === tossSum('rot');
+  const tossWinner = () => tossSum('blau') && tossSum('rot') && !tossTie() ? (tossSum('blau') > tossSum('rot') ? 'blau' : 'rot') : null;
+  const tossName = seat => net ? (!net.side ? (seat === 'blau' ? 'Einladender' : 'Du') : seat === net.seat ? 'Du' : 'Mitspieler') : state.ai ? (seat === 'blau' ? 'Du' : 'Computer') : seat === 'blau' ? 'Spieler 1' : 'Spieler 2';
+  function tossSay() {
+    const who = tossName(state.turn), you = who === 'Du', win = tossWinner();
+    return win ? `${who} ${you ? 'darfst' : 'darf'} die Farbe wählen` : `${tossTie() ? 'Gleichstand! ' : ''}${who} ${you ? 'würfelst' : 'würfelt'}${tossTie() ? ' noch einmal' : ''}`;
+  }
+  function tossRoll() {
+    if (state.phase !== 'toss' || tossWinner() || onlineWait()) return;
+    const seat = state.turn, dice = [d6(), d6()];
+    if (tossTie()) state.toss = { blau: null, rot: null };
+    state.toss = { ...state.toss, [seat]: dice };
+    state.turn = tossWinner() || OTHER[seat];   // bei Gleichstand fängt der andere wieder an
+    showDie(die1, dice[0]); showDie(die2, dice[1]);
+    document.getElementById('diceSum').textContent = dice[0] + dice[1]; document.getElementById('diceDetail').textContent = 'Farbwurf';
+    render();
+  }
+  function chooseColor(color) {
+    const seat = tossWinner();
+    if (state.phase !== 'toss' || !seat || onlineWait()) return;
+    state.log.push(`🎲 Farbwurf: Spieler 1 würfelt ${tossSum('blau')}, Spieler 2 würfelt ${tossSum('rot')}. Spieler ${seat === 'blau' ? 1 : 2} wählt ${SIDE[color].name}.`);
+    state.swap = color !== seat; state.phase = 'setup'; state.turn = 'blau'; state.seat = 'blau';
+    if (net) net.force = true;   // die Farben sofort melden, nicht erst nach der eigenen Aufstellung
+    render(); if (net) renderOnline();
+    if (viewer() && (net || state.ai)) info.textContent = `Du spielst ${SIDE[viewer()].name}. ` + (viewer() === 'blau' ? 'Stell deine Schiffe auf.' : 'Blau stellt zuerst auf.');
+  }
+  let tossHtml = '';
+  function renderToss() {
+    const box = document.getElementById('toss'); box.hidden = state.phase !== 'toss';
+    document.body.classList.toggle('tossing', !box.hidden);
+    if (box.hidden) { tossHtml = ''; return; }
+    const win = tossWinner(), mine = !onlineWait() && !aiActive() && !(net && !net.side);
+    const die = v => `<span class="die">${v ? PIPS[v].map(p => `<span style="grid-area:${Math.ceil(p / 3)}/${(p - 1) % 3 + 1}"></span>`).join('') : ''}</span>`;
+    const row = seat => { const d = state.toss[seat]; return `<div class="tossrow${win === seat ? ' win' : ''}${d ? ' thrown' : ''}" data-key="${seat}${d ? d.join('') : ''}"><b>${tossName(seat)}</b>${die(d && d[0])}${die(d && d[1])}<strong>${d ? d[0] + d[1] : '–'}</strong></div>`; };
+    const html = `<h2>🎲 Wer wählt die Farbe?</h2><p>Beide würfeln. Wer höher würfelt, sucht sich Blau oder Rot aus. Blau beginnt.</p>${row('blau')}${row('rot')}<p class="say" role="status">${tossSay()}.</p>` +
+      `<div class="tossact">${!mine ? '' : win ? '<button id="pickBlau">Blau</button><button id="pickRot">Rot</button>' : '<button id="tossRoll" class="primary">Würfeln</button>'}</div>` +
+      (net || tossSum('blau') || tossSum('rot') ? '' : `<button id="tossAi" class="quiet">🤖 Gegen den Computer: ${state.ai ? 'an' : 'aus'}</button>`);
+    if (html === tossHtml) return;
+    const old = [...box.querySelectorAll('.tossrow')].map(e => e.dataset.key); tossHtml = html; box.innerHTML = html;
+    box.querySelectorAll('.tossrow.thrown').forEach(e => e.classList.toggle('fresh', old.length > 0 && !old.includes(e.dataset.key)));   // nur der neue Wurf rollt
+  }
+  document.getElementById('toss').addEventListener('click', e => {
+    if (locked()) return;
+    if (e.target.id === 'tossRoll') tossRoll();
+    if (e.target.id === 'pickBlau') chooseColor('blau');
+    if (e.target.id === 'pickRot') chooseColor('rot');
+    if (e.target.id === 'tossAi') aiBtn.click();
+  });
+
   // --- Würfel (2 W6) ------------------------------------------------------
   // Echter Zufall aus dem Kryptografie-Generator des Browsers, ohne Verzerrung (Rejection Sampling)
   function d6() {
@@ -2355,6 +2438,7 @@ const MAP = makeMap(boardFor(location.hash));
   // downed: dazu die Kreuzer, die dabei ein Flugzeug abgeschossen haben
   function doRoll(forced, downed) {
     if (busy) return;
+    if (state.phase === 'toss') { tossRoll(); return; }
     const shooting = isShooting();
     if (shooting && !state.target) return;
     busy = true; rollBtn.disabled = true;
@@ -2383,6 +2467,7 @@ const MAP = makeMap(boardFor(location.hash));
         const d = damageFor(t, sum), less = gun.type === 'FT' ? lostOf(gun) : 0;
         if (less) document.getElementById('diceSum').textContent = sum - less;
         if (d.sh.type === 'FT') document.getElementById('diceDetail').textContent = `${a} + ${b}${less ? ` − ${less}` : ''} · ✈️ ${flak.length ? `${flak.length} abgeschossen` : 'Flugzeuge'} → ` + (!d.add ? 'daneben' : (t.damage || 0) + d.add >= 100 ? gone(t) : `+${d.add} %`);
+        else if (!d.add) document.getElementById('diceDetail').textContent = `${a} + ${b} · 2 bis ${MISS_TO} ist daneben`;
         else document.getElementById('diceDetail').textContent = `${a} + ${b} · × ${fmt(powerOf(d.sh) * 100)} % ${d.sh.type}` +
           (d.mult > 1 ? ` × ${d.mult}` : '') + (bonusOn(d.sh, t) > 1 ? ` × ${fmt(bonusOn(d.sh, t))}` : '') + ` = ${fmt(d.pts)} Treffer → ` +
           ((t.damage || 0) + d.add >= 100 - 1e-9 ? gone(t) : `+${pct(d.add)} %`);
@@ -2465,10 +2550,10 @@ const MAP = makeMap(boardFor(location.hash));
     requestAnimationFrame(flyGulls);
   }
 
-  // --- Computergegner für Rot ------------------------------------------------
-  const AI_SIDE = 'rot';
+  // --- Computergegner (Spieler 2) ------------------------------------------------
+  const aiSide = () => state.swap ? 'blau' : 'rot';
   const actor = () => state.step === 'return' ? OTHER[state.turn] : state.turn;
-  const aiActive = () => !!state.ai && !net && state.phase !== 'over' && actor() === AI_SIDE;
+  const aiActive = () => !!state.ai && !net && state.phase !== 'over' && actor() === aiSide();
   let aiTimer = null;
   const locked = () => aiActive() || onlineWait() || passWait();
   function maybeAI() {
@@ -2476,8 +2561,8 @@ const MAP = makeMap(boardFor(location.hash));
     aiTimer = setTimeout(() => { aiTimer = null; if (aiActive() && !busy && !dragging) aiStep(); }, p30() ? 500 : 900);
   }
   const cheb = (a, b) => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]));
-  const aiShips = () => state.ships.filter(s => s.owner === AI_SIDE && s.pos && s.type !== 'TR');
-  const foeShips = () => state.ships.filter(s => s.owner !== AI_SIDE && s.pos && seenBy(s, AI_SIDE));   // der Computer kennt getauchte U-Boote nicht
+  const aiShips = () => state.ships.filter(s => s.owner === aiSide() && s.pos && s.type !== 'TR');
+  const foeShips = () => state.ships.filter(s => s.owner !== aiSide() && s.pos && seenBy(s, aiSide()));   // der Computer kennt getauchte U-Boote nicht
   const TYPE_VALUE = { FT: 5, SS: 4, KR: 3, ZR: 2, UB: 1, LS: 3, TR: 6 };
   // bestes Ziel: das am stärksten beschädigte, dann das wertvollste
   // Ziel mit dem größten erwarteten Erfolg (Durchschnittswurf 7): versenkbar zuerst, dann meister Schaden
@@ -2495,16 +2580,17 @@ const MAP = makeMap(boardFor(location.hash));
     render();
   }
   function aiStep() {
+    if (state.phase === 'toss') { if (tossWinner()) chooseColor(Math.random() < .5 ? 'blau' : 'rot'); else tossRoll(); return; }
     // 1) Aufstellung: zufällig im Heimatgebiet, Schlachtschiffe eher hinten
     if (state.phase === 'setup') {
-      const home = MAP.homeRed.filter(c => !islandAt.has(key(...c)));
-      for (const s of state.ships.filter(s => s.owner === AI_SIDE && !s.pos)) {
+      const home = (aiSide() === 'blau' ? MAP.homeBlue : MAP.homeRed).filter(c => !islandAt.has(key(...c)));
+      for (const s of state.ships.filter(s => s.owner === aiSide() && !s.pos)) {
         const free = home.filter(([r, c]) => shipsAt(r, c).length < MAX_PER_CELL);
         free.sort(() => Math.random() - .5);
         s.pos = free[0];
       }
       render();
-      setTimeout(() => document.getElementById('endSetup').click(), 600);
+      setTimeout(() => { if (aiActive() && state.phase === 'setup') document.getElementById('endSetup').click(); }, 600);
       return;
     }
     if (p30()) return aiTurn30();
@@ -2525,24 +2611,24 @@ const MAP = makeMap(boardFor(location.hash));
     const ts = shotTargets();
     // Sieg: ein Schiff kann den gegnerischen Hafen erreichen
     for (const sh of aiShips().filter(x => x.pos && fuelOf(x) > 0)) {
-      const win = MAP.harbors[OTHER[AI_SIDE]].find(h => canDrop(sh, h));
+      const win = MAP.harbors[OTHER[aiSide()]].find(h => canDrop(sh, h));
       if (win) return aiMove(sh, win);
     }
     // Abwehr: Gegner, der nächsten Zug unseren Hafen erreichen könnte, zuerst beschießen
-    const threat = s => MAP.harbors[AI_SIDE].some(h => reachable(s.pos, rangeOf(s)).some(([a, b]) => a === h[0] && b === h[1]));
+    const threat = s => MAP.harbors[aiSide()].some(h => reachable(s.pos, rangeOf(s)).some(([a, b]) => a === h[0] && b === h[1]));
     const threats = ts.filter(threat);
     if (threats.length) return aiFire(bestTarget(threats));
     const killable = ts.filter(t => (t.damage || 0) + damageFor(t, 7).add >= 100);   // mit Durchschnittswurf versenkbar
     if (killable.length) return aiFire(bestTarget(killable));     // angeschlagenen Gegner erledigen
     // Schatz abliefern, beschädigtes Schiff außerhalb des Hafens in Sicherheit bringen
-    const toHarbor = s => harborDist(AI_SIDE, s.pos);
+    const toHarbor = s => harborDist(aiSide(), s.pos);
     const thirsty = s => fuelOf(s) > 0 && fuelOf(s) <= toHarbor(s) + 6;   // rechtzeitig zum Tanken
     const hurt = aiShips().filter(s => (s.damage > 0 || s.cargo || thirsty(s)) && !inHarbor(s) && fuelOf(s) > 0)
                           .sort((a, b) => !!b.cargo - !!a.cargo || (b.damage || 0) - (a.damage || 0) || fuelOf(a) - fuelOf(b))[0];
     if (hurt) {
-      const dest = bestMove(hurt, cell => -harborDist(AI_SIDE, cell)
+      const dest = bestMove(hurt, cell => -harborDist(aiSide(), cell)
                                           - .3 * foeShips().filter(f => cheb(f.pos, cell) <= fireReach(f, hurt)).length);
-      if (dest && dest.score > -harborDist(AI_SIDE, hurt.pos)) return aiMove(hurt, dest.cell);
+      if (dest && dest.score > -harborDist(aiSide(), hurt.pos)) return aiMove(hurt, dest.cell);
     }
     if (ts.length) return aiFire(bestTarget(ts));
     // sonst: ein gesundes Schiff auf den nächsten Gegner zufahren, möglichst gleich in Schussposition
@@ -2559,8 +2645,8 @@ const MAP = makeMap(boardFor(location.hash));
         const adj = foeShips().filter(f => cheb(f.pos, cell) <= fireReach(s, f));   // in eigener Schussweite
         const same = shipsAt(...cell).filter(o => o.owner === s.owner && o.type === s.type && o !== s).length;
         const pair = s.type === 'UB' ? Math.min(same, 3) * 3 : (same ? 3 : 0);   // Gruppen bilden
-        const guard = foeShips().some(threat) && MAP.harbors[AI_SIDE].some(h => cheb(h, cell) <= FIRE_RANGE[s.type]) ? 30 : 0;
-        const raid = -.15 * harborDist(OTHER[AI_SIDE], cell);   // Richtung gegnerischer Hafen
+        const guard = foeShips().some(threat) && MAP.harbors[aiSide()].some(h => cheb(h, cell) <= FIRE_RANGE[s.type]) ? 30 : 0;
+        const raid = -.15 * harborDist(OTHER[aiSide()], cell);   // Richtung gegnerischer Hafen
         const gold = s === fetcher ? 25 - 1.5 * toChest(cell) : 0;
         return guard + gold + raid + (adj.length ? 10 + Math.max(...adj.map(f => f.damage || 0)) / 10 - adj.length + pair : -d + pair * .3)
                + TYPE_VALUE[s.type] * .1 + Math.random() * .5;
@@ -2580,16 +2666,16 @@ const MAP = makeMap(boardFor(location.hash));
       s.surfaced = !foeShips().some(f => cheb(f.pos, s.pos) <= 5);
     });
     if (land()) {   // Landungsschiffe zuerst, das übrige Guthaben in Kriegsschiffe
-      while (state.troops[AI_SIDE] > 0 && aiShips().filter(s => s.type === 'LS').length < 3 && buildShip('LS'));
-      if (!state.troops[AI_SIDE] || aiShips().filter(s => s.type === 'LS').length >= 3) while (buildShip('KR'));
+      while (state.troops[aiSide()] > 0 && aiShips().filter(s => s.type === 'LS').length < 3 && buildShip('LS'));
+      if (!state.troops[aiSide()] || aiShips().filter(s => s.type === 'LS').length >= 3) while (buildShip('KR'));
     } else for (const type of ['SS', 'KR', 'ZR']) while (buildShip(type));
     const ts = shotTargets(), foes = foeShips();
     const killable = ts.filter(t => (t.damage || 0) + damageFor(t, 7).add >= 100);
     if (killable.length) return aiFire(bestTarget(killable));
     const fit = aiShips().filter(mayGo);
     if (land()) for (const s of fit.filter(s => s.type === 'LS')) {   // mit Truppen zur Insel, leer zurück in den Hafen
-      if (!s.troop && (inHarbor(s) || !state.troops[AI_SIDE])) continue;
-      const way = cell => s.troop ? islandDist(cell) : harborDist(AI_SIDE, cell);
+      if (!s.troop && (inHarbor(s) || !state.troops[aiSide()])) continue;
+      const way = cell => s.troop ? islandDist(cell) : harborDist(aiSide(), cell);
       const danger = cell => foes.filter(f => cheb(f.pos, cell) <= fireReach(f, s)).length;
       const m = bestMove(s, cell => -way(cell) - .12 * danger(cell) + Math.random() * .05);
       if (!m || way(m.cell) >= way(s.pos)) continue;
@@ -2600,9 +2686,9 @@ const MAP = makeMap(boardFor(location.hash));
     }
     const boats = land() ? foes.filter(f => f.troop) : [];
     // Schatz oder schweren Schaden in den Hafen bringen
-    const home = s => harborDist(AI_SIDE, s.pos);
+    const home = s => harborDist(aiSide(), s.pos);
     for (const s of fit.filter(s => s.type !== 'LS' && (s.cargo || s.damage >= 40 || lostOf(s) >= 2) && !inHarbor(s)).sort((a, b) => !!b.cargo - !!a.cargo || (b.damage || 0) - (a.damage || 0))) {
-      const m = bestMove(s, cell => -harborDist(AI_SIDE, cell) - .3 * foes.filter(f => cheb(f.pos, cell) <= fireReach(f, s)).length);
+      const m = bestMove(s, cell => -harborDist(aiSide(), cell) - .3 * foes.filter(f => cheb(f.pos, cell) <= fireReach(f, s)).length);
       if (m && m.score > -home(s)) return aiMove(s, m.cell);
     }
     // sonst dorthin, wo ein Schiff am meisten bewirkt; wer schon gut steht, bleibt
@@ -2617,7 +2703,7 @@ const MAP = makeMap(boardFor(location.hash));
         const adj = foes.filter(f => cheb(f.pos, cell) <= fireReach(s, f));
         const same = shipsAt(...cell).filter(o => o.owner === s.owner && o.type === s.type && o !== s).length;
         return (adj.length ? 10 + Math.max(...adj.map(f => f.damage || 0)) / 10 - adj.length + same * 3 : -d + same * .8)
-          - .05 * harborDist(OTHER[AI_SIDE], cell) + (s === fetcher ? 25 - 1.5 * toChest(cell) : 0)
+          - .05 * harborDist(OTHER[aiSide()], cell) + (s === fetcher ? 25 - 1.5 * toChest(cell) : 0)
           + (land() ? Math.max(0, ...adj.map(f => f.troop ? 9 : f.type === 'TR' ? 8 : 0)) - 1.6 * Math.max(0, islandDist(cell) - 1)
             - Math.min(8, ...boats.map(f => Math.max(0, cheb(f.pos, cell) - fireReach(s, f)))) : 0);   // Insel sichern, Landungen abwehren
       };
@@ -2638,9 +2724,9 @@ const MAP = makeMap(boardFor(location.hash));
     }
     return best;
   }
-  // Gewinnszenario (Salo): Listenfeld. Während Blau aufstellt, steht es oben in der Leiste und gilt sofort, danach im Menü für die nächste Partie.
+  // Gewinnszenario (Salo): Listenfeld. Beim Farbwurf und während Blau aufstellt, steht es oben in der Leiste und gilt sofort, danach im Menü für die nächste Partie.
   const scenario = document.getElementById('scenario'), scenarioBox = document.getElementById('scenarioBox');
-  const canSwitch = () => state.phase === 'setup' && state.turn === 'blau' && !(net && (net.old || net.side !== 'blau'));
+  const canSwitch = () => state.phase === 'toss' ? !onlineWait() && !aiActive() : state.phase === 'setup' && state.turn === 'blau' && !(net && (net.old || net.side !== 'blau'));
   // Szenario für „Neues Spiel“: online gilt für beide die letzte Auswahl eines der Spieler, sonst bleibt das laufende
   const nextLand = () => net ? (net.next ? net.next.land : land()) : wantLand();
   function renderScenario() {
@@ -2656,18 +2742,19 @@ const MAP = makeMap(boardFor(location.hash));
     if (net) { net.next = { land: want, at: (net.next ? net.next.at : 0) + 1 }; hello(false); }   // der Mitspieler erfährt die Auswahl
     if (!now) { info.textContent = `Gilt ab „Neues Spiel“: ${want ? 'Insel erobern' : 'Punkte sammeln'}.`; return; }
     if (want === land()) return;
-    const had = state.ships, { ai, rev, stamp } = state;
+    const had = state.ships, { ai, rev, stamp, phase, turn, seat, toss, swap, log } = state;
     selected = null; choices = []; showTargets(null); hideLens();
-    state = freshState(COUNT, true, true, true, want); state.ai = ai;
+    state = { ...freshState(COUNT, true, true, true, want), phase, turn, seat, toss, swap, log }; state.ai = ai;
     if (net) { state.rev = rev || 0; state.stamp = stamp; net.force = true; linkKind(); }   // auch wenn der Mitspieler schon da ist
     for (const s of state.ships) { const o = had.find(x => x.id === s.id); if (o && s.type !== 'LS') s.pos = o.pos; }   // schon aufgestellte Schiffe behalten ihren Platz
     render();
-    info.textContent = land() ? 'Insel erobern: Bring 2 Einheiten mit Landungsschiffen auf die Mittelinsel.' : 'Punkte sammeln: Wer zuerst 40 Punkte hat, gewinnt.';
+    info.textContent = land() ? 'Insel erobern: Bring 2 Einheiten mit Landungsschiffen auf die Mittelinsel.' : `Punkte sammeln: Wer zuerst ${GOAL} Punkte hat, gewinnt.`;
   });
   const aiBtn = document.getElementById('aiToggle');
   function renderAI() {
     aiBtn.hidden = !!net;
-    aiBtn.textContent = state.ai ? '🤖 Computer spielt Rot: an' : '🤖 Computer spielt Rot: aus';
+    const home = document.getElementById('tray-' + aiSide()); if (aiBtn.parentNode !== home) home.append(aiBtn);
+    aiBtn.textContent = (state.phase === 'toss' ? '🤖 Gegen den Computer: ' : `🤖 Computer spielt ${SIDE[aiSide()].name}: `) + (state.ai ? 'an' : 'aus');
     aiBtn.classList.toggle('on', !!state.ai);
   }
   aiBtn.addEventListener('click', () => { state.ai = !state.ai; render(); });
@@ -2794,7 +2881,8 @@ const MAP = makeMap(boardFor(location.hash));
     f.ships = cleanShips(x.ships, withLand);
     const ids = f.ships.map(s => s.id);
     const ownIds = (list, side) => [...new Set(Array.isArray(list) ? list : [])].filter(id => f.ships.some(s => s.id === id && s.owner === side));
-    f.phase = one(x.phase, ['setup', 'move', 'over'], 'setup'); f.step = one(x.step, ['move', 'shoot'], 'move');
+    f.phase = one(x.phase, f.p30 ? ['toss', 'setup', 'move', 'over'] : ['setup', 'move', 'over'], 'setup'); f.swap = f.p30 && x.swap === true;
+    for (const o of ['blau', 'rot']) { const d = f.p30 && x.toss && x.toss[o]; f.toss[o] = Array.isArray(d) && d.length === 2 && d.every(v => Number.isInteger(v) && v >= 1 && v <= 6) ? [...d] : null; } f.step = one(x.step, ['move', 'shoot'], 'move');
     f.turn = one(x.turn, ['blau', 'rot'], 'blau'); f.winner = one(x.winner, ['blau', 'rot'], null);
     f.target = one(x.target, ids, null); f.shooterId = one(x.shooterId, ids, null);
     f.moveNo = Math.max(0, Math.floor(Number(x.moveNo) || 0));
@@ -2862,7 +2950,7 @@ const MAP = makeMap(boardFor(location.hash));
   async function hello(reply) {
     const me = net;
     if (!me || !me.key || !me.side) return;
-    const cur = me.pending || state, data = await seal({ hi: me.side, rev: cur.rev || 0, stamp: cur.stamp || '', reply: !!reply, next: me.next || null, t: Date.now() });
+    const cur = me.pending || state, data = await seal({ hi: me.seat, rev: cur.rev || 0, stamp: cur.stamp || '', reply: !!reply, next: me.next || null, t: Date.now() });
     if (net === me) me.links.forEach(l => l.settled && l.mq.publish(me.topic + '/p', data, false));
   }
   function settleLink(me, link, run) {
@@ -2874,7 +2962,7 @@ const MAP = makeMap(boardFor(location.hash));
     try { msg = await unseal(data, me.key); } catch { if (topic === me.topic) link.known = {}; return; }   // fremde oder kaputte Nachricht: beim nächsten Takt neu ablegen
     if (net !== me || !msg) return;
     if (topic.endsWith('/p')) {
-      if (msg.hi !== OTHER[me.side]) return;
+      if (msg.hi !== OTHER[me.seat]) return;
       const was = peerOnline(); me.peerSeen = Date.now(); me.met = true;
       if (msg.next && msg.next.at > (me.next ? me.next.at : 0)) { me.next = { land: !!msg.next.land, at: Number(msg.next.at) }; renderScenario(); }
       if (msg.reply) hello(false);
@@ -2931,19 +3019,20 @@ const MAP = makeMap(boardFor(location.hash));
     let html = '', chip = null;
     if (net && !net.side) {
       html = `<b>Du bist zu einer Seeschlacht eingeladen!</b>${net.old ? '' : ` Gewinnszenario: ${land() ? 'Insel erobern' : 'Punkte sammeln'}.`}
-        <div class="row"><button id="joinRot" class="primary">Als Rot mitspielen</button>
-        <button id="joinBlau">Ich bin Blau und wechsle nur das Gerät</button></div>`;
+        <div class="row"><button id="joinRot" class="primary">Mitspielen</button>
+        <button id="joinBlau">Ich habe eingeladen und wechsle nur das Gerät</button></div>`;
     } else if (net) {
       const up = net.links.some(l => l.settled), peer = peerOnline();
       const synced = !(state.rev > 0) || net.links.some(l => l.settled && !newer(state, l.known));
       const kept = net.links.some(l => l.keeps && l.settled && !newer(state, l.known));
       const text = !up ? 'Verbindung wird aufgebaut …' : !synced ? 'Zug wird übertragen …'
         : peer ? 'Mitspieler ist online.' : 'Mitspieler ist gerade nicht da. ' + (kept ? 'Der Spielstand liegt bereit.' : 'Der Spielstand kommt an, sobald ihr beide gleichzeitig online seid.');
-      chip = [!up || !synced ? 'wait' : peer ? 'on' : '', SIDE[net.side].name + ' · ' + (!up ? 'verbindet …' : !synced ? 'überträgt …' : peer ? 'Mitspieler da' : 'Mitspieler nicht da')];
-      html = `<span class="dot ${!up || !synced ? 'wait' : peer ? 'on' : ''}"></span><b>Online-Spiel:</b> Du spielst ${SIDE[net.side].name}. ${text}` +
-        (net.side === 'blau' && !peer ? `<div class="row"><input id="link" readonly aria-label="Einladungslink" value="${esc(inviteLink(net.hash))}">
+      const toss = state.phase === 'toss';
+      chip = [!up || !synced ? 'wait' : peer ? 'on' : '', (toss ? 'Farbwurf' : SIDE[net.side].name) + ' · ' + (!up ? 'verbindet …' : !synced ? 'überträgt …' : peer ? 'Mitspieler da' : 'Mitspieler nicht da')];
+      html = `<span class="dot ${!up || !synced ? 'wait' : peer ? 'on' : ''}"></span><b>Online-Spiel:</b> ${toss ? 'Die Farben werden ausgewürfelt.' : `Du spielst ${SIDE[net.side].name}.`} ${text}` +
+        (net.seat === 'blau' && !peer ? `<div class="row"><input id="link" readonly aria-label="Einladungslink" value="${esc(inviteLink(net.hash))}">
           <button id="copyLink" class="primary">Link kopieren</button>${navigator.share ? '<button id="shareLink">Teilen …</button>' : ''}</div>
-          <div class="small">Schick diesen Link deinem Mitspieler, zum Beispiel per Signal. Du kannst deine Schiffe schon aufstellen. Über denselben Link geht es auch später weiter.</div>` : '') +
+          <div class="small">Schick diesen Link deinem Mitspieler, zum Beispiel per Signal. ${toss ? 'Du kannst schon würfeln.' : net.side === 'blau' ? 'Du kannst deine Schiffe schon aufstellen.' : ''} Über denselben Link geht es auch später weiter.</div>` : '') +
         (net.old ? '<div class="small">Diese Partie läuft noch nach den früheren Regeln' + (net.eco ? '' : ', ohne Schätze und Schiffbau') + ' (' + net.zr + ' Zerstörer je Spieler). <button id="newOnline">Neue Online-Partie mit den neuen Regeln</button></div>' : '') +
         `<div class="row"><button id="leaveOnline">Zurück zum Spiel an einem Gerät</button></div>`;
     } else if (store.get(LAST)) {
@@ -2954,7 +3043,7 @@ const MAP = makeMap(boardFor(location.hash));
     document.getElementById('reset').hidden = !!net && !!net.old;
     onlineBox.hidden = !html;
     // unter der Leiste nur bei Einladung und offenem Einladungslink, sonst im Menü
-    const urgent = !!net && (!net.side || (net.side === 'blau' && state.phase === 'setup' && !peerOnline()));
+    const urgent = !!net && (!net.side || (net.seat === 'blau' && (state.phase === 'setup' || state.phase === 'toss') && !peerOnline()));
     const spot = document.getElementById(urgent ? 'onlineSpot' : 'menu'), nc = document.getElementById('netChip');
     if (onlineBox.parentNode !== spot) spot.prepend(onlineBox);
     nc.hidden = !chip;
@@ -2986,21 +3075,21 @@ const MAP = makeMap(boardFor(location.hash));
   function join(side) {
     store.set('seeschlacht-online-' + net.id + '-seite', side);
     store.set(LAST, net.hash);
-    net.side = side; net.sent = fingerprint(); net.mayWrite = !onlineWait();
+    net.seat = side; net.sent = fingerprint(); net.mayWrite = !onlineWait();
     render(); renderOnline(); hello(true);
   }
   // Der Link nennt die Flotte, damit angefangene Partien nach einer Regeländerung weiterlaufen
   const POINTS_KIND = 'traeger' + COUNT.ZR, LAND_KIND = 'landung' + COUNT.ZR, newKind = () => wantLand() ? LAND_KIND : POINTS_KIND;
   const ZR_OF = kind => kind === 'spiel' ? 2 : kind === 'partie' ? 5 : Number(kind.match(/\d+$/)[0]);
   async function openGame(kind, id) {
-    const me = net = { id, hash: kind + '=' + id, zr: ZR_OF(kind), eco: /^(schatz|gross|punkte|traeger|landung)/.test(kind), p30: /^(punkte|traeger|landung)/.test(kind), air: /^(traeger|landung)/.test(kind), land: kind === LAND_KIND, old: kind !== POINTS_KIND && kind !== LAND_KIND, side: null, links: [], key: null, mayWrite: false, sent: '' };
+    const me = net = { id, hash: kind + '=' + id, zr: ZR_OF(kind), eco: /^(schatz|gross|punkte|traeger|landung)/.test(kind), p30: /^(punkte|traeger|landung)/.test(kind), air: /^(traeger|landung)/.test(kind), land: kind === LAND_KIND, old: kind !== POINTS_KIND && kind !== LAND_KIND, seat: null, get side() { return this.seat && state.swap ? OTHER[this.seat] : this.seat; }, links: [], key: null, mayWrite: false, sent: '' };
     STORE = 'seeschlacht-online-' + id;
     state = onlineFresh(net.land);
     try { const saved = JSON.parse(store.get(STORE)); if (saved) { state = cleanState(saved); } } catch {}
     linkKind();
     me.sent = fingerprint();
     const side = store.get(STORE + '-seite');
-    if (side === 'blau' || side === 'rot') { me.side = side; me.mayWrite = !onlineWait(); store.set(LAST, me.hash); }
+    if (side === 'blau' || side === 'rot') { me.seat = side; me.mayWrite = !onlineWait(); store.set(LAST, me.hash); }
     render(); renderOnline();
     const raw = await crypto.subtle.importKey('raw', utf8.encode(id), 'HKDF', false, ['deriveBits', 'deriveKey']);
     const kdf = info => ({ name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(0), info: utf8.encode(info) });
@@ -3039,7 +3128,7 @@ const MAP = makeMap(boardFor(location.hash));
     net.hash = hash; if (net.side) store.set(LAST, hash);
     history.replaceState(null, '', '#' + hash);
   }
-  // Link öffnen: #landung6=… = Szenario „Insel erobern“, #traeger6=… = Partie nach Punkteregeln mit Flugzeugträger und 6 Zerstörern (älter: #punkte6=… ohne Träger, #gross6=… auf 20 × 20, auf 14 × 14: #schatz6=…, ohne Schätze: #flotte6=…, #partie=… mit 5, #spiel=… mit 2), #neu = neue Partie als Blau, sonst Spiel an einem Gerät
+  // Link öffnen: #landung6=… = Szenario „Insel erobern“, #traeger6=… = Partie nach Punkteregeln mit Flugzeugträger und 6 Zerstörern (älter: #punkte6=… ohne Träger, #gross6=… auf 20 × 20, auf 14 × 14: #schatz6=…, ohne Schätze: #flotte6=…, #partie=… mit 5, #spiel=… mit 2), #neu = neue Partie als Einladender, sonst Spiel an einem Gerät
   function startFromLink() {
     const m = location.hash.match(/^#(spiel|partie|flotte[1-9]|schatz[1-9]|gross[1-9]|punkte[1-9]|traeger[1-9]|landung[1-9])=([\w-]{20,60})$/);
     if (m && net && net.id === m[2]) return;
