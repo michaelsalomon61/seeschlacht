@@ -74,6 +74,24 @@
   button.primary { background: #2f6b3c; color: #fff; border-color: #2f6b3c; font-weight: 600; padding: 7px 14px; }
   button.primary:disabled { background: #b9b3a4; border-color: #b9b3a4; cursor: not-allowed; }
   .side { min-width: 0; }
+  .admiral { position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; overflow: hidden; background: linear-gradient(#0b1230, #2b2140 55%, #0c2238 56%, #071521); color: #fff; } .admiral.live { animation: admIn .5s ease-out; }
+  .admiral[hidden] { display: none; }
+  .admiral::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 42%, rgba(4,8,24,.62) 0 24%, transparent 68%); pointer-events: none; }
+  .admiral .honor { position: relative; z-index: 1; text-align: center; padding: 16px; max-width: min(720px, 94vw); }
+  .admiral svg.crest { display: block; margin: 0 auto; width: min(300px, 62vw, 40vh); overflow: visible; filter: drop-shadow(0 8px 22px rgba(0,0,0,.6)); }
+  .admiral h2 { margin: 6px 0 0; font-size: clamp(44px, 11vw, 104px); line-height: 1; letter-spacing: .08em; font-weight: 900; font-family: Georgia, 'Times New Roman', serif; color: #ffd76a;
+    background: linear-gradient(100deg, #b8811a 0 20%, #ffe9a6 38%, #fffbe6 46%, #ffd35c 54%, #b8811a 80%) 0 0 / 220% 100%; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; filter: drop-shadow(0 4px 10px rgba(0,0,0,.65)); }
+  .admiral .name { margin: 12px 0 0; font-size: clamp(20px, 4vw, 30px); font-weight: 800; text-shadow: 0 2px 8px #000; } .admiral .why { margin: 6px 0 18px; font-size: 16px; color: #e8e4d8; text-shadow: 0 2px 6px #000; }
+  .admiral button { min-height: 44px; padding: 8px 26px; font-size: 17px; font-weight: 700; border-radius: 22px; background: #ffd76a; border-color: #ffd76a; color: #3a2700; }
+  @keyframes admIn { from { opacity: 0; } }
+  .admiral.live h2 { animation: admTitle .7s 1.5s cubic-bezier(.2,1.5,.4,1) both, admShine 3.6s 2.2s linear infinite; } @keyframes admTitle { from { opacity: 0; transform: scale(2.4); } } @keyframes admShine { from { background-position: 110% 0; } to { background-position: -110% 0; } }
+  .admiral.live .name, .admiral.live .why, .admiral.live button { animation: admUp .5s 2.1s ease-out both; } .admiral.live .why { animation-delay: 2.3s; } .admiral.live button { animation-delay: 2.5s; } @keyframes admUp { from { opacity: 0; transform: translateY(18px); } }
+  .admiral .crest * { transform-box: fill-box; transform-origin: center; }
+  .admiral.live .leaf { animation: admLeaf .35s calc(.25s + var(--i) * .05s) ease-out both; } @keyframes admLeaf { from { opacity: 0; transform: scale(0); } }
+  .admiral.live .anchor { animation: admDrop .7s .15s cubic-bezier(.3,1.4,.5,1) both; } @keyframes admDrop { from { opacity: 0; transform: translateY(-160px) rotate(-25deg); } }
+  .admiral.live .star { animation: admStar .5s calc(.85s + var(--i) * .15s) cubic-bezier(.2,1.8,.4,1) both; } @keyframes admStar { from { opacity: 0; transform: scale(3.4) rotate(-120deg); } }
+  .token .rank { font-weight: 800; color: #9a6a00; white-space: nowrap; }
+  body.calm .ambient { display: none; }
   .center { position: relative; }
   .toss { position: absolute; z-index: 6; left: 50%; top: 24px; transform: translateX(-50%); box-sizing: border-box; width: min(380px, calc(100% - 16px)); padding: 18px 20px; text-align: center;
     background: #fffdf6; border: 1px solid #c9b98f; border-radius: 16px; box-shadow: 0 14px 40px rgba(20, 30, 50, .45); }
@@ -180,7 +198,10 @@
   .online[hidden] { display: none; }
   /* Kampfszene (Salo): etwa 1 Sekunde, läuft während des Würfelns; --fly = Flugzeit bis zum Einschlag */
   #scene { position: fixed; z-index: 12; width: min(400px, calc(100vw - 20px)); pointer-events: none; border-radius: 14px; overflow: hidden; border: 3px solid #fffdf7; box-shadow: 0 10px 30px rgba(0,0,0,.45); animation: sceneIn .12s ease-out; }
-  #scene.real { width: min(480px, calc(100vw - 20px)); background: #8fb6cf; }
+  #scene.real { width: min(560px, calc(100vw - 20px)); background: #8fb6cf; }
+  #scene .scope { position: absolute; inset: 0; background: radial-gradient(circle closest-side at 50% 50%, transparent 0 91%, #0b1712 93%); }
+  #scene .scope::before, #scene .scope::after { content: ''; position: absolute; background: rgba(10,30,20,.8); } #scene .scope::before { left: 0; right: 0; top: 50%; height: 1.5px; } #scene .scope::after { top: 0; bottom: 0; left: 50%; width: 1.5px; }
+  #scene .scope i { position: absolute; left: 30%; right: 30%; top: calc(50% - 5px); height: 11px; background: repeating-linear-gradient(90deg, rgba(10,30,20,.8) 0 1.5px, transparent 1.5px 5%); }
   #scene .who { position: absolute; left: 10px; bottom: 8px; padding: 2px 9px; border-radius: 9px; background: rgba(255,253,247,.88); font-size: 13px; color: #333; } #scene .who .blau { color: #1f4f9c; } #scene .who .rot { color: #a3241a; }
   #scene.real .word { position: absolute; left: 0; right: 0; top: 7%; text-align: center; font-size: 30px; font-weight: 900; color: #fff; -webkit-text-stroke: 6px #7a1a10; paint-order: stroke fill; }
   #scene.real:not(.impact) .word { animation: none !important; } #scene.real { --imp: 0s !important; }
@@ -271,6 +292,7 @@
       <div id="menu" class="weights menu" hidden>
         <button id="onlineStart" class="primary">🌐 Online-Spiel starten</button>
         <button id="reset">Neues Spiel</button>
+        <button id="motionBtn" aria-pressed="true">🎬 Animationen: an</button>
         <button id="zoomBtn" aria-pressed="false">🔍 Karte vergrößern</button>
         <label><input type="checkbox" id="coordToggle" checked> Koordinaten anzeigen</label>
       </div>
@@ -290,7 +312,7 @@
             <li>Landungsschiffe fahren 1 Feld, halten 20 Treffer aus und haben keine Geschütze. Sinkt eines, ist die Einheit an Bord verloren.</li>
             <li>Ein neues Landungsschiff kostet 4. Eine geschlagene Einheit bringt 1 Punkt, ein versenktes Landungsschiff 2.</li>
           </ul></div>
-        <p class="new"><b class="landold">Wer zuerst 35 Punkte hat, gewinnt. Wer keine Schiffe mehr hat und keines bauen kann, verliert sofort. </b>Versenken bringt: <span class="airnew">Flugzeugträger 5, </span>Schlachtschiff 5, Kreuzer 3, Zerstörer 2, U-Boot 1 Punkt. Ein Schatz im eigenen Hafen bringt 5 Punkte.<span class="landnew"> Mit den Punkten baust du neue Schiffe.</span></p>
+        <p class="new"><b class="landold">Wer zuerst 35 Punkte hat, gewinnt. Wer keine Schiffe mehr hat und keines bauen kann, verliert sofort. Der Gewinner erhält den Admiralstitel. </b>Versenken bringt: <span class="airnew">Flugzeugträger 5, </span>Schlachtschiff 5, Kreuzer 3, Zerstörer 2, U-Boot 1 Punkt. Ein Schatz im eigenen Hafen bringt 5 Punkte.<span class="landnew"> Mit den Punkten baust du neue Schiffe.</span></p>
         <p class="old">Wer zuerst ein Schiff in den gegnerischen Hafen bringt, gewinnt. Versenken allein beendet das Spiel nicht.</p>
         <h3>Ablauf</h3>
         <ul>
@@ -368,6 +390,7 @@
     <div class="side"><div class="spot" id="spot-rot"></div>
     <aside class="tray rot" id="tray-rot"><h2>Spieler 2 · Rot</h2><p class="hint" id="count-rot"></p><p class="points" id="points-rot"></p><button id="aiToggle" class="ai-btn"></button></aside></div>
   </div>
+  <div id="admiral" class="admiral" role="dialog" aria-modal="true" aria-labelledby="admiralTitle" hidden></div>
   <div id="lens"><div class="title"></div><svg xmlns="http://www.w3.org/2000/svg"><use href="#world"/><g id="lensLabels"></g></svg><ul></ul></div>
 </main>
 
@@ -375,7 +398,8 @@
 // Kampfszene in 3D (Salo 2026-12-26): kleine eigene WebGL-Bühne ohne fremde Bibliothek, damit die Seite eine einzige Datei bleibt.
 // Aufbau: Schiffe aus einfachen Körpern, bewegtes Wasser, Teilchen für Feuer, Rauch und Gischt. x = Schussrichtung, y = oben.
 const Kampf3D = (() => {
-  const IMPACT = .56;                       // Sekunden bis zum Einschlag
+  // Sekunden bis zum Einschlag, je Szene: Riesengeschütze, Schnellfeuer, Zerstörer, Torpedo, Wasserbomben, Sturzflug, Landung
+  const HIT = { SS: 1, KR: .88, ZR: .8, torpedo: 1.06, charge: .88, air: .8, land: 1.02 }, CUT = .28;   // CUT: Schnitt vom Sehrohr unter Wasser
   const TARGET = 25;                        // Abstand Schütze – Ziel
   const TEAM = { blau: [.13, .32, .66], rot: [.68, .15, .11] };
   const GREY = [.72, .75, .78], DARK = [.2, .22, .25], WOOD = [.66, .53, .36], STEEL = [.5, .54, .58];
@@ -516,9 +540,13 @@ const Kampf3D = (() => {
   }
   function build(key) {
     if (meshes[key]) return meshes[key];
-    const [kind, side] = key.split('-'), g = solid(), c = TEAM[side] || DARK;
+    const [name, side] = key.split('-'), g = solid(), c = TEAM[side] || DARK, kind = name.replace('!', ''), mounts = [];
+    if (name !== kind) g.turret = (x, y, size, guns, dir = 1) => mounts.push({ x, y, size, guns, dir });   // „SS!“ = Schiff ohne Türme, sie werden einzeln gezeichnet
     let length = 1;
     if (SHIPS[kind]) length = SHIPS[kind](g, c, side);
+    else if (kind === 'house') { g.tube([0, -.12, 0], [0, .06, 0], .5, .5, STEEL, 12); g.box(0, .04, 0, 1.1, .5, .95, GREY, .82); g.box(-.1, .54, 0, .4, .1, .5, STEEL, .8); }
+    else if (/^bar\d$/.test(kind)) { const n = Number(kind[3]); for (let i = 0; i < n; i++) { const z = (i - (n - 1) / 2) * .3; g.tube([0, 0, z], [1.45, 0, z], .085, .06, DARK, 7); g.tube([1.36, 0, z], [1.5, 0, z], .08, .08, DARK, 7); } }
+    else if (kind === 'bit') { g.box(0, -.15, 0, .7, .3, .06, GREY); g.box(.2, 0, 0, .1, .1, .5, DARK); }
     else if (kind === 'plane') {
       g.tube([-1, .05, 0], [.55, 0, 0], .07, .17, c, 8); g.tube([.55, 0, 0], [.85, 0, 0], .17, .1, DARK, 8);
       g.box(.2, -.05, 0, .55, .06, 2.7, c, .9); g.box(-.9, .03, 0, .3, .04, .9, c, .9); g.box(-.92, .05, 0, .3, .4, .05, c, .7); g.box(.05, .12, 0, .5, .16, .18, [.75, .9, 1], .6);
@@ -531,19 +559,20 @@ const Kampf3D = (() => {
     else if (kind === 'flag') { g.tube([0, 0, 0], [0, 3, 0], .05, .04, DARK, 5); g.box(-.62, 2.05, 0, 1.2, .85, .04, c); }
     else if (kind === 'barrel') g.tube([0, -.3, 0], [0, .3, 0], .22, .22, [.3, .32, .28], 9);
     const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(g.v), gl.STATIC_DRAW);
-    return meshes[key] = { b, n: g.v.length / 9, length };
+    return meshes[key] = { b, n: g.v.length / 9, length, mounts };
   }
 
   // --- Schattierung
-  const COMMON = `precision highp float; uniform vec3 eye; const vec3 SUN = vec3(-.42,.52,.74);
-    vec3 sky(vec3 d){ float h = clamp(d.y,0.,1.); vec3 c = mix(vec3(.98,.83,.64), vec3(.36,.60,.80), smoothstep(0.,.42,h)); float s = max(dot(d,normalize(vec3(.88,.13,-.34))),0.); return c + vec3(1.,.72,.38)*(pow(s,500.)*.9 + pow(s,24.)*.2); }
-    vec3 haze(vec3 c, vec3 p){ float d = length(p-eye); return mix(c, vec3(.90,.82,.71), 1.-exp(-d*d*.00016)); }`;
+  const COMMON = `precision highp float; uniform vec3 eye; uniform float night; const vec3 SUN = vec3(-.42,.52,.74);
+    vec3 deepsky(vec3 d){ return mix(vec3(.02,.19,.31),vec3(.22,.64,.70),smoothstep(-.35,.9,d.y))+vec3(.5,.75,.7)*pow(max(dot(d,normalize(vec3(.35,.9,-.2))),0.),14.)*.5; }
+    vec3 sky(vec3 d){ if(eye.y<-.12) return deepsky(d); float h = clamp(d.y,0.,1.); vec3 c = mix(vec3(.98,.83,.64), vec3(.36,.60,.80), smoothstep(0.,.42,h)); float s = max(dot(d,normalize(vec3(.88,.13,-.34))),0.); c += vec3(1.,.72,.38)*(pow(s,500.)*.9 + pow(s,24.)*.2); return mix(c, c*vec3(.16,.17,.34)+vec3(.01,.015,.05), night); }
+    vec3 haze(vec3 c, vec3 p){ float d = length(p-eye); if(eye.y<-.12) return mix(c*vec3(.55,.9,.95), deepsky(normalize(p-eye)), 1.-exp(-d*d*.0022)); c=mix(c,c*vec3(.42,.42,.6),night); if(night>.0) return mix(c,vec3(.09,.09,.17),1.-exp(-d*d*.00016)); return mix(c, vec3(.90,.82,.71), 1.-exp(-d*d*.00016)); }`;
   const SHADERS = {
-    body: [`attribute vec3 p,n,c; uniform mat4 vp,m; varying vec3 vn,vc,vp3; void main(){ vec4 w=m*vec4(p,1.); vp3=w.xyz; vn=mat3(m)*n; vc=c; gl_Position=vp*w; }`,
-      `${COMMON} uniform vec4 flash; varying vec3 vn,vc,vp3; void main(){ vec3 v=normalize(eye-vp3), n=normalize(vn); if(dot(n,v)<0.) n=-n;
+    body: [`attribute vec3 p,n,c; uniform mat4 vp,m; varying vec3 vn,vc,vp3; varying float lx; void main(){ lx=p.x+.35*sin(p.y*5.+p.z*3.); vec4 w=m*vec4(p,1.); vp3=w.xyz; vn=mat3(m)*n; vc=c; gl_Position=vp*w; }`,
+      `${COMMON} uniform vec4 flash; uniform float cut; varying vec3 vn,vc,vp3; varying float lx; void main(){ if(cut*lx<0.) discard; vec3 v=normalize(eye-vp3), n=normalize(vn); if(dot(n,v)<0.) n=-n;
         float d=max(dot(n,normalize(SUN)),0.); vec3 amb=mix(vec3(.30,.33,.38),vec3(.52,.58,.66),n.y*.5+.5); vec3 c=vc*(amb+d*vec3(1.05,.95,.8));
         c+=pow(max(dot(n,normalize(normalize(SUN)+v)),0.),40.)*.25; vec3 q=flash.xyz-vp3; c+=vc*vec3(1.,.6,.25)*flash.w*(.25+max(dot(n,normalize(q)),0.))*9./(3.+dot(q,q));
-        if(vp3.y<0.) c=mix(c,vec3(.05,.25,.34),clamp(.35-vp3.y*.3,0.,.85)); gl_FragColor=vec4(haze(c,vp3),1.); }`],
+        if(vp3.y<0.&&eye.y>-.12) c=mix(c,vec3(.05,.25,.34),clamp(.35-vp3.y*.3,0.,.85)); gl_FragColor=vec4(haze(c,vp3),1.); }`],
     sea: [`attribute vec2 p; uniform mat4 vp; uniform float t; varying vec3 w; void main(){ vec2 q=p; float y=.16*sin(q.x*.55+t*2.1)+.11*sin(q.y*.8-t*1.7+q.x*.2)+.06*sin((q.x+q.y)*1.5+t*2.9); w=vec3(q.x,y,q.y); gl_Position=vp*vec4(w,1.); }`,
       `${COMMON} uniform float t,clear; uniform vec4 flash; varying vec3 w; void main(){ vec2 q=w.xz; float far=clamp(length(w-eye)/55.,0.,1.);
         vec2 g=vec2(.088*cos(q.x*.55+t*2.1)+.022*cos(q.y*.8-t*1.7+q.x*.2), .088*cos(q.y*.8-t*1.7+q.x*.2));
@@ -553,7 +582,7 @@ const Kampf3D = (() => {
         c+=vec3(.95)*smoothstep(.25,.36,w.y+.03*sin(q.x*7.+q.y*5.))*.35*(1.-far); vec3 e=flash.xyz-w; c+=vec3(1.,.55,.2)*flash.w*5./(4.+dot(e,e));
         gl_FragColor=vec4(haze(c,w),mix(clear,1.,max(f,far))); }`],
     sky: [`attribute vec2 p; uniform vec3 f,r,u; varying vec3 d; void main(){ d=f+p.x*r+p.y*u; gl_Position=vec4(p,.9999,1.); }`,
-      `${COMMON} varying vec3 d; void main(){ vec3 q=normalize(d); float b=smoothstep(.45,.9,.5+.5*sin(q.z*9.+q.x*3.+sin(q.y*38.+q.z*6.))*sin(q.y*31.+q.z*4.))*smoothstep(.03,.12,q.y)*smoothstep(.5,.2,q.y); gl_FragColor=vec4(mix(sky(q),vec3(1.,.95,.88),b*.35)+eye*0.,1.); }`],
+      `${COMMON} varying vec3 d; void main(){ vec3 q=normalize(d); float b=smoothstep(.45,.9,.5+.5*sin(q.z*9.+q.x*3.+sin(q.y*38.+q.z*6.))*sin(q.y*31.+q.z*4.))*smoothstep(.03,.12,q.y)*smoothstep(.5,.2,q.y); gl_FragColor=vec4(mix(sky(q),vec3(1.,.95,.88),eye.y<-.12?0.:b*.35*(1.-.85*night))+eye*0.,1.); }`],
     dust: [`attribute vec3 p; attribute vec2 k; attribute vec4 c; uniform mat4 vp; varying vec2 q; varying vec4 v; void main(){ q=k; v=c; gl_Position=vp*vec4(p,1.); }`,
       `precision mediump float; varying vec2 q; varying vec4 v; void main(){ float d=1.-dot(q,q); if(d<=0.) discard; gl_FragColor=v*smoothstep(0.,.7,d); }`]
   };
@@ -588,7 +617,7 @@ const Kampf3D = (() => {
   }
 
   // --- Ablauf einer Szene
-  function puff(o) { if (run.dust.length < 900) run.dust.push({ age: 0, life: 1, v: [0, 0, 0], g: 0, a: 1, s: [.3, 1], c: [1, 1, 1], add: false, drag: 1.5, ...o }); }
+  function puff(o) { if (run.dust.length < 1600) run.dust.push({ age: 0, life: 1, v: [0, 0, 0], g: 0, a: 1, s: [.3, 1], c: [1, 1, 1], add: false, drag: 1.5, ...o }); }
   function fire([x, y, z], n, size) {
     for (let i = 0; i < n; i++) {
       const a = rnd(0, 6.28), e = rnd(-.1, 1), out = rnd(.2, 1) * size, at = [x + Math.cos(a) * out * .5, y + e * out * .4, z + Math.sin(a) * out * .7];
@@ -599,6 +628,17 @@ const Kampf3D = (() => {
     puff({ p: [x, y, z], life: .14, s: [.8 * size, 2.6 * size], c: [1, .9, .65], a: .9, add: true });
     run.flash = { p: [x, y + .5, z], t: run.t, k: 1.6 * size };
   }
+  // Mündungsfeuer schwerer Geschütze: Feuerstrahl in Schussrichtung, Pulverqualm, Druckwelle auf dem Wasser
+  function blast([x, y, z], size) {
+    for (let i = 0; i < 26 * size; i++) { const q = rnd(0, 1), w = (1 - q) * 3 * size; puff({ p: [x + rnd(0, .4), y, z + rnd(-.25, .25) * size], v: [8 * size + q * 26 * size, rnd(-w, w) + q * 5 * size, rnd(-w, w)], life: rnd(.16, .42), s: [.22 * size, rnd(.6, 1.35) * size], c: [1, rnd(.42, .8), rnd(.1, .3)], a: .9, add: true, drag: 5.5 }); }
+    for (let i = 0; i < 12 * size; i++) { const k = rnd(.22, .5); puff({ p: [x + rnd(0, 1.5) * size, y, z], v: [rnd(3, 13) * size, rnd(-.5, 2.4), rnd(-2, 2) * size], life: rnd(.9, 1.7), s: [.4 * size, rnd(1.3, 2.3) * size], c: [k, k * .9, k * .78], a: .4, drag: 3 }); }
+    for (let i = 0; i < 16 * size; i++) { const a = rnd(-1.3, 1.3); puff({ p: [x + 1, .15, z], v: [Math.cos(a) * rnd(5, 11) * size, rnd(.5, 2), Math.sin(a) * rnd(5, 11) * size], g: 4, life: rnd(.4, .8), s: [.2, .8 * size], c: [.94, .97, 1], a: .45, drag: 2.5 }); }
+    puff({ p: [x + 1.2 * size, y + .3, z], life: .12, s: [1.4 * size, 3.8 * size], c: [1, .88, .55], a: .95, add: true });
+    run.flash = { p: [x + 1.5, y + .6, z], t: run.t, k: 2.6 * size }; run.shake = Math.max(run.shake, .34 * size);
+  }
+  function ring([x, z], size) { for (let i = 0; i < 44; i++) { const a = i / 44 * 6.28; puff({ p: [x + Math.cos(a), .2, z + Math.sin(a)], v: [Math.cos(a) * 17 * size, .5, Math.sin(a) * 17 * size], life: .8, s: [.3, 1.2 * size], c: [.96, .98, 1], a: .55, drag: 2.4 }); } }
+  function wreck([x, y, z], n) { for (let i = 0; i < n; i++) { const a = rnd(0, 6.28); run.bits.push({ p: [x, y, z], v: [Math.cos(a) * rnd(2, 7), rnd(6, 13), Math.sin(a) * rnd(2, 7)], r: rnd(3, 11), s: rnd(.6, 1.5) }); } }
+  const later = (wait, f) => run.later.push({ at: run.t + wait, f });
   function dirt([x, z], size) {   // Einschlag im Sand
     const y = Math.max(.1, ground(x - TARGET, z));
     for (let i = 0; i < 40 * size; i++) { const a = rnd(0, 6.28), q = rnd(0, 1.6) * size, k = rnd(.55, .85); puff({ p: [x, y, z], v: [Math.cos(a) * q * 1.6, rnd(2, 8) * size, Math.sin(a) * q * 1.6], g: 12, life: rnd(.5, 1.1), s: [.14 * size, rnd(.3, .65) * size], c: [k, k * .86, k * .6], a: .6, drag: .6 }); }
@@ -613,17 +653,27 @@ const Kampf3D = (() => {
   function start(host, o) {
     if (!init()) return false;
     stop();
-    const w = host.clientWidth || 460, h = Math.round(w * .5), q = Math.min(2, window.devicePixelRatio || 1) * detail;
-    canvas.width = Math.round(w * q); canvas.height = Math.round(h * q); canvas.style.cssText = `display:block;width:100%;aspect-ratio:${w}/${h}`;
+    const w = host.clientWidth || 460, h = o.kind === 'parade' ? host.clientHeight || 400 : Math.round(w * .5), q = Math.min(2, window.devicePixelRatio || 1) * detail;
+    canvas.width = Math.round(w * q); canvas.height = Math.round(h * q); canvas.style.cssText = o.kind === 'parade' ? 'position:absolute;inset:0;width:100%;height:100%' : `display:block;width:100%;aspect-ratio:${w}/${h}`;
     host.prepend(canvas);
-    run = { o, t: 0, last: performance.now(), dust: [], done: null, result: null, flash: null, shots: [], shake: 0, id: 0, land: o.kind === 'land', isle: o.to.type === 'TR' || o.to.type === 'none', men: [] };
-    run.hit = run.land ? 1.02 : IMPACT;
-    const deepT = o.to.deep, own = [];
-    if (o.kind !== 'air') for (let i = 0; i < o.n; i++) own.push({ p: [-(i % 2) * 2.5 - (i > 1 ? 4 : 0), o.from.deep ? -1.35 : 0, [0, 4.4, -4.4, 8.6][i] || 0], yaw: .1 });
+    run = { o, t: 0, last: performance.now(), dust: [], bits: [], later: [], done: null, result: null, flash: null, shots: [], shake: 0, id: 0, land: o.kind === 'land', isle: !!o.to && (o.to.type === 'TR' || o.to.type === 'none'), men: [], own: [] };
+    if (o.kind === 'parade') { run.hit = 1e9; run.next = .5; run.foe = null; run.id = requestAnimationFrame(loop); return true; }
+    const type = o.from.type, kind = o.kind, deepT = o.to.deep, own = [], wide = kind === 'gun' && (type === 'SS' || type === 'KR');
+    run.hit = HIT[kind] || HIT[type] || .9;
+    if (kind !== 'air') for (let i = 0; i < o.n; i++) own.push(wide ? { p: [-i * 5.2, 0, -i * 2.6], yaw: 1.28, guns: true }   // Breitseite: alle Türme drehen zum Ziel
+      : { p: [-(i % 2) * 2.5 - (i > 1 ? 4 : 0), o.from.deep ? -1.9 : 0, (kind === 'torpedo' ? [0, -4.4, -8.8, -13.2] : [0, 4.4, -4.4, 8.6])[i] || 0], yaw: .1, guns: kind === 'gun' });
+    own.forEach(q => { q.x0 = q.p[0]; q.z0 = q.p[2]; });
     run.own = own; run.foe = { p: [TARGET, deepT ? -1.7 : 0, 0], yaw: 1.95 };
-    const guns = { SS: 3, KR: 2, ZR: 1, UB: 1, FT: 3 }[o.from.type];
-    if (o.kind === 'air') for (let i = 0; i < 3; i++) run.shots.push({ kind: 'plane', i, z: [0, 3, -3][i], down: i < (o.downed || 0) });
-    else own.forEach((s, k) => { for (let i = 0; i < (o.kind === 'gun' ? guns : 1); i++) run.shots.push({ kind: o.kind, at: k * .05 + i * .045, from: s, off: (i - (guns - 1) / 2) * .5, spread: [rnd(-2, 2), rnd(-.7, .7)] }); });
+    const shot = (k, at, x) => run.shots.push({ kind, at, from: own[k], end: run.hit - .02, off: 0, spread: [rnd(-1.6, 1.6), rnd(-.7, .7)], ...x });
+    if (kind === 'air') for (let i = 0; i < 5; i++) run.shots.push({ kind: 'plane', i, z: [0, 3, -3, 6, -6][i], down: i > 0 && i <= Math.min(o.downed || 0, 4) });
+    else own.forEach((q, k) => {
+      if (kind === 'torpedo') for (const off of [-.45, .45]) shot(k, CUT + .05 + k * .04 + (off > 0 ? .09 : 0), { off });
+      else if (kind === 'charge') for (let i = 0; i < 4; i++) shot(k, .2 + k * .04 + i * .09, { off: i % 2 ? .9 : -.9, end: run.hit - .2 + i * .04, spread: [rnd(-2, 2), (i % 2 ? 1 : -1) * rnd(.6, 2)] });
+      else if (type === 'SS') for (let m = 0; m < 3; m++) for (let i = 0; i < (k ? 1 : 3); i++) shot(k, .42 + k * .05 + [0, .06, .12][m], { mount: m, off: (i - (k ? 0 : 1)) * .32, lead: !i });
+      else if (type === 'KR') for (let b = 0; b < 3; b++) for (let m = 0; m < 3; m++) { const at = .2 + k * .03 + b * .14 + m * .045, early = b < 2; shot(k, at, { mount: m, lead: true, ...early ? { early, end: at + .34, spread: [rnd(-7, -3) * (m === 1 ? -1 : 1), rnd(-4.5, 4.5)] } : {} }); }
+      else if (type === 'ZR') { shot(k, .24 + k * .04, { mount: 0, lead: true, early: true, end: .58, spread: [-4, 3] }); shot(k, .47 + k * .04, { mount: 0, lead: true }); shot(k, .52 + k * .04, { mount: 1, lead: true }); }
+      else shot(k, .3, { lead: true });
+    });
     if (run.isle) {
       if (o.to.type === 'TR') for (let i = 0; i < 5; i++) run.men.push({ side: o.to.side, foe: true, at: [-2.5 + (i % 2) * .5, (i - 2) * 1.05], wait: i * .05 });
       if (run.land) for (let i = 0; i < 6; i++) run.men.push({ side: o.from.side, i, at: [o.to.type === 'TR' ? -4.6 + (i % 2) * .7 : -1.6 + (i % 2) * 1.1, (i - 2.5) * .95], wait: i * .05 });
@@ -639,39 +689,78 @@ const Kampf3D = (() => {
     if (now - run.last > 45 && detail > .4) { if (++slow > 3) { slow = 0; detail *= .7; canvas.width *= .7; canvas.height *= .7; } } else slow = 0;
     let left = Math.min(1, Math.max(.001, (now - run.last) / 1000)); run.last = now;
     for (; run && left > 0; left -= .033) step(Math.min(left, .033));   // nach einem Ruckler aufholen, damit der Einschlag rechtzeitig kommt
-    draw(); run.id = requestAnimationFrame(loop);
+    draw(); if (run.o.kind !== 'parade' || run.t < 40) run.id = requestAnimationFrame(loop);   // die Siegesparade hält nach 40 Sekunden an und schont den Akku
+  }
+  // Mündung eines Turms in der Welt; die Türme zeigen beim Schuss nach +x
+  const ELEV = { SS: .3, KR: .2, ZR: .14 };
+  function muzzle(q, i) {
+    const g = build(run.o.from.type + '!-' + run.o.from.side).mounts[i] || { x: 3, y: 1, size: 1 }, e = ELEV[run.o.from.type] || .2;
+    return [q.p[0] + g.x * Math.cos(q.yaw) + (.4 + 1.5 * Math.cos(e)) * g.size, q.p[1] + g.y + (.3 + 1.5 * Math.sin(e)) * g.size, q.p[2] - g.x * Math.sin(q.yaw)];
   }
   function shotAt(s, t) {   // Ort und Neigung eines Geschosses, 0..1
-    const a = s.from.p, z0 = a[2] + s.off, b = [TARGET + s.spread[0] * .6, s.kind === 'gun' ? 1 : s.kind === 'torpedo' ? -.12 : .1, s.spread[1]];
-    if (s.kind === 'torpedo') return { p: [mix(a[0] + 3.4, b[0] - .8, t), -.1, mix(z0, b[2], t)], pitch: 0 };
-    const x0 = s.kind === 'charge' ? 2 : a[0] + 4.2, up = s.kind === 'charge' ? 4 : 3.2, y0 = 1.4, y = mix(y0, b[1], t) + up * 4 * t * (1 - t);
-    return { p: [mix(x0, b[0], t), y, mix(z0, b[2], t)], pitch: Math.atan2(b[1] - y0 + up * 4 * (1 - 2 * t), b[0] - x0) };
+    const a = s.src || s.from.p, deep = run.o.to.deep, b = [TARGET + s.spread[0] * (s.early ? 1 : .5), s.kind === 'gun' ? (s.early ? 0 : 1) : s.kind === 'torpedo' ? (deep ? -1.7 : -.9) : -.2, s.spread[1]];
+    if (s.kind === 'torpedo') return { p: [mix(a[0], b[0] - 1, t), mix(a[1], b[1], smooth(t * 3)), mix(a[2], b[2], t)], pitch: 0 };
+    const up = s.kind === 'charge' ? 4.2 : run.o.from.type === 'SS' ? 3.4 : 1.6;
+    return { p: [mix(a[0], b[0], t), mix(a[1], b[1], t) + up * 4 * t * (1 - t), mix(a[2] + s.off, b[2], t)], pitch: Math.atan2(b[1] - a[1] + up * 4 * (1 - 2 * t), b[0] - a[0]) };
   }
-  const planeAt = (s, t) => { const u = t / IMPACT, x = mix(-6, TARGET - 4, Math.min(u, 1)) + Math.max(0, u - 1) * 17; return [x - (s.i ? 2.6 : 0), 5.6 - 1.6 * Math.sin(clamp(u, 0, 2) * 1.57) + Math.max(0, u - 1) * 2.4, s.z]; };
+  // Sturzflug: steil hinab, Bomben lösen, dicht über dem Ziel abfangen
+  const planeAt = (s, t) => { const u = t / HIT.air, back = [0, 2.2, 2.2, 4.4, 4.4][s.i]; return [mix(-3, TARGET - 2, u) - back, 5 + 10 * Math.pow(Math.max(0, .82 - u) / .82, 1.25) + Math.pow(Math.max(0, u - .8), 2) * 13, s.z * (1 - .35 * Math.min(1, u))]; };
+  const bubble = (p, v, life) => puff({ p, v, life, s: [.05, rnd(.1, .24)], c: [.82, .96, 1], a: .55, drag: 2.5, wet: true });
+  function drift(d, dt) { d.age += dt; const k = Math.exp(-d.drag * dt); for (let i = 0; i < 3; i++) { d.v[i] *= k; d.p[i] += d.v[i] * dt; } d.v[1] -= d.g * dt; }
+  // Siegesparade: Die Flotte des Gewinners läuft im Abendlicht vorbei, darüber Feuerwerk und eine Staffel mit Farbrauch
+  function parade(dt) {
+    const t = run.t, team = TEAM[run.o.side].map(v => Math.min(1, v * 1.5 + .1));
+    if (t > run.next) {
+      run.next = t + rnd(.22, .55); const p = [rnd(16, 34), rnd(9, 17), rnd(-22, 22)], c = [team, [1, .78, .25], [1, .95, .85], team][Math.floor(rnd(0, 4))], size = rnd(.8, 1.35);
+      for (let i = 0; i < 74; i++) { const z = rnd(-1, 1), a = rnd(0, 6.28), q = Math.sqrt(1 - z * z), v = rnd(8.5, 10) * size; puff({ p: p.slice(), v: [q * Math.cos(a) * v, z * v + 1, q * Math.sin(a) * v], g: 2.6, life: rnd(1, 1.9), s: [.5, .2], c, a: 1, add: true, drag: 1.7 }); }
+      puff({ p, life: .2, s: [1, 4], c: [1, .95, .8], a: .8, add: true }); run.flash = { p, t, k: 7 };
+    }
+    for (let i = 0; i < 3; i++) { const x = planeIn(i, t); if (Math.abs(x[2]) < 34) puff({ p: [x[0], x[1], x[2]], life: 2.6, s: [.2, .9], c: i ? team : [.95, .95, .95], a: .5, drag: .5 }); }
+    for (const q of FLEET) { const x = q.x, z = q.z; if (Math.random() < .5) puff({ p: [x + rnd(-.5, .5), .15, z - q.half], v: [rnd(-1.2, 1.2), rnd(.4, 1.3), 1.5], g: 3, life: .8, s: [.15, .6], c: [.8, .85, .95], a: .45 }); }
+  }
+  const FLEET = [{ type: 'FT', x: 25, z: 7, half: 5.6 }, { type: 'SS', x: 17, z: 0, half: 5.2 }, { type: 'KR', x: 14, z: 11, half: 4.1 }, { type: 'KR', x: 20, z: -12, half: 4.1 }, { type: 'ZR', x: 11, z: -7.5, half: 3.1 }, { type: 'UB', x: 8.5, z: 3.5, half: 3 }];
+  const planeIn = (i, t) => { const z = 38 - ((t * 13 + 14) % 110); return [18 + (i === 2 ? 2.6 : i ? -2.6 : 0), 8.2, z + (i ? 2.6 : 0)]; };
   function step(dt) {
     const o = run.o, before = run.t; let t = run.t += dt;
     if (!run.done && t >= run.hit && !run.result) t = run.t = run.hit - .001;   // Ergebnis steht noch nicht fest
-    const passed = x => before < x && t >= x;
+    const passed = x => before < x && t >= x, type = o.from ? o.from.type : '';
+    for (const l of run.later) if (!l.did && t >= l.at) { l.did = true; l.f(); }
+    for (const b of run.bits) { b.v[1] -= 15 * dt; for (let i = 0; i < 3; i++) b.p[i] += b.v[i] * dt; if (!b.wet && b.p[1] < 0) { b.wet = true; column([b.p[0], b.p[2]], .22); } else if (!b.wet && Math.random() < .35) puff({ p: [...b.p], life: .5, s: [.12, .4], c: [.25, .22, .2], a: .5 }); }
+    if (o.kind === 'parade') { parade(dt); run.dust.forEach(d => drift(d, dt)); run.dust = run.dust.filter(d => d.age < d.life); return; }
+    if (o.kind === 'torpedo' && passed(CUT) && o.onCut) o.onCut();
+    if (type === 'ZR' && !run.land) run.own.forEach((q, k) => {   // Zerstörer jagt mit voller Fahrt heran und legt sich in die Kurve
+      const far = o.kind === 'charge' ? [-6, 12] : [-15, 1.5], u = clamp(t / run.hit); q.p[0] = q.x0 + mix(far[0], far[1], 1 - Math.pow(1 - u, 1.6)); q.p[2] = q.z0 + Math.sin(u * 3.1 - .4) * 1.6; q.yaw = -.28 * Math.cos(u * 3.1 - .4) + .1; q.roll = .17 * Math.sin(u * 3.1 - .4); q.pitch = .07 * (1 - u * .5);
+      for (let i = 0; i < 3; i++) for (const e of [-1, 1]) puff({ p: [q.p[0] + 2.9 - rnd(0, 1.4), .2, q.p[2] + e * .35], v: [rnd(-1, 2), rnd(1.4, 3.6), e * rnd(1.5, 4)], g: 9, life: rnd(.4, .75), s: [.14, .55], c: [.95, .98, 1], a: .6 });
+      puff({ p: [q.p[0] - 3.4, .15, q.p[2] + rnd(-.5, .5)], v: [-2, rnd(.4, 1.6), 0], g: 3, life: .9, s: [.3, .9], c: [.95, .98, 1], a: .5 });
+      if (Math.random() < .5) puff({ p: [q.p[0] - .4, 1.7, q.p[2]], v: [-2, 1.2, 0], life: .8, s: [.2, .9], c: [.25, .24, .24], a: .35 });
+    });
+    if (o.kind === 'air' && t < run.hit) {   // Sperrfeuer des Ziels
+      const lead = planeAt(run.shots[0], t);
+      if (Math.random() < .5) { const p = [lead[0] + rnd(2, 9), lead[1] + rnd(-2.5, 2), rnd(-6, 6)]; puff({ p, life: .1, s: [.3, .8], c: [1, .8, .4], a: .9, add: true }); for (let i = 0; i < 4; i++) puff({ p: p.map(v => v + rnd(-.3, .3)), life: rnd(.6, 1), s: [.3, rnd(.7, 1.1)], c: [.16, .15, .16], a: .6 }); }
+      if (!o.to.deep && !run.isle) for (let i = 0; i < 2; i++) { const u = (t * 3.3 + i * .5) % 1; puff({ p: [mix(TARGET, lead[0] + 3, u), mix(1.5, lead[1], u), mix(0, i ? 2.5 : -2.5, u)], life: .12, s: [.2, .08], c: [1, .8, .35], add: true }); }
+    }
     for (const s of run.shots) {
       if (s.kind === 'plane') {
         const p = planeAt(s, t);
-        if (s.down && t > IMPACT * .45) { if (!s.hit) { s.hit = t; fire(p, 7, .55); }
+        if (s.down && t > run.hit * .4) { if (!s.hit) { s.hit = t; fire(p, 7, .55); }
           const f = t - s.hit; s.p = [s.start ? s.start[0] + f * 20 : p[0], (s.start || (s.start = p))[1] - f * f * 16, p[2] + f * s.z * 1.2]; s.spin = f * 7;
           if (s.p[1] > 0) puff({ p: [...s.p], life: .8, s: [.25, .9], c: [.15, .14, .14], a: .6 }); else if (!s.wet) { s.wet = true; column([s.p[0], s.p[2]], .6); } }
         else s.p = p;
-        const drop = IMPACT * .5;
-        if (!s.down && t > drop && t < IMPACT) { const u = (t - drop) / (IMPACT - drop), a = planeAt(s, drop); s.bomb = [mix(a[0], TARGET + (s.i - 1) * .9, u), mix(a[1], 1, u * u), mix(s.z, 0, u)]; } else s.bomb = null;
+        const drop = run.hit * .62;
+        if (!s.down && t > drop && t < run.hit) { const u = (t - drop) / (run.hit - drop), a = planeAt(s, drop); s.bomb = [mix(a[0], TARGET + (s.i - 2) * .8, u), mix(a[1], 1, u * u), mix(a[2], (s.i - 2) * .3, u)]; } else s.bomb = null;
         continue;
       }
       if (passed(s.at + .001)) {   // Abschuss
         const a = s.from.p;
-        if (s.kind === 'gun') { fire([a[0] + 4.6, 1.6, a[2] + s.off], 7, .6); s.from.kick = t; }
-        else if (s.kind === 'torpedo') column([a[0] + 3.4, a[2]], .35); else puff({ p: [2, 1.2, a[2]], v: [2, 1, 0], life: .5, s: [.3, 1], c: [.9, .9, .9], a: .5 });
+        if (s.kind === 'gun') { s.src = muzzle(s.from, s.mount || 0); if (s.lead) blast(s.src, type === 'SS' ? 1.5 : type === 'KR' ? .62 : .55); s.from.kick = t; }
+        else if (s.kind === 'torpedo') { s.src = [a[0] + 3.5, a[1] < -1 ? a[1] : -.55, a[2] + s.off]; for (let i = 0; i < 26; i++) bubble([s.src[0] - rnd(0, .8), s.src[1] + rnd(-.3, .3), s.src[2] + rnd(-.3, .3)], [rnd(1, 7), rnd(.2, 1.6), rnd(-1.6, 1.6)], rnd(.5, 1)); }
+        else { s.src = [a[0] - 2.4, 1, a[2]]; for (let i = 0; i < 6; i++) puff({ p: s.src.slice(), v: [rnd(0, 3), rnd(1, 4), Math.sign(s.off) * rnd(1, 3)], life: .6, s: [.2, .9], c: [.85, .84, .8], a: .5 }); }
       }
-      const u = (t - s.at) / (IMPACT - .03 - s.at); s.u = u;
-      if (u > 0 && u < 1) { const p = shotAt(s, u).p;
-        if (s.kind === 'gun') puff({ p, life: .22, s: [.2, .05], c: [1, .75, .35], a: .8, add: true });
-        else if (s.kind === 'torpedo') for (let i = 0; i < 3; i++) puff({ p: [p[0] - rnd(.5, 1.6), .14, p[2] + rnd(-.15, .15)], v: [0, .2, rnd(-.6, .6)], life: rnd(.5, .9), s: [.14, .4], c: [.93, .98, 1], a: .55 }); }
+      const u = (t - s.at) / (s.end - s.at); s.u = s.src ? u : -1;
+      if (passed(s.end)) { const p = [TARGET + s.spread[0], s.spread[1]]; if (s.early && !run.isle) column(p, type === 'KR' ? .5 : .65); else if (s.early) dirt(p, .5); else if (s.kind === 'charge') column(p, .3); }
+      if (s.src && u > 0 && u < 1) { const p = shotAt(s, u).p;
+        if (s.kind === 'gun') { puff({ p, life: type === 'SS' ? .34 : .16, s: [type === 'SS' ? .34 : .2, .05], c: [1, .7, .3], a: .85, add: true }); if (type === 'SS') puff({ p: p.slice(), life: .5, s: [.12, .4], c: [.6, .56, .52], a: .3 }); }
+        else if (s.kind === 'torpedo') for (let i = 0; i < 4; i++) bubble([p[0] - rnd(1, 2), p[1] + rnd(-.1, .1), p[2] + rnd(-.1, .1)], [rnd(-1, 0), rnd(.3, .9), rnd(-.3, .3)], rnd(.4, .9)); }
     }
     const foe = run.foe, deep = o.to.deep, squad = run.isle && o.to.type === 'TR';
     if (run.land) {   // auflaufen, Klappe fällt, Soldaten laufen an Land
@@ -696,52 +785,88 @@ const Kampf3D = (() => {
       if (o.onImpact) o.onImpact(res);
     }
     if (!run.done && t >= run.hit) {   // Einschlag
-      run.done = t; const r = run.result, big = r === 'sunk', side = [2.2, -2.4];
-      if (r === 'miss') { column([TARGET - 3, 2.4], .9); column([TARGET - 1.5, -3], .75); if (o.n > 1 || o.kind === 'air') column([TARGET + 3, 1], .8); }
-      else if (deep) { column([TARGET, 0], big ? 1.5 : 1.1); if (big) fire([TARGET, .3, 0], 14, .9); run.shake = .35; }
-      else { fire([TARGET - .6, 1.4, side[0] * .3], big ? 44 : 26, big ? 1.8 : 1.15); if (o.kind === 'torpedo') column([TARGET - 1, 0], 1.1); run.shake = big ? .6 : .3; }
-      if (o.onImpact) o.onImpact(r);
+      run.done = t; const res = run.result, big = res === 'sunk', heavy = type === 'SS' || o.kind === 'torpedo' || o.kind === 'air', at = run.t;
+      if (res === 'miss') {
+        if (o.kind === 'torpedo') { for (const z of [-3.6, 3.4]) for (let i = 0; i < 16; i++) puff({ p: [TARGET - 4 + i * .8, .14, z + rnd(-.2, .2)], v: [3, .3, rnd(-.6, .6)], life: rnd(.5, 1.1), s: [.2, .6], c: [.94, .98, 1], a: .6 }); }   // läuft vorbei
+        else { const k = heavy ? 1.35 : .8; column([TARGET - 4, 2.8], k); later(.07, () => column([TARGET - 1.5, -3.6], k * .9)); later(.15, () => column([TARGET + 3.4, 1.6], k)); if (deep) later(.24, () => column([TARGET - 2.5, -1], .8)); }
+      } else if (deep) {   // unter Wasser: Lichtblitz, dann bricht die Kuppel auf
+        run.flash = { p: [TARGET, -.4, 0], t, k: 5 }; column([TARGET, 0], big ? 1.7 : 1.25); ring([TARGET, 0], big ? 1.1 : .7); later(.12, () => column([TARGET + 2, 1.8], 1)); later(.22, () => column([TARGET - 2, -1.6], 1)); run.shake = .45;
+        if (big) later(.2, () => { fire([TARGET, .4, 0], 26, 1.3); wreck([TARGET, .5, 0], 6); });
+      } else {
+        fire([TARGET - .6, 1.4, .5], big ? 46 : 28, big ? 1.8 : heavy ? 1.45 : 1.1); run.shake = big ? .7 : heavy ? .45 : .28; run.boom = true;
+        if (o.kind === 'torpedo') { column([TARGET - .8, 0], big ? 2 : 1.55); column([TARGET - .4, .8], 1.2); ring([TARGET, 0], 1); foe.jump = at; }
+        if (type === 'KR') { later(.08, () => fire([TARGET + .3, 1.3, -1.8], 16, .9)); later(.17, () => fire([TARGET - .2, 1.7, 2], 16, .9)); }
+        if (type === 'SS') { ring([TARGET, 0], .9); later(.09, () => fire([TARGET + .3, 1.6, -2], 24, 1.4)); wreck([TARGET, 1.5, 0], 5); }
+        if (o.kind === 'air') { later(.1, () => fire([TARGET + .4, 1.6, 2], 22, 1.25)); later(.2, () => fire([TARGET, 1.6, -2], 22, 1.25)); }
+        if (big) {   // Munitionskammer geht hoch, der Rumpf bricht
+          later(.24, () => { fire([TARGET, 1.8, 0], 60, 2.5); ring([TARGET, 0], 1.3); wreck([TARGET, 1.5, 0], 12); run.shake = .9; for (let i = 0; i < 34; i++) { const k = rnd(.1, .26); puff({ p: [TARGET + rnd(-.6, .6), 2, rnd(-.6, .6)], v: [rnd(-1.6, 1.6), rnd(5, 13), rnd(-1.6, 1.6)], life: rnd(1, 1.8), s: [.7, rnd(1.6, 2.8)], c: [k + (i % 3 ? 0 : .5), k + (i % 3 ? 0 : .16), k], a: .6, drag: 1.6 }); } });
+        }
+      }
+      if (o.onImpact) o.onImpact(res);
     }
+    if (run.foe.jump) { const f = (t - foe.jump) / .55; foe.p[1] = f < 1 ? Math.sin(f * 3.14) * .75 : 0; foe.roll = f < 1 ? Math.sin(f * 3.14) * .22 : 0; }
     if (run.done && run.result === 'sunk' && !run.isle) {
-      const f = t - run.done; foe.p[1] = (deep ? -1.7 : 0) - f * f * 1.5; foe.pitch = f * .42; foe.roll = f * .38;
-      if (passed(run.done + .22)) fire([TARGET + .4, 1, -2], 26, 1.4);
-      if (Math.random() < .7) puff({ p: [TARGET + rnd(-1, 1), .4, rnd(-2.5, 2.5)], v: [0, rnd(1, 3), 0], life: 1.1, s: [.5, 1.8], c: [.15, .14, .14], a: .55 });
-      if (f > .3) puff({ p: [TARGET + rnd(-1.2, 1.2), .15, rnd(-4, 4)], v: [rnd(-1, 1), rnd(.5, 2), rnd(-1, 1)], life: .6, s: [.2, .7], c: [.93, .98, 1], a: .5 });
+      const f = Math.max(0, t - run.done - .2); foe.broken = !deep && t > run.done + .24; foe.fold = Math.min(.75, f * .75); foe.p[1] = (deep ? -1.7 : foe.jump && f < .35 ? foe.p[1] : 0) - f * f * (foe.broken ? 1.35 : 1.5); if (!foe.broken) { foe.pitch = f * .42; foe.roll = f * .38; }
+      if (Math.random() < .7) puff({ p: [TARGET + rnd(-1, 1), .6, rnd(-2.5, 2.5)], v: [0, rnd(2, 5), 0], life: 1.2, s: [.5, 2], c: [.13, .12, .12], a: .55 });
+      if (f > .2) puff({ p: [TARGET + rnd(-1.2, 1.2), .15, rnd(-4, 4)], v: [rnd(-1, 1), rnd(.5, 2.6), rnd(-1, 1)], life: .7, s: [.2, .8], c: [.93, .98, 1], a: .55 });
     }
     const burns = !deep && !run.isle && (o.to.damaged || (run.done && run.result === 'hit'));
     if (burns && Math.random() < .5) puff({ p: [TARGET - .2, 1.6, rnd(-.6, .6)], v: [.6, rnd(1.5, 2.6), .4], life: 1, s: [.3, 1.2], c: [.2, .19, .19], a: .5 });
     // Bugwellen
     for (const [s, L, on] of [...run.own.map(s => [s, build(o.from.type + '-' + o.from.side).length, !o.from.deep && !(run.land && t > .5)]), ...run.isle ? [] : [[foe, build(o.to.type + '-' + o.to.side).length, !deep && !(run.done && run.result === 'sunk')]]])
       if (on && Math.random() < .6) { const c = Math.cos(s.yaw), q = Math.sin(s.yaw), k = L * .46; puff({ p: [s.p[0] + c * k, .15, s.p[2] - q * k], v: [-c * 2 + rnd(-.8, .8), rnd(.3, 1), q * 2 + rnd(-.8, .8)], g: 3, life: .6, s: [.12, .5], c: [.95, .98, 1], a: .5 }); }
-    for (const d of run.dust) { d.age += dt; const k = Math.exp(-d.drag * dt); for (let i = 0; i < 3; i++) { d.v[i] *= k; d.p[i] += d.v[i] * dt; } d.v[1] -= d.g * dt; }
-    run.dust = run.dust.filter(d => d.age < d.life && d.p[1] > -.3);
+    run.dust.forEach(d => drift(d, dt));
+    run.dust = run.dust.filter(d => d.age < d.life && (d.wet ? d.p[1] < 0 : d.p[1] > -.3));
     run.shake *= Math.exp(-5 * dt);
   }
   function camera() {
-    const t = run.t, o = run.o, k = smooth((t - .06) / (IMPACT + .02)), end = Math.max(0, t - IMPACT), jolt = () => rnd(-1, 1) * run.shake;
+    const t = run.t, o = run.o, hit = run.hit, end = Math.max(0, t - hit), jolt = () => rnd(-1, 1) * run.shake, type = o.from ? o.from.type : '';
+    if (o.kind === 'parade') { const a = -.35 + Math.sin(t * .16) * .5; return { eye: [17 - Math.cos(a) * 25, 3.6 + Math.sin(t * .3) * .5, Math.sin(a) * 25], at: [19, 5.6, 0] }; }
     if (run.land) { const q = smooth(t / .8); return { eye: mix3([TARGET - 27, 4.4, 6.5], [TARGET - 11.5, 4.3, 8.8], q).map(v => v + jolt() * .3), at: mix3([TARGET - 13, 1, 0], [TARGET - 4, 1.2, 0], q) }; }
-    const air = o.kind === 'air', from = air ? [-13, 5.6, 5] : [-10.5, 4.2, 5], to = [TARGET - (air ? 10.5 : 8.2) + end * 1.4, (o.to.deep ? 4.6 : air ? 2.4 : 2.7) + end * .3, 7.2 - end * 1.8];
-    const look0 = air ? [6, 4, 0] : [9, 1.1, 0], look1 = [TARGET, o.to.deep ? .2 : air ? 2.3 : 1.3, 0];
-    return { eye: mix3(from, to, k).map((v, i) => v + jolt() * (i === 1 ? .3 : .4)), at: mix3(look0, look1, smooth(k * 1.15)) };
+    const close = [TARGET - 8.6 + end * 1.4, (o.to.deep ? 4.6 : 2.6) + end * .35, 7.4 - end * 1.6], goal = [TARGET, o.to.deep ? .2 : 1.4, 0], shaken = (eye, at, fov) => ({ eye: eye.map((v, i) => v + jolt() * (i === 1 ? .3 : .4)), at, fov });
+    if (o.kind === 'torpedo') {   // erst durchs Sehrohr, dann unter Wasser neben dem Torpedo, kurz vor dem Einschlag auftauchen
+      if (t < CUT) return shaken([0, 1.5 + Math.sin(t * 5) * .06, 0], [TARGET, 1.1, Math.sin(t * 4) * .5], .17);
+      const k = clamp((t - CUT) / (hit - CUT)), up = smooth((k - .72) / .26), x = mix(3, TARGET, k);
+      return shaken([mix(x - 4.6, close[0], up), mix(-1.5, close[1], up), mix(2.7 - k * .9, close[2], up)], mix3([x + 2.2, -.95, 0], goal, up));
+    }
+    if (o.kind === 'air') {   // im Verband mit hinabstürzen
+      const p = planeAt({ i: 0, z: 0 }, Math.min(t, hit)), q = smooth((t / hit - .5) / .45);
+      return shaken(mix3([p[0] - 6.5, p[1] + 2, 3.4], [TARGET - 10.5 + end * 1.4, 3 + end * .3, 7.6 - end * 1.4], q), mix3([p[0] + 7, p[1] - 4, 0], [TARGET, 2, 0], q));
+    }
+    if (type === 'SS') { const q = smooth((t - .56) / (hit - .52)), z = smooth(t / .5); return shaken(mix3([mix(8.8, 8, z), mix(.9, 1.5, z), mix(3.6, 5.2, z)], close, q), mix3([1, 1.9, -1.6], goal, smooth((t - .5) / (hit - .56)))); }   // vor den Rohren, dann reißt der Blick mit den Granaten herum
+    if (type === 'KR') { const q = smooth((t - .3) / (hit - .3)); return shaken(mix3([-8.5, 4.3, 6.2], close, q), mix3([7, 1, -.5], goal, smooth(q * 1.2))); }
+    if (type === 'ZR') { const q = smooth((t - .34) / (hit - .34)), x = run.own[0].p[0]; return shaken(mix3([x + 5.8, .8, 3.3], close, q), mix3([x + 1, 1, run.own[0].p[2]], goal, smooth(q * 1.15))); }
+    const q = smooth((t - .06) / hit); return shaken(mix3([-10.5, 4.2, 5], close, q), mix3([9, 1.1, 0], goal, q));
   }
   const wave = (x, z, t) => .16 * Math.sin(x * .55 + t * 2.1) + .11 * Math.sin(z * .8 - t * 1.7 + x * .2);
   function draw() {
-    const { o, t } = run, { eye, at } = camera(), f = norm(sub(at, eye)), r = norm(cross(f, [0, 1, 0])), u = cross(r, f), aspect = canvas.width / canvas.height, T = Math.tan(.42);
+    const { o, t } = run, { eye, at, fov } = camera(), f = norm(sub(at, eye)), r = norm(cross(f, [0, 1, 0])), u = cross(r, f), aspect = canvas.width / canvas.height, T = Math.tan(fov || (o.kind === 'parade' && aspect < 1 ? .62 : .42));
     const N = .3, F = 220, P = new Float32Array([1 / (T * aspect), 0, 0, 0, 0, 1 / T, 0, 0, 0, 0, (F + N) / (N - F), -1, 0, 0, 2 * F * N / (N - F), 0]);
     const V = new Float32Array([r[0], u[0], -f[0], 0, r[1], u[1], -f[1], 0, r[2], u[2], -f[2], 0, -dot(r, eye), -dot(u, eye), dot(f, eye), 1]), vp = mul(P, V);
     const age = run.flash ? t - run.flash.t : 9, flash = run.flash ? [...run.flash.p, run.flash.k * Math.exp(-age * 7)] : [0, 0, 0, 0];
-    const use = p => { gl.useProgram(p.p); if (p.u.eye) gl.uniform3fv(p.u.eye, eye); if (p.u.vp) gl.uniformMatrix4fv(p.u.vp, false, vp); if (p.u.flash) gl.uniform4fv(p.u.flash, flash); if (p.u.t) gl.uniform1f(p.u.t, t); };
+    const use = p => { gl.useProgram(p.p); if (p.u.eye) gl.uniform3fv(p.u.eye, eye); if (p.u.vp) gl.uniformMatrix4fv(p.u.vp, false, vp); if (p.u.flash) gl.uniform4fv(p.u.flash, flash); if (p.u.t) gl.uniform1f(p.u.t, t); if (p.u.night) gl.uniform1f(p.u.night, o.kind === 'parade' ? .8 : 0); if (p.u.cut) gl.uniform1f(p.u.cut, 0); };
     const attrs = (p, list, stride) => { for (let i = 0; i < 4; i++) gl.disableVertexAttribArray(i); let off = 0; for (const [n, size] of list) { if (p.a[n] !== undefined) { gl.enableVertexAttribArray(p.a[n]); gl.vertexAttribPointer(p.a[n], size, gl.FLOAT, false, stride * 4, off * 4); } off += size; } };
     gl.viewport(0, 0, canvas.width, canvas.height); gl.depthMask(true); gl.clear(gl.DEPTH_BUFFER_BIT | gl.COLOR_BUFFER_BIT); gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST);
     use(prog.sky); gl.uniform3fv(prog.sky.u.f, f); gl.uniform3fv(prog.sky.u.r, r.map(v => v * T * aspect)); gl.uniform3fv(prog.sky.u.u, u.map(v => v * T));
     gl.bindBuffer(gl.ARRAY_BUFFER, buf.quad); attrs(prog.sky, [['p', 2]], 2); gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.enable(gl.DEPTH_TEST); use(prog.body);
     const body = (key, m) => { const g = build(key); gl.bindBuffer(gl.ARRAY_BUFFER, g.b); attrs(prog.body, [['p', 3], ['n', 3], ['c', 3]], 9); gl.uniformMatrix4fv(prog.body.u.m, false, m); gl.drawArrays(gl.TRIANGLES, 0, g.n); };
+    const armed = (key, m, yaw, aim, lift) => {   // Schiff mit drehbaren Türmen
+      body(key[0] + '!-' + key[1], m);
+      for (const g of build(key[0] + '!-' + key[1]).mounts) { const rest = g.dir < 0 ? Math.PI : 0, to = (g.dir < 0 ? 2 * Math.PI : 0) - yaw, q = mul(m, pose([g.x, g.y, 0], mix(rest, to, aim), 0, 0, g.size)); body('house-x', q); body('bar' + g.guns + '-x', mul(q, pose([.4 - (run.t > .3 && s0 ? s0 * .28 : 0), .3, 0], 0, lift))); }
+    };
+    let s0 = 0;
     const ship = (s, who) => { const kick = s.kick ? Math.exp(-(t - s.kick) * 9) : 0, bob = who.deep ? 0 : wave(s.p[0], s.p[2], t) * .6;
-      body(who.type + '-' + who.side, pose([s.p[0] - kick * .35, s.p[1] + bob, s.p[2]], s.yaw, (s.pitch || 0) + Math.sin(t * 2 + s.p[2]) * .012, (s.roll || 0) + Math.sin(t * 1.7 + s.p[0]) * .03));
+      const spot = [s.p[0] - kick * .35, s.p[1] + bob, s.p[2]], hull = (pitch, roll) => pose(spot, s.yaw, pitch + Math.sin(t * 2 + s.p[2]) * .012, roll + Math.sin(t * 1.7 + s.p[0]) * .03);
+      if (s.guns && ELEV[who.type]) { s0 = kick; const aim = smooth((t - .02) / .34); armed([who.type, who.side], hull(s.pitch || 0, (s.roll || 0) - kick * (who.type === 'SS' ? .11 : .04)), s.yaw, aim, ELEV[who.type] * aim); }
+      else if (s.broken) for (const half of [-1, 1]) { gl.uniform1f(prog.body.u.cut, half); body(who.type + '-' + who.side, hull(half * s.fold, half * s.fold * .3)); gl.uniform1f(prog.body.u.cut, 0); }   // zerbrochen: Bug und Heck stellen sich auf
+      else body(who.type + '-' + who.side, hull(s.pitch || 0, s.roll || 0));
       if (who.type === 'LS') { const m = pose([s.p[0] - kick * .35, s.p[1] + bob, s.p[2]], s.yaw, s.pitch || 0, s.roll || 0); body('ramp-x', mul(m, pose([3.05, .3, 0], 0, run.land ? mix(1.35, -.32, smooth((t - .42) / .14)) : 1.35))); } };
     run.own.forEach(s => ship(s, o.from));
-    if (!run.isle) ship(run.foe, o.to);
+    if (o.kind === 'parade') {
+      for (const q of FLEET) { s0 = 0; const m = pose([q.x, wave(q.x, q.z, t) * .6, q.z], 1.5708, Math.sin(t * 1.3 + q.z) * .014, Math.sin(t * 1.1 + q.x) * .03); if (ELEV[q.type]) armed([q.type, o.side], m, 1.5708 + 1.5708, 1, .5); else body(q.type + '-' + o.side, m); }
+      for (let i = 0; i < 3; i++) body('plane-' + o.side, pose(planeIn(i, t), 1.5708, .03, Math.sin(t * 2 + i) * .1, 1.3));
+    } else if (!run.isle) ship(run.foe, o.to);
     else {
       body('isle-x', pose([TARGET, 0, 0]));
       const flag = run.land && run.done && run.result !== 'miss' ? o.from.side : o.to.type === 'TR' && !(run.done && run.result === 'sunk') ? o.to.side : null;
@@ -750,11 +875,12 @@ const Kampf3D = (() => {
         body('man-' + m.side, pose([m.p[0], m.p[1] + (m.run ? Math.abs(Math.sin(t * 19 + m.at[1])) * .16 : 0) + f * .15, m.p[2]], m.foe ? Math.PI : 0, f * 1.45 - (m.run ? .15 : 0), 0, 1.15)); }
     }
     for (const s of run.shots) {
-      if (s.kind === 'plane') { if (s.p && !s.wet) body('plane-' + o.from.side, pose(s.p, 0, s.spin ? -.6 - s.spin * .05 : .05, s.spin || Math.sin(t * 3 + s.i) * .08, 1.15)); if (s.bomb) body('barrel-x', pose(s.bomb, 0, 1.2, 0, .8)); }
-      else if (s.u > 0 && s.u < 1) { const q = shotAt(s, s.u); body(s.kind === 'gun' ? 'shell-x' : s.kind === 'torpedo' ? 'torpedo-x' : 'barrel-x', pose(q.p, 0, s.kind === 'charge' ? t * 11 : q.pitch, 0, s.kind === 'gun' ? 1.3 : 1.2)); }
+      if (s.kind === 'plane') { if (s.p && !s.wet) { const a = planeAt(s, t), b = planeAt(s, t + .02); body('plane-' + o.from.side, pose(s.p, 0, s.spin ? -.6 - s.spin * .05 : Math.atan2(b[1] - a[1], b[0] - a[0]), s.spin || Math.sin(t * 3 + s.i) * .12, 1.15)); } if (s.bomb) body('barrel-x', pose(s.bomb, 0, 1.2, 0, .8)); }
+      else if (s.u > 0 && s.u < 1) { const q = shotAt(s, s.u); body(s.kind === 'gun' ? 'shell-x' : s.kind === 'torpedo' ? 'torpedo-x' : 'barrel-x', pose(q.p, 0, s.kind === 'charge' ? t * 11 : q.pitch, s.kind === 'torpedo' ? t * 9 : 0, s.kind === 'gun' ? (o.from.type === 'SS' ? 2 : 1.1) : 1.2)); }
     }
+    for (const b of run.bits) if (!b.wet) body('bit-x', pose(b.p, t * b.r, t * b.r * .7, 0, b.s));
     gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-    use(prog.sea); gl.uniform1f(prog.sea.u.clear, o.to.deep || o.from.deep ? .5 : .84);
+    use(prog.sea); gl.uniform1f(prog.sea.u.clear, o.kind === 'parade' ? .9 : o.to.deep || o.from.deep || eye[1] < 0 ? .5 : .84);
     gl.bindBuffer(gl.ARRAY_BUFFER, buf.sea); attrs(prog.sea, [['p', 2]], 2); gl.drawArrays(gl.TRIANGLES, 0, buf.seaN);
     // Teilchen als Scheiben zur Kamera; Feuer leuchtet, Rauch und Gischt decken
     gl.depthMask(false); use(prog.dust);
@@ -766,7 +892,7 @@ const Kampf3D = (() => {
     }
     if (v.length) { gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.bindBuffer(gl.ARRAY_BUFFER, buf.dust); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.DYNAMIC_DRAW); attrs(prog.dust, [['p', 3], ['k', 2], ['c', 4]], 9); gl.drawArrays(gl.TRIANGLES, 0, v.length / 9); }
   }
-  return { start, result, stop, warm: init, IMPACT };
+  return { start, result, stop, warm: init, get hit() { return run ? run.hit : .6; } };
 })();
 </script>
 
@@ -1373,6 +1499,7 @@ const MAP = makeMap(boardFor(location.hash));
     const name = toss ? 'Farbwurf' : who ? SIDE[who].name : 'Remis', say = toss ? tossSay() : !who ? 'Spiel beendet' : over ? 'hat gewonnen' : state.phase === 'setup' ? 'stellt auf'
       : net && net.side ? (who === net.side ? 'Du bist am Zug' : 'Mitspieler am Zug') : 'am Zug';
     token.innerHTML = `<span class="disc">${toss ? '🎲' : over ? '🏆' : '⚓'}</span><b class="who">${name}</b><span class="say">${say}</span>` +
+      (over && who ? '<span class="rank">⭐ Admiral</span>' : '') +
       (p30() ? (state.phase === 'move' ? `<span class="pips" title="gezogene Schiffe">${Array.from({ length: MOVES }, (_, i) => `<i${i < state.moved.length ? ' class="on"' : ''}></i>`).join('')}</span>` : '') +
         (land() ? `<span class="score" title="Einheiten auf der Mittelinsel, Blau : Rot">🪖 <b class="b">${ashore('blau').length}</b> : <b class="r">${ashore('rot').length}</b></span><span class="goal">Sieg bei ${TROOPS_TO_WIN}</span>`
           : `<span class="score" title="Siegpunkte Blau : Rot, Sieg bei ${GOAL}"><b class="b">${state.score.blau}</b> : <b class="r">${state.score.rot}</b></span><span class="goal">Sieg bei ${GOAL}</span>`) : '');
@@ -1484,7 +1611,7 @@ const MAP = makeMap(boardFor(location.hash));
     endTurn();
   }
   function render() {
-    checkStuck(); renderTreasures(); renderBoardShips(); renderTray('blau'); renderTray('rot'); renderStatus(); renderToken(); renderBuild(); renderAI(); renderToss();
+    checkStuck(); renderTreasures(); renderBoardShips(); renderTray('blau'); renderTray('rot'); renderStatus(); renderToken(); renderBuild(); renderAI(); renderToss(); renderAdmiral();
     document.body.classList.toggle('p30', p30()); document.body.classList.toggle('air', air()); document.body.classList.toggle('land', land()); renderScenario();
     document.body.classList.toggle('setup', state.phase === 'setup');
     if (lensOpen) fillLens();   // zeigt immer den aktuellen Stand
@@ -1641,7 +1768,7 @@ const MAP = makeMap(boardFor(location.hash));
   function endScene() { Kampf3D.stop(); sceneAt = 0; if (scene) { scene.remove(); scene = null; } }
   function startScene(sh, t, quick, downed = 0) {
     endScene();
-    if (!sh || !t || !t.pos || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!sh || !t || !t.pos || calm()) return;
     const deep = t.type === 'UB' && !isUp(t), diver = sh.type === 'UB' && !isUp(sh), planes = sh.type === 'FT', torpedo = sh.type === 'UB', charges = deep && !torpedo;
     const SEA = 104, sy = diver ? 132 : SEA - 12, ty = deep ? 136 : SEA - 12, n = multOf(sh);
     const ship = (s, x, y, flip, scale) => `<g transform="translate(${x} ${y}) scale(${flip ? -scale : scale} ${scale})"><path d="${isUp(s) ? SIL_UP : SIL[s.type]}" fill="${SIDE_FILL[s.owner]}" stroke="#fff" stroke-width="2" stroke-linejoin="round" paint-order="stroke"/></g>`;
@@ -1660,9 +1787,9 @@ const MAP = makeMap(boardFor(location.hash));
     document.body.append(scene);
     const side = (s, deep) => ({ type: s.type, side: s.owner, deep, damaged: s.damage > 0 });
     if (Kampf3D.start(scene, { kind: planes ? 'air' : torpedo ? 'torpedo' : charges ? 'charge' : 'gun', n, downed, from: side(sh, diver), to: side(t, deep),
-        onImpact: () => { if (scene) scene.classList.add('impact'); } })) {
+        onCut: () => { if (scene) scene.querySelector('.scope')?.remove(); }, onImpact: () => { if (scene) scene.classList.add('impact'); } })) {
       sceneAt = performance.now(); scene.classList.add('real');
-      scene.insertAdjacentHTML('beforeend', `<div class="who"><b class="${sh.owner}">${n > 1 ? `${n}× ${sh.type}` : visible(sh) ? sh.type + sh.n : sh.type}</b> → <b class="${t.owner}">${t.type}${t.n}</b></div><div class="word"></div>`);
+      scene.insertAdjacentHTML('beforeend', `<div class="who"><b class="${sh.owner}">${n > 1 ? `${n}× ${sh.type}` : visible(sh) ? sh.type + sh.n : sh.type}</b> → <b class="${t.owner}">${t.type}${t.n}</b></div><div class="word"></div>` + (torpedo ? '<div class="scope"><i></i></div>' : ''));
     } else scene.innerHTML = `<svg viewBox="0 0 360 170" xmlns="${NS}" font-family="system-ui, sans-serif">
       <rect width="360" height="170" fill="#f3c98b"/><rect width="360" height="60" fill="#8fb6cf"/><rect y="48" width="360" height="30" fill="#d9c9ae" opacity=".7"/><circle cx="300" cy="62" r="17" fill="#fff0c2"/>
       ${wave(SEA - 8, '#3f7fa6', 1)}
@@ -1722,7 +1849,7 @@ const MAP = makeMap(boardFor(location.hash));
       g.firstChild.animate([{ transform: turn(deg) }, { transform: turn(deg + 180), offset: .35 }, { transform: turn(deg + 180) }], { ...opt, duration: 780 });
     } };
   }
-  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setTimeout(() => Kampf3D.warm(), 1200);   // Grafik vorbereiten, damit der erste Schuss nicht ruckelt
+  if (!calm()) setTimeout(() => Kampf3D.warm(), 1200);   // Grafik vorbereiten, damit der erste Schuss nicht ruckelt
   const gone = t => t.type === 'TR' ? 'vernichtet!' : 'versenkt!';
   // Ergebnis eines Schusses in den Spielstand eintragen: Protokoll, Schaden, Punkte, Zugende
   function bookShot(raw) {
@@ -1787,7 +1914,7 @@ const MAP = makeMap(boardFor(location.hash));
       fx.remove(); endScene(); endFlight();
       if (!afterShot) bookShot(raw);
       busy = false; if (afterShot) { const f = afterShot; afterShot = null; f(); } else render();
-    }, Math.max(sinks ? 1050 : 850, sceneAt ? sceneAt + Kampf3D.IMPACT * 1000 + (sinks ? 1200 : 800) - performance.now() : 0));
+    }, Math.max(sinks ? 1050 : 850, sceneAt ? sceneAt + Kampf3D.hit * 1000 + (sinks ? 1200 : 780) - performance.now() : 0));
   }
 
   // Hafenmauern (Salo): Zwischen Hafen und offener See geht es nur über das Feld vor der Einfahrt
@@ -1911,7 +2038,7 @@ const MAP = makeMap(boardFor(location.hash));
       document.getElementById('diceSum').textContent = c.a[0] + c.a[1];
       document.getElementById('diceDetail').textContent = `Landung gegen ${clashSum(c)} → ${c.win ? 'Landung gelingt' : 'abgewehrt'}`;
     }
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (calm()) return;
     busy = decided = true; startLanding(ship, unit, foe, c);
     setTimeout(() => {
       busy = decided = false; endScene(); render();
@@ -2349,6 +2476,34 @@ const MAP = makeMap(boardFor(location.hash));
   document.getElementById('coordToggle').addEventListener('change', e =>
     document.body.classList.toggle('show-coords', e.target.checked));
 
+  // --- Admiralstitel (Salo 28.12.2026): Wer gewinnt, wird zum Admiral ernannt -----
+  const honorBox = document.getElementById('admiral');
+  let fought = false;   // hat dieser Bildschirm die Partie noch laufen sehen? Nach dem Neuladen einer beendeten Partie bleibt nur der Titel neben der Karte
+  function renderAdmiral() {
+    if (state.phase !== 'over') { if (state.phase === 'move') fought = true; closeAdmiral(); return; }
+    if (fought && state.winner) { fought = false; showAdmiral(); }
+  }
+  function closeAdmiral() { if (honorBox.hidden) return; honorBox.hidden = true; honorBox.innerHTML = ''; if (!scene) Kampf3D.stop(); }
+  function showAdmiral() {
+    const side = state.winner, live = !calm(), loser = OTHER[side], mine = net ? side === net.side : state.ai && side !== aiSide();
+    const who = net ? (mine ? 'Du bist' : 'Dein Mitspieler ist') : state.ai ? (mine ? 'Du bist' : 'Der Computer ist') : `Spieler ${(side === 'blau') === !state.swap ? 1 : 2} ist`;
+    const why = land() && ashore(side).length >= TROOPS_TO_WIN ? 'Die Mittelinsel ist erobert.' : fleetGone(loser) ? 'Die gegnerische Flotte ist versenkt.' : land() ? 'Der Gegner kann die Insel nicht mehr erobern.' : p30() ? `Sieg mit ${state.score[side]} zu ${state.score[loser]} Punkten.` : 'Der Sieg ist errungen.';
+    const leaves = [-1, 1].map(e => Array.from({ length: 9 }, (_, i) => { const a = (100 + i * 17) * Math.PI / 180, x = 150 - e * Math.cos(a - Math.PI) * -1 * 96, y = 132 + Math.sin(a) * 96; return `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(e * (-(100 + i * 17) + 170)).toFixed(0)}) scale(${e} 1)"><path class="leaf" style="--i:${i}" d="M0 18Q-15 2 0 -20Q15 2 0 18Z" fill="url(#gold)" stroke="#7a5200" stroke-width="1.2"/></g>`; }).join('')).join('');
+    const star = (x, y, r, i) => `<path class="star" style="--i:${i}" d="${Array.from({ length: 10 }, (_, k) => { const a = k * Math.PI / 5 - Math.PI / 2, q = k % 2 ? r * .42 : r; return (k ? 'L' : 'M') + (x + Math.cos(a) * q).toFixed(1) + ' ' + (y + Math.sin(a) * q).toFixed(1); }).join('')}Z" fill="url(#gold)" stroke="#7a5200" stroke-width="1.4"/>`;
+    honorBox.className = 'admiral ' + side + (live ? ' live' : '');
+    honorBox.innerHTML = `<div class="honor"><svg class="crest" viewBox="0 0 300 250" aria-hidden="true"><defs><linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3bd"/><stop offset=".45" stop-color="#ffd257"/><stop offset="1" stop-color="#b57a10"/></linearGradient></defs>
+      <circle cx="150" cy="132" r="72" fill="${SIDE_FILL[side]}" stroke="url(#gold)" stroke-width="6"/>${leaves}
+      <g class="anchor" fill="none" stroke="url(#gold)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"><circle cx="150" cy="86" r="9" stroke-width="7"/><path d="M149.5 98 L150.5 180 M126 112H174 M106 146 Q110 180 150 182 Q190 180 194 146 M97 156L106 144L117 153 M183 153L194 144L203 156"/></g>
+      ${[[84, 30, 15], [128, 14, 18], [172, 14, 18], [216, 30, 15]].map(([x, y, q], i) => star(x, y, q, i)).join('')}</svg>
+      <h2 id="admiralTitle">ADMIRAL</h2><p class="name">${who} Admiral der ${side === 'blau' ? 'blauen' : 'roten'} Flotte!</p><p class="why">${why}</p><button id="admiralClose">Zur Karte</button></div>`;
+    honorBox.hidden = false; hideLens();
+    if (live) Kampf3D.start(honorBox, { kind: 'parade', side });
+    document.getElementById('admiralClose').focus({ preventScroll: true });
+  }
+  honorBox.addEventListener('click', e => { if (e.target.id === 'admiralClose') closeAdmiral(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeAdmiral(); });
+  token.addEventListener('click', () => { if (state.phase === 'over' && state.winner && !busy) showAdmiral(); });   // Siegesfeier noch einmal ansehen
+
   // --- Farbwurf ----------------------------------------------------------------
   const tossSum = seat => state.toss && state.toss[seat] ? state.toss[seat][0] + state.toss[seat][1] : 0;
   const tossTie = () => tossSum('blau') > 0 && tossSum('blau') === tossSum('rot');
@@ -2447,7 +2602,7 @@ const MAP = makeMap(boardFor(location.hash));
     if (shooting) { const t = state.ships.find(s => s.id === state.target); const gun = pickShooter(t);
       if (gun.type === 'FT') flak = flakShips(t).filter(s => forced ? (downed || []).includes(s.id) : Math.random() < FLAK.chance);
       if (net && !forced) sendShot(dice, flak);
-      if (gun.type !== 'FT') startScene(gun, t, !!forced); else if (!calm) { fly = true; startFlight(gun, t, flak); } }
+      if (gun.type !== 'FT') startScene(gun, t, !!forced); else if (!calm()) { fly = true; startFlight(gun, t, flak); } }
     die1.classList.add('rolling'); die2.classList.add('rolling');
     document.getElementById('diceSum').textContent = '…';
     document.getElementById('diceDetail').textContent = 'wird gewürfelt';
@@ -2480,7 +2635,12 @@ const MAP = makeMap(boardFor(location.hash));
 
   // --- Umgebung: Wal und Möwen (nur Optik, kein Einfluss aufs Spiel) ---------
   const ambient = el('g', { 'pointer-events': 'none' }, svg);
-  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // Salo 28.12.2026: Animationen ein/aus. Gilt nur für dieses Gerät; ohne eigene Wahl entscheidet die Einstellung des Systems. Das Blinken des gewählten Schiffs bleibt immer an.
+  function calm() { const MOTION = 'seeschlacht-animationen'; let v = null; try { v = localStorage.getItem(MOTION); } catch {} return v ? v === 'aus' : matchMedia('(prefers-reduced-motion: reduce)').matches; }
+  const motionBtn = document.getElementById('motionBtn');
+  const renderMotion = () => { const on = !calm(); motionBtn.textContent = `🎬 Animationen: ${on ? 'an' : 'aus'}`; motionBtn.setAttribute('aria-pressed', on); document.body.classList.toggle('calm', !on); };
+  motionBtn.addEventListener('click', () => { try { localStorage.setItem('seeschlacht-animationen', calm() ? 'an' : 'aus'); } catch {} renderMotion(); if (calm()) { endScene(); endFlight(); } else Kampf3D.warm(); });
+  renderMotion();
   const rand = (a, b) => a + Math.random() * (b - a);
   function freeWaterCell() {
     for (let k = 0; k < 40; k++) {
@@ -2544,7 +2704,7 @@ const MAP = makeMap(boardFor(location.hash));
     }
     requestAnimationFrame(flyGulls);
   }
-  if (!calm) {
+  if (!calm()) {
     setTimeout(spawnWhale, 4000);
     setTimeout(spawnGulls, 1500);
     requestAnimationFrame(flyGulls);
