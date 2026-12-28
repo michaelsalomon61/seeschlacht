@@ -94,20 +94,12 @@
   .token .rank { font-weight: 800; color: #9a6a00; white-space: nowrap; }
   body.calm .ambient { display: none; }
   .center { position: relative; }
-  .toss { position: absolute; z-index: 6; left: 50%; top: 24px; transform: translateX(-50%); box-sizing: border-box; width: min(380px, calc(100% - 16px)); padding: 18px 20px; text-align: center;
-    background: #fffdf6; border: 1px solid #c9b98f; border-radius: 16px; box-shadow: 0 14px 40px rgba(20, 30, 50, .45); }
-  .toss[hidden] { display: none; }
-  .toss h2 { margin: 0 0 4px; font-size: 20px; } .toss p { margin: 0 0 12px; font-size: 14px; line-height: 1.4; } .toss .say { margin: 12px 0; font-size: 16px; font-weight: 700; }
-  .tossrow { display: grid; grid-template-columns: 1fr 38px 38px 44px; gap: 10px; align-items: center; padding: 8px 12px; margin-top: 8px; border-radius: 12px; background: #f1ead8; text-align: left; }
-  .tossrow .die { width: 38px; height: 38px; padding: 5px; box-sizing: border-box; } .tossrow .die > span { width: 7px; height: 7px; }
-  .tossrow:not(.thrown) .die { opacity: .45; } .tossrow strong { font-size: 24px; text-align: right; }
-  .tossrow.win { background: #ffe9a8; box-shadow: inset 0 0 0 2px #d8a91c; }
-  .tossrow.fresh .die { animation: tossdie .6s cubic-bezier(.2, .8, .3, 1); } .tossrow.fresh .die + .die { animation-duration: .75s; }
-  @keyframes tossdie { from { transform: translateX(-90px) rotate(-540deg) scale(.6); opacity: 0; } }
-  .tossact { display: flex; gap: 10px; justify-content: center; min-height: 44px; } .tossact button { flex: 1; min-height: 44px; font-size: 17px; font-weight: 700; border-radius: 10px; }
-  #pickBlau { background: #2b5aa8; color: #fff; border-color: #2b5aa8; } #pickRot { background: #b23a2a; color: #fff; border-color: #b23a2a; }
-  .toss .quiet { margin-top: 10px; }
-  @media (prefers-reduced-motion: reduce) { .tossrow.fresh .die { animation: none; } }
+  .invite { box-sizing: border-box; width: min(460px, calc(100vw - 24px)); padding: 22px 24px; border: 1px solid #c9b98f; border-radius: 16px; background: #fffdf6; color: inherit; box-shadow: 0 18px 50px rgba(20, 30, 50, .45); font-size: 15px; line-height: 1.45; }
+  .invite::backdrop { background: rgba(12, 24, 44, .5); }
+  .invite h2 { margin: 0 0 6px; font-size: 21px; } .invite p { margin: 0 0 14px; }
+  .invite input { box-sizing: border-box; width: 100%; font: inherit; font-size: 14px; padding: 10px; border: 1px solid #bdb29a; border-radius: 8px; background: #fff; }
+  .invite .row { display: flex; gap: 8px; margin: 10px 0 14px; } .invite button { flex: 1; min-height: 44px; font-size: 16px; border-radius: 10px; } .invite #inviteClose { width: 100%; }
+  .invite .small { font-size: 13px; color: #5d5a52; margin: 0 0 14px; }
   .spot { flex: none; height: 216px; margin-bottom: 12px; display: flex; flex-direction: column; gap: 6px; }
   .spot .token { flex: 1; min-height: 0; height: auto; }
   #noShot.turn { font-weight: 700; color: #fff; } #noShot.turn.blau { background: #2b5aa8; border-color: #2b5aa8; } #noShot.turn.rot { background: #9e2b20; border-color: #9e2b20; }
@@ -150,6 +142,8 @@
   .act { display: flex; align-items: center; gap: 8px; font-size: 13px; flex: 0 1 auto; min-width: 0; } .act:not(:has(> :not([hidden]):not(:empty))) { display: none; }
   .act button, .act button.primary { padding: 2px 12px; line-height: 21px; flex: none; }
   .act [hidden] { display: none; }
+  .act #endSetup { order: -1; } .act #scenarioSpot { flex: 0 1 auto; min-width: 60px; } .act #scenarioSpot:empty { display: none; }
+  .act #scenarioBox { display: flex; min-width: 0; } .act #scenarioBox > span { display: none; } .act #scenario { flex: 0 1 auto; min-width: 0; width: 100%; text-overflow: ellipsis; }
   .weights { position: absolute; top: calc(100% + 4px); right: 12px; width: 560px; max-width: calc(100vw - 24px); box-sizing: border-box; max-height: calc(100vh - 90px); overflow: auto;
              background: #fffdf7; border: 1px solid #d6ccb6; border-radius: 10px; padding: 10px 14px; font-size: 13.5px; box-shadow: 0 10px 28px rgba(0,0,0,.25); }
   .weights[hidden] { display: none; }
@@ -317,7 +311,7 @@
         <p class="old">Wer zuerst ein Schiff in den gegnerischen Hafen bringt, gewinnt. Versenken allein beendet das Spiel nicht.</p>
         <h3>Ablauf</h3>
         <ul>
-          <li class="new">Vor jeder Partie würfeln beide mit 2 Würfeln. Wer höher würfelt, wählt Blau oder Rot, der andere bekommt die übrige Farbe. Bei Gleichstand wird noch einmal gewürfelt.</li>
+          <li class="new">Online spielt Blau, wer eingeladen hat, und der Mitspieler Rot.</li>
           <li>Zu Beginn stellt jeder alle Schiffe im eigenen Heimatgebiet auf. Danach wird abwechselnd gezogen, Blau beginnt.</li>
           <li class="new"><b>Jedes Schiff darf pro Zug höchstens einmal ziehen und einmal feuern.</b></li>
           <li class="new">In deinem Zug ziehst du bis zu 3 verschiedene Schiffe. Dazu darf jedes deiner Schiffe, das einen Gegner in Schussweite hat, einmal feuern, auch wenn es nicht gefahren ist. Die Reihenfolge ist frei.</li>
@@ -379,12 +373,19 @@
         </div>
       </div>
   </div>
+  <dialog id="invite" class="invite" aria-labelledby="inviteTitle">
+    <h2 id="inviteTitle">Lade deinen Mitspieler ein</h2>
+    <p>Schick ihm diesen Link, zum Beispiel per Signal. Sobald er ihn öffnet, spielt ihr zusammen.</p>
+    <input id="inviteUrl" readonly aria-label="Einladungslink">
+    <div class="row"><button id="inviteCopy" class="primary" autofocus>Link kopieren</button><button id="inviteShare" hidden>Teilen …</button></div>
+    <p class="small">Du spielst Blau und kannst deine Schiffe schon aufstellen. Bis dein Mitspieler da ist, findest du den Link auch über der Karte oder im Menü ☰.</p>
+    <button id="inviteClose">Zum Spielfeld</button>
+  </dialog>
   <div id="onlineSpot"><div id="online" class="online" hidden></div></div>
   <div class="table">
     <div class="side"><div class="spot" id="spot-blau"><div id="token" class="token" role="status"></div></div>
     <aside class="tray blau" id="tray-blau"><h2>Spieler 1 · Blau</h2><p class="hint" id="count-blau"></p><p class="points" id="points-blau"></p></aside></div>
     <div class="center">
-      <div id="toss" class="toss" hidden></div>
       <div id="boardBox"><svg id="board" xmlns="http://www.w3.org/2000/svg" aria-label="Spielkarte"></svg></div>
       <ul id="log" class="log"></ul>
     </div>
@@ -1232,15 +1233,11 @@ const MAP = makeMap(boardFor(location.hash));
   const fleetOf = owner => state.ships.filter(s => s.owner === owner && s.type !== 'TR').length;
   const CHEST_FIRST = [10, 30], CHEST_STAY = 10;   // Salo: erster Schatz zufällig nach 10 bis 30 Runden, jeder verschwindet nach 10 Runden
   const randomRound = () => CHEST_FIRST[0] + Math.floor(Math.random() * (CHEST_FIRST[1] - CHEST_FIRST[0] + 1));
-  // Farbwurf (Salo 28.12.2026): Vor der Aufstellung würfeln beide, der Höhere wählt die Farbe. Solange noch keine Farben feststehen,
-  // heißt Spieler 1 „blau“ und Spieler 2 „rot“ (Platz). Mit swap = true spielt Spieler 1 Rot und Spieler 2 Blau.
-  const FIRST = 'toss';
   const freshState = (count = COUNT, withEco = true, withP30 = true, withAir = true, withLand = false) => ({
     seat: 'blau',        // an einem Gerät: wer gerade auf den Bildschirm schaut (verborgene U-Boote)
-    phase: withP30 ? FIRST : 'setup',   // 'toss' = Farbwurf, 'setup' = Aufstellung, 'move' = Bewegen, 'over' = Spielende
+    phase: 'setup',      // 'setup' = Aufstellung, 'move' = Bewegen, 'over' = Spielende
     step: 'move',        // im Bewegen: 'move' = Schiff ziehen, 'shoot' = schießen
-    toss: { blau: null, rot: null },   // Würfe beim Farbwurf, je Platz
-    swap: false,
+    swap: false,         // nur noch in Partien aus der Zeit des Farbwurfs true: Spieler 1 spielt Rot, Spieler 2 Blau
     target: null, winner: null,
     turn: 'blau',        // wer ist am Zug
     moveNo: 0,
@@ -1270,6 +1267,7 @@ const MAP = makeMap(boardFor(location.hash));
   const newState = () => freshState(COUNT, true, true, true, wantLand());
   function loadLocal() {
     try { state = JSON.parse(localStorage.getItem(STORE)) || newState(); } catch { state = newState(); }
+    if (state.phase === 'toss') state = { ...newState(), ai: state.ai };   // Farbwurf gibt es nicht mehr: gleich aufstellen
     // Alter Spielstand mitten in der Aufstellung: mit neuer Flotte, neuen Regeln und neuem Spielfeld neu beginnen
     if (state.phase === 'setup' && (!state.p30 || !state.air || state.size !== N || state.ships.length < freshState(COUNT, true, true, true, state.land).ships.length))
       state = { ...newState(), ai: state.ai };
@@ -1282,7 +1280,7 @@ const MAP = makeMap(boardFor(location.hash));
   // Ein schon beschädigtes Schiff (50 %) sinkt beim nächsten Schaden-Treffer.
   // Schadenssystem (Salo): Treffer = Würfelsumme × Feuerkraft des Schützen × Gruppenfaktor.
   // Ein Schiff sinkt, wenn seine Treffer die Standfestigkeit erreichen. Schaden wird in % angezeigt.
-  const POWER = { LS: 0, TR: 0, FT: 0, UB: .5, ZR: .75, KR: 1.3, SS: 1.875 };   // Feuerkraft (Salo: Kreuzer +30 %, Schlachtschiff +50 %)
+  const POWER = { LS: 0, TR: 0, FT: 0, UB: .75, ZR: .75, KR: 1.3, SS: 1.875 };   // Feuerkraft (Salo: Kreuzer +30 %, Schlachtschiff +50 %, U-Boot 75 % seit 28.12.2026)
   const XP_BONUS = .25;   // Salo: jede Versenkung gibt dem Schützen einen Erfahrungspunkt und 25 % mehr Feuerkraft
   const powerOf = s => POWER[s.type] * (1 + XP_BONUS * (s.kills || 0));
   const HP = { UB: 10, ZR: 20, KR: 30, SS: 40, FT: 40, LS: 20, TR: 20 };        // Treffer bis versenkt
@@ -1496,26 +1494,26 @@ const MAP = makeMap(boardFor(location.hash));
       });
       tray.appendChild(grp);
     }
-    tray.querySelector('h2').textContent = state.phase === 'toss' ? SIDE[owner].name : `Spieler ${(owner === 'blau') === !state.swap ? 1 : 2} · ${SIDE[owner].name}`;
+    tray.querySelector('h2').textContent = `Spieler ${(owner === 'blau') === !state.swap ? 1 : 2} · ${SIDE[owner].name}`;
     const on = state.ships.filter(s => s.owner === owner && s.pos && s.type !== 'TR').length;
     const sunk = state.ships.filter(s => s.owner === owner && s.sunk && s.type !== 'TR').length;
     document.getElementById('count-' + owner).textContent = `Auf dem Brett: ${on} von ${fleetOf(owner)}` + (sunk ? ` · versenkt: ${sunk}` : '');
     const pts = document.getElementById('points-' + owner);
     pts.hidden = !eco(); pts.textContent = land() ? `🪖 Insel ${ashore(owner).length} von ${TROOPS_TO_WIN} · an Bord ${aboard(owner)} · Hafen ${state.troops[owner]} · 💰 ${state.points[owner]} · 🏗️ noch ${buildsLeft(owner)}` : p30() ? `🏆 ${state.score[owner]} von ${GOAL} · 💰 ${state.points[owner]} · 🏗️ noch ${buildsLeft(owner)}` : '💰 ' + pointsText(eco() ? state.points[owner] : 0);
     pts.title = land() ? 'Einheiten auf der Mittelinsel, auf Landungsschiffen und im Hafen · Guthaben zum Bauen · noch baubare Schiffe' : p30() ? 'Siegpunkte · Guthaben zum Bauen · noch baubare Schiffe' : '';
-    tray.classList.toggle('active', state.turn === owner && state.phase !== 'toss');
+    tray.classList.toggle('active', state.turn === owner);
   }
   // Token neben dem Spielfeld (Salo): liegt immer auf der Seite, die am Zug ist, und bleibt beim Scrollen stehen. Am Handy sitzt es in der oberen Leiste.
   const token = document.getElementById('token'), phone = matchMedia('(max-width: 820px)');
   phone.addEventListener('change', () => renderToken());
   function renderToken() {
-    const toss = state.phase === 'toss', over = state.phase === 'over', who = toss ? null : over ? state.winner : state.turn, small = phone.matches;
+    const over = state.phase === 'over', who = over ? state.winner : state.turn, small = phone.matches;
     const spot = document.getElementById(small ? 'tokenBar' : 'spot-' + (who || 'blau'));
     if (token.parentNode !== spot) spot.append(token);
     token.className = 'token ' + (who || '') + (over ? ' over' : '');
-    const name = toss ? 'Farbwurf' : who ? SIDE[who].name : 'Remis', say = toss ? tossSay() : !who ? 'Spiel beendet' : over ? 'hat gewonnen' : state.phase === 'setup' ? 'stellt auf'
+    const name = who ? SIDE[who].name : 'Remis', say = !who ? 'Spiel beendet' : over ? 'hat gewonnen' : state.phase === 'setup' ? 'stellt auf'
       : net && net.side ? (who === net.side ? 'Du bist am Zug' : 'Mitspieler am Zug') : 'am Zug';
-    token.innerHTML = `<span class="disc">${toss ? '🎲' : over ? '🏆' : '⚓'}</span><b class="who">${name}</b><span class="say">${say}</span>` +
+    token.innerHTML = `<span class="disc">${over ? '🏆' : '⚓'}</span><b class="who">${name}</b><span class="say">${say}</span>` +
       (over && who ? '<span class="rank">⭐ Admiral</span>' : '') +
       (p30() ? (state.phase === 'move' ? `<span class="pips" title="gezogene Schiffe">${Array.from({ length: MOVES }, (_, i) => `<i${i < state.moved.length ? ' class="on"' : ''}></i>`).join('')}</span>` : '') +
         (land() ? `<span class="score" title="Einheiten auf der Mittelinsel, Blau : Rot">🪖 <b class="b">${ashore('blau').length}</b> : <b class="r">${ashore('rot').length}</b></span><span class="goal">Sieg bei ${TROOPS_TO_WIN}</span>`
@@ -1534,8 +1532,6 @@ const MAP = makeMap(boardFor(location.hash));
     if (state.phase === 'setup') {
       st.innerHTML = `<b>${side}:</b> ` + (left ? `Schiffe im Heimatgebiet aufstellen (noch ${left} von ${fleetOf(state.turn)}).` : 'Alle Schiffe stehen. Fertig? Dann Aufstellung beenden.');
       btn.hidden = false; btn.disabled = left > 0;
-    } else if (state.phase === 'toss') {
-      st.className = 'status'; st.innerHTML = `<b>Farbwurf:</b> ${tossSay()}.`; btn.hidden = true;
     } else if (state.phase === 'over') {
       st.className = 'status ' + (state.winner || '');
       st.innerHTML = `🏆 <b>${state.winner ? SIDE[state.winner].name + ' hat gewonnen!' : 'Unentschieden, kein Spieler kann mehr ziehen.'}</b>${state.winner && fleetGone(OTHER[state.winner]) ? ` ${SIDE[OTHER[state.winner]].name} hat keine Schiffe mehr und kann keines bauen.` : state.winner && land() ? (ashore(state.winner).length >= TROOPS_TO_WIN ? ' Die Mittelinsel ist erobert.' : ` ${SIDE[OTHER[state.winner]].name} hat keine ${TROOPS_TO_WIN} Einheiten mehr.`) : state.winner && p30() ? ` Endstand ${state.score.blau} : ${state.score.rot} (Blau : Rot).` : state.winner ? ' Ein Schiff ist in den gegnerischen Hafen eingelaufen.' : ''}`;
@@ -1555,13 +1551,13 @@ const MAP = makeMap(boardFor(location.hash));
       else st.innerHTML = `<b>${side} ist am Zug:</b> ` + (ts.length ? 'Schiff ziehen oder Ziel wählen' + aims(ts) : 'Schiff ziehen');
       btn.hidden = true;
     }
-    if (aiActive() && state.phase !== 'toss') st.innerHTML = `<b>🤖 Computer (${side}) ist dran</b> und überlegt …`;
+    if (aiActive()) st.innerHTML = `<b>🤖 Computer (${side}) ist dran</b> und überlegt …`;
     const ns = document.getElementById('noShot');
     ns.hidden = !isShooting(); ns.disabled = false;
     if (aiActive()) { ns.hidden = true; btn.hidden = true; }
     if (onlineWait()) {   // online: der Mitspieler ist dran
       ns.hidden = true; btn.hidden = true;
-      if (state.phase !== 'over' && state.phase !== 'toss') st.innerHTML = `<b>${side} ist am Zug.</b> ${state.phase === 'setup' ? 'Die Schiffe werden gerade aufgestellt.' : 'Warte auf den Zug.'}`;
+      if (state.phase !== 'over') st.innerHTML = `<b>${side} ist am Zug.</b> ${state.phase === 'setup' ? 'Die Schiffe werden gerade aufgestellt.' : 'Warte auf den Zug.'}`;
     }
     if (passWait()) {
       ns.hidden = true; btn.hidden = true;
@@ -1587,7 +1583,7 @@ const MAP = makeMap(boardFor(location.hash));
     at.textContent = ns.hidden ? '' : state.target ? 'Ziel gewählt: jetzt würfeln.' : gun ? `${gun.type === 'ZR' && state.ships.some(s => s.owner !== gun.owner && spotted(s) && dist(s.pos, gun.pos) <= SIGHT) ? '🔎 U-Boot entdeckt! ' : ''}` : '';
     const ready = isShooting() && !!state.target;
     document.getElementById('roll').classList.toggle('ready', ready);
-    document.getElementById('roll').disabled = busy || onlineWait() || passWait() || (state.phase === 'toss' && (aiActive() || !!tossWinner())) || (state.phase === 'move' && !(isShooting() && state.target));
+    document.getElementById('roll').disabled = busy || onlineWait() || passWait() || (state.phase === 'move' && !(isShooting() && state.target));
     document.getElementById('log').innerHTML = logLines().slice(-6).reverse().map(l => `<li>${esc(l)}</li>`).join('');
   }
   // Salo 28.12.2026: „Runde fertig“ steht immer beim Spieler am Zug und wechselt mit dem Zug die Seite. Nur dieser Knopf beendet den Zug.
@@ -1628,7 +1624,7 @@ const MAP = makeMap(boardFor(location.hash));
     endTurn();
   }
   function render() {
-    checkStuck(); renderTreasures(); renderBoardShips(); renderTray('blau'); renderTray('rot'); renderStatus(); renderToken(); renderBuild(); renderAI(); renderToss(); renderAdmiral();
+    checkStuck(); renderTreasures(); renderBoardShips(); renderTray('blau'); renderTray('rot'); renderStatus(); renderToken(); renderBuild(); renderAI(); renderAdmiral();
     document.body.classList.toggle('p30', p30()); document.body.classList.toggle('air', air()); document.body.classList.toggle('land', land()); renderScenario();
     document.body.classList.toggle('setup', state.phase === 'setup');
     if (lensOpen) fillLens();   // zeigt immer den aktuellen Stand
@@ -2082,7 +2078,7 @@ const MAP = makeMap(boardFor(location.hash));
   }
   const buildBtn = document.getElementById('buildBtn'), buildBox = document.getElementById('build');
   function renderBuild() {
-    const me = net ? net.side : state.ai ? OTHER[aiSide()] : state.turn, on = eco() && !!me && state.phase !== 'toss';
+    const me = net ? net.side : state.ai ? OTHER[aiSide()] : state.turn, on = eco() && !!me;
     buildBtn.hidden = !on; document.getElementById('ecoRules').hidden = !eco();
     if (!on) { buildBox.hidden = true; return; }
     const mine = !locked() && state.turn === me && mayBuild(), have = state.points[me];
@@ -2142,7 +2138,7 @@ const MAP = makeMap(boardFor(location.hash));
   const LENS_SWITCH = 260;   // so lange muss die Maus auf einem anderen Feld bleiben, bis die offene Lupe wechselt oder schließt
   const LENS_DELAY = 180;   // kurz warten, damit sie beim Überfahren der Karte nicht im Weg ist
   function hideLens() { clearTimeout(lensTimer); lensTimer = null; lensCell = null; lensNext = null; lensOpen = false; lens.style.display = 'none'; }
-  const lensUse = s => locked() || busy ? null : s.owner === state.turn && state.phase !== 'toss' && (state.phase === 'setup' || (state.phase === 'move' && canMoveNow() && mayGo(s))) ? 'ship'
+  const lensUse = s => locked() || busy ? null : s.owner === state.turn && (state.phase === 'setup' || (state.phase === 'move' && canMoveNow() && mayGo(s))) ? 'ship'
     : state.phase === 'move' && shotTargets().some(t => t.id === s.id) ? 'target' : null;
   function lensShip(e) {   // Schiff unter dem Mauszeiger: Zeile der Liste oder nächstes im Bild
     if (!lensCell) return null;
@@ -2286,7 +2282,7 @@ const MAP = makeMap(boardFor(location.hash));
     if (locked() || dragging) return;   // ein zweiter Finger zieht kein zweites Schiff
     const ship = state.ships.find(s => s.id === id);
     if (!ship || ship.owner !== state.turn) return;
-    if (state.phase === 'over' || state.phase === 'toss' || busy) return;
+    if (state.phase === 'over' || busy) return;
     if (state.phase === 'move' && (!ship.pos || !canMoveNow())) return;
     if (state.phase === 'move') gunner = ship.id;
     if (!mayGo(ship)) {   // gefahren, darf aber vielleicht noch feuern: antippen macht es zum Schützen
@@ -2448,7 +2444,7 @@ const MAP = makeMap(boardFor(location.hash));
     const { ai, rev, stamp } = state; selected = null; showTargets(null);
     state = net ? freshState(COUNT, true, true, true, nextLand()) : newState(); state.ai = ai; gunner = null;
     if (!net && N !== boardFor('#neu')) { state.size = BOARD; save(); location.reload(); return; }   // neue Partie auf dem kleinen Feld
-    if (net) { state.rev = rev || 0; state.stamp = stamp; if (state.phase === 'toss') state.turn = net.seat; net.force = true; linkKind(); }   // neue Partie gilt für beide, wer sie startet, würfelt zuerst
+    if (net) { state.rev = rev || 0; state.stamp = stamp; net.force = true; linkKind(); }   // neue Partie gilt für beide
     render();
   });
   // Neues Spiel nur nach zweitem Klick (ohne Browser-Dialog)
@@ -2521,57 +2517,6 @@ const MAP = makeMap(boardFor(location.hash));
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeAdmiral(); });
   token.addEventListener('click', () => { if (state.phase === 'over' && state.winner && !busy) showAdmiral(); });   // Siegesfeier noch einmal ansehen
 
-  // --- Farbwurf ----------------------------------------------------------------
-  const tossSum = seat => state.toss && state.toss[seat] ? state.toss[seat][0] + state.toss[seat][1] : 0;
-  const tossTie = () => tossSum('blau') > 0 && tossSum('blau') === tossSum('rot');
-  const tossWinner = () => tossSum('blau') && tossSum('rot') && !tossTie() ? (tossSum('blau') > tossSum('rot') ? 'blau' : 'rot') : null;
-  const tossName = seat => net ? (!net.side ? (seat === 'blau' ? 'Einladender' : 'Du') : seat === net.seat ? 'Du' : 'Mitspieler') : state.ai ? (seat === 'blau' ? 'Du' : 'Computer') : seat === 'blau' ? 'Spieler 1' : 'Spieler 2';
-  function tossSay() {
-    const who = tossName(state.turn), you = who === 'Du', win = tossWinner();
-    return win ? `${who} ${you ? 'darfst' : 'darf'} die Farbe wählen` : `${tossTie() ? 'Gleichstand! ' : ''}${who} ${you ? 'würfelst' : 'würfelt'}${tossTie() ? ' noch einmal' : ''}`;
-  }
-  function tossRoll() {
-    if (state.phase !== 'toss' || tossWinner() || onlineWait()) return;
-    const seat = state.turn, dice = [d6(), d6()];
-    if (tossTie()) state.toss = { blau: null, rot: null };
-    state.toss = { ...state.toss, [seat]: dice };
-    state.turn = tossWinner() || OTHER[seat];   // bei Gleichstand fängt der andere wieder an
-    showDie(die1, dice[0]); showDie(die2, dice[1]);
-    document.getElementById('diceSum').textContent = dice[0] + dice[1]; document.getElementById('diceDetail').textContent = 'Farbwurf';
-    render();
-  }
-  function chooseColor(color) {
-    const seat = tossWinner();
-    if (state.phase !== 'toss' || !seat || onlineWait()) return;
-    state.log.push(`🎲 Farbwurf: Spieler 1 würfelt ${tossSum('blau')}, Spieler 2 würfelt ${tossSum('rot')}. Spieler ${seat === 'blau' ? 1 : 2} wählt ${SIDE[color].name}.`);
-    state.swap = color !== seat; state.phase = 'setup'; state.turn = 'blau'; state.seat = 'blau';
-    if (net) net.force = true;   // die Farben sofort melden, nicht erst nach der eigenen Aufstellung
-    render(); if (net) renderOnline();
-    if (viewer() && (net || state.ai)) info.textContent = `Du spielst ${SIDE[viewer()].name}. ` + (viewer() === 'blau' ? 'Stell deine Schiffe auf.' : 'Blau stellt zuerst auf.');
-  }
-  let tossHtml = '';
-  function renderToss() {
-    const box = document.getElementById('toss'); box.hidden = state.phase !== 'toss';
-    document.body.classList.toggle('tossing', !box.hidden);
-    if (box.hidden) { tossHtml = ''; return; }
-    const win = tossWinner(), mine = !onlineWait() && !aiActive() && !(net && !net.side);
-    const die = v => `<span class="die">${v ? PIPS[v].map(p => `<span style="grid-area:${Math.ceil(p / 3)}/${(p - 1) % 3 + 1}"></span>`).join('') : ''}</span>`;
-    const row = seat => { const d = state.toss[seat]; return `<div class="tossrow${win === seat ? ' win' : ''}${d ? ' thrown' : ''}" data-key="${seat}${d ? d.join('') : ''}"><b>${tossName(seat)}</b>${die(d && d[0])}${die(d && d[1])}<strong>${d ? d[0] + d[1] : '–'}</strong></div>`; };
-    const html = `<h2>🎲 Wer wählt die Farbe?</h2><p>Beide würfeln. Wer höher würfelt, sucht sich Blau oder Rot aus. Blau beginnt.</p>${row('blau')}${row('rot')}<p class="say" role="status">${tossSay()}.</p>` +
-      `<div class="tossact">${!mine ? '' : win ? '<button id="pickBlau">Blau</button><button id="pickRot">Rot</button>' : '<button id="tossRoll" class="primary">Würfeln</button>'}</div>` +
-      (net || tossSum('blau') || tossSum('rot') ? '' : `<button id="tossAi" class="quiet">🤖 Gegen den Computer: ${state.ai ? 'an' : 'aus'}</button>`);
-    if (html === tossHtml) return;
-    const old = [...box.querySelectorAll('.tossrow')].map(e => e.dataset.key); tossHtml = html; box.innerHTML = html;
-    box.querySelectorAll('.tossrow.thrown').forEach(e => e.classList.toggle('fresh', old.length > 0 && !old.includes(e.dataset.key)));   // nur der neue Wurf rollt
-  }
-  document.getElementById('toss').addEventListener('click', e => {
-    if (locked()) return;
-    if (e.target.id === 'tossRoll') tossRoll();
-    if (e.target.id === 'pickBlau') chooseColor('blau');
-    if (e.target.id === 'pickRot') chooseColor('rot');
-    if (e.target.id === 'tossAi') aiBtn.click();
-  });
-
   // --- Würfel (2 W6) ------------------------------------------------------
   // Echter Zufall aus dem Kryptografie-Generator des Browsers, ohne Verzerrung (Rejection Sampling)
   function d6() {
@@ -2610,7 +2555,6 @@ const MAP = makeMap(boardFor(location.hash));
   // downed: dazu die Kreuzer, die dabei ein Flugzeug abgeschossen haben
   function doRoll(forced, downed) {
     if (busy) return;
-    if (state.phase === 'toss') { tossRoll(); return; }
     const shooting = isShooting();
     if (shooting && !state.target) return;
     busy = true; rollBtn.disabled = true;
@@ -2757,7 +2701,6 @@ const MAP = makeMap(boardFor(location.hash));
     render();
   }
   function aiStep() {
-    if (state.phase === 'toss') { if (tossWinner()) chooseColor(Math.random() < .5 ? 'blau' : 'rot'); else tossRoll(); return; }
     // 1) Aufstellung: zufällig im Heimatgebiet, Schlachtschiffe eher hinten
     if (state.phase === 'setup') {
       const home = (aiSide() === 'blau' ? MAP.homeBlue : MAP.homeRed).filter(c => !islandAt.has(key(...c)));
@@ -2901,9 +2844,9 @@ const MAP = makeMap(boardFor(location.hash));
     }
     return best;
   }
-  // Gewinnszenario (Salo): Listenfeld. Beim Farbwurf und während Blau aufstellt, steht es oben in der Leiste und gilt sofort, danach im Menü für die nächste Partie.
+  // Gewinnszenario (Salo): Listenfeld. Während Blau aufstellt, steht es oben in der Leiste und gilt sofort, danach im Menü für die nächste Partie.
   const scenario = document.getElementById('scenario'), scenarioBox = document.getElementById('scenarioBox');
-  const canSwitch = () => state.phase === 'toss' ? !onlineWait() && !aiActive() : state.phase === 'setup' && state.turn === 'blau' && !(net && (net.old || net.side !== 'blau'));
+  const canSwitch = () => state.phase === 'setup' && state.turn === 'blau' && !(net && (net.old || net.side !== 'blau'));
   // Szenario für „Neues Spiel“: online gilt für beide die letzte Auswahl eines der Spieler, sonst bleibt das laufende
   const nextLand = () => net ? (net.next ? net.next.land : land()) : wantLand();
   function renderScenario() {
@@ -2919,9 +2862,9 @@ const MAP = makeMap(boardFor(location.hash));
     if (net) { net.next = { land: want, at: (net.next ? net.next.at : 0) + 1 }; hello(false); }   // der Mitspieler erfährt die Auswahl
     if (!now) { info.textContent = `Gilt ab „Neues Spiel“: ${want ? 'Insel erobern' : 'Punkte sammeln'}.`; return; }
     if (want === land()) return;
-    const had = state.ships, { ai, rev, stamp, phase, turn, seat, toss, swap, log } = state;
+    const had = state.ships, { ai, rev, stamp, phase, turn, seat, swap, log } = state;
     selected = null; choices = []; showTargets(null); hideLens();
-    state = { ...freshState(COUNT, true, true, true, want), phase, turn, seat, toss, swap, log }; state.ai = ai;
+    state = { ...freshState(COUNT, true, true, true, want), phase, turn, seat, swap, log }; state.ai = ai;
     if (net) { state.rev = rev || 0; state.stamp = stamp; net.force = true; linkKind(); }   // auch wenn der Mitspieler schon da ist
     for (const s of state.ships) { const o = had.find(x => x.id === s.id); if (o && s.type !== 'LS') s.pos = o.pos; }   // schon aufgestellte Schiffe behalten ihren Platz
     render();
@@ -2931,7 +2874,7 @@ const MAP = makeMap(boardFor(location.hash));
   function renderAI() {
     aiBtn.hidden = !!net;
     const home = document.getElementById('tray-' + aiSide()); if (aiBtn.parentNode !== home) home.append(aiBtn);
-    aiBtn.textContent = (state.phase === 'toss' ? '🤖 Gegen den Computer: ' : `🤖 Computer spielt ${SIDE[aiSide()].name}: `) + (state.ai ? 'an' : 'aus');
+    aiBtn.textContent = `🤖 Computer spielt ${SIDE[aiSide()].name}: ` + (state.ai ? 'an' : 'aus');
     aiBtn.classList.toggle('on', !!state.ai);
   }
   aiBtn.addEventListener('click', () => { state.ai = !state.ai; render(); });
@@ -3058,9 +3001,9 @@ const MAP = makeMap(boardFor(location.hash));
     f.ships = cleanShips(x.ships, withLand);
     const ids = f.ships.map(s => s.id);
     const ownIds = (list, side) => [...new Set(Array.isArray(list) ? list : [])].filter(id => f.ships.some(s => s.id === id && s.owner === side));
-    f.phase = one(x.phase, f.p30 ? ['toss', 'setup', 'move', 'over'] : ['setup', 'move', 'over'], 'setup'); f.swap = f.p30 && x.swap === true;
-    for (const o of ['blau', 'rot']) { const d = f.p30 && x.toss && x.toss[o]; f.toss[o] = Array.isArray(d) && d.length === 2 && d.every(v => Number.isInteger(v) && v >= 1 && v <= 6) ? [...d] : null; } f.step = one(x.step, ['move', 'shoot'], 'move');
-    f.turn = one(x.turn, ['blau', 'rot'], 'blau'); f.winner = one(x.winner, ['blau', 'rot'], null);
+    f.phase = one(x.phase, ['setup', 'move', 'over'], 'setup'); f.swap = f.p30 && x.swap === true;   // auch ein Stand mitten im früheren Farbwurf beginnt mit der Aufstellung
+    f.step = one(x.step, ['move', 'shoot'], 'move');
+    f.turn = x.phase === 'toss' ? 'blau' : one(x.turn, ['blau', 'rot'], 'blau'); f.winner = one(x.winner, ['blau', 'rot'], null);
     f.target = one(x.target, ids, null); f.shooterId = one(x.shooterId, ids, null);
     f.moveNo = Math.max(0, Math.floor(Number(x.moveNo) || 0));
     const int = (v, max) => Math.max(0, Math.min(max, Math.floor(Number(v) || 0)));
@@ -3204,12 +3147,11 @@ const MAP = makeMap(boardFor(location.hash));
       const kept = net.links.some(l => l.keeps && l.settled && !newer(state, l.known));
       const text = !up ? 'Verbindung wird aufgebaut …' : !synced ? 'Zug wird übertragen …'
         : peer ? 'Mitspieler ist online.' : 'Mitspieler ist gerade nicht da. ' + (kept ? 'Der Spielstand liegt bereit.' : 'Der Spielstand kommt an, sobald ihr beide gleichzeitig online seid.');
-      const toss = state.phase === 'toss';
-      chip = [!up || !synced ? 'wait' : peer ? 'on' : '', (toss ? 'Farbwurf' : SIDE[net.side].name) + ' · ' + (!up ? 'verbindet …' : !synced ? 'überträgt …' : peer ? 'Mitspieler da' : 'Mitspieler nicht da')];
-      html = `<span class="dot ${!up || !synced ? 'wait' : peer ? 'on' : ''}"></span><b>Online-Spiel:</b> ${toss ? 'Die Farben werden ausgewürfelt.' : `Du spielst ${SIDE[net.side].name}.`} ${text}` +
+      chip = [!up || !synced ? 'wait' : peer ? 'on' : '', SIDE[net.side].name + ' · ' + (!up ? 'verbindet …' : !synced ? 'überträgt …' : peer ? 'Mitspieler da' : 'Mitspieler nicht da')];
+      html = `<span class="dot ${!up || !synced ? 'wait' : peer ? 'on' : ''}"></span><b>Online-Spiel:</b> Du spielst ${SIDE[net.side].name}. ${text}` +
         (net.seat === 'blau' && !peer ? `<div class="row"><input id="link" readonly aria-label="Einladungslink" value="${esc(inviteLink(net.hash))}">
           <button id="copyLink" class="primary">Link kopieren</button>${navigator.share ? '<button id="shareLink">Teilen …</button>' : ''}</div>
-          <div class="small">Schick diesen Link deinem Mitspieler, zum Beispiel per Signal. ${toss ? 'Du kannst schon würfeln.' : net.side === 'blau' ? 'Du kannst deine Schiffe schon aufstellen.' : ''} Über denselben Link geht es auch später weiter.</div>` : '') +
+          <div class="small">Schick diesen Link deinem Mitspieler, zum Beispiel per Signal. ${net.side === 'blau' ? 'Du kannst deine Schiffe schon aufstellen.' : ''} Über denselben Link geht es auch später weiter.</div>` : '') +
         (net.old ? '<div class="small">Diese Partie läuft noch nach den früheren Regeln' + (net.eco ? '' : ', ohne Schätze und Schiffbau') + ' (' + net.zr + ' Zerstörer je Spieler). <button id="newOnline">Neue Online-Partie mit den neuen Regeln</button></div>' : '') +
         `<div class="row"><button id="leaveOnline">Zurück zum Spiel an einem Gerät</button></div>`;
     } else if (store.get(LAST)) {
@@ -3220,13 +3162,36 @@ const MAP = makeMap(boardFor(location.hash));
     document.getElementById('reset').hidden = !!net && !!net.old;
     onlineBox.hidden = !html;
     // unter der Leiste nur bei Einladung und offenem Einladungslink, sonst im Menü
-    const urgent = !!net && (!net.side || (net.seat === 'blau' && (state.phase === 'setup' || state.phase === 'toss') && !peerOnline()));
+    const urgent = !!net && (!net.side || (net.seat === 'blau' && state.phase === 'setup' && !peerOnline()));
     const spot = document.getElementById(urgent ? 'onlineSpot' : 'menu'), nc = document.getElementById('netChip');
     if (onlineBox.parentNode !== spot) spot.prepend(onlineBox);
     nc.hidden = !chip;
     if (chip) { nc.firstChild.className = 'dot ' + chip[0]; nc.lastChild.textContent = chip[1]; nc.title = chip[1]; nc.setAttribute('aria-label', 'Online-Spiel: ' + chip[1]); }
     if (html !== boxHtml) { boxHtml = html; onlineBox.innerHTML = html; }
+    if (inviteBox.open && (!net || peerOnline())) inviteBox.close();   // der Mitspieler ist da
   }
+  // Salo 28.12.2026: Beim Start eines Online-Spiels steht der Einladungslink gleich in einem Fenster, zum Kopieren
+  const inviteBox = document.getElementById('invite'), inviteUrl = document.getElementById('inviteUrl');
+  let justStarted = false;
+  function showInvite() {
+    if (!inviteBox.showModal) return;   // sehr alte Browser: Der Link steht auch über der Karte
+    inviteUrl.value = inviteLink(net.hash); document.getElementById('inviteShare').hidden = !navigator.share;
+    openPanel(null); hideLens(); inviteBox.showModal();
+  }
+  async function copyFrom(inp, btn) {
+    let ok = true;
+    try { await navigator.clipboard.writeText(inp.value); }
+    catch { inp.focus(); inp.select(); ok = document.execCommand('copy'); }
+    btn.textContent = ok ? 'Kopiert ✓' : 'Bitte von Hand kopieren';
+    setTimeout(() => { btn.textContent = 'Link kopieren'; }, 2500);
+  }
+  const shareInvite = () => navigator.share({ title: 'Seeschlacht', text: 'Spielst du mit? Seeschlacht zu zweit:', url: inviteLink(net.hash) }).catch(() => {});
+  inviteBox.addEventListener('click', e => {
+    if (e.target === inviteUrl) inviteUrl.select();
+    if (e.target.id === 'inviteCopy') copyFrom(inviteUrl, e.target);
+    if (e.target.id === 'inviteShare') shareInvite();
+    if (e.target.id === 'inviteClose') inviteBox.close();
+  });
   onlineBox.addEventListener('click', async e => {
     const id = e.target.id;
     if (id === 'joinRot') join('rot');
@@ -3235,14 +3200,8 @@ const MAP = makeMap(boardFor(location.hash));
     if (id === 'newOnline') { location.hash = 'neu'; }
     if (id === 'leaveOnline') { location.hash = ''; }
     if (id === 'resumeOnline') { { const l = store.get(LAST); location.hash = l.includes('=') ? l : 'spiel=' + l; } }
-    if (id === 'shareLink') navigator.share({ title: 'Seeschlacht', text: 'Spielst du mit? Seeschlacht zu zweit:', url: inviteLink(net.hash) }).catch(() => {});
-    if (id === 'copyLink') {
-      const inp = document.getElementById('link'); let ok = true;
-      try { await navigator.clipboard.writeText(inp.value); }
-      catch { inp.select(); ok = document.execCommand('copy'); }
-      e.target.textContent = ok ? 'Kopiert ✓' : 'Bitte von Hand kopieren';
-      setTimeout(() => { e.target.textContent = 'Link kopieren'; }, 2500);
-    }
+    if (id === 'shareLink') shareInvite();
+    if (id === 'copyLink') copyFrom(document.getElementById('link'), e.target);
   });
   document.getElementById('onlineStart').addEventListener('click', () => {
     if (!onSite) { window.open(SITE + '#neu', '_blank', 'noopener'); return; }
@@ -3311,7 +3270,7 @@ const MAP = makeMap(boardFor(location.hash));
     if (m && net && net.id === m[2]) return;
     if (boardFor(location.hash) !== N) { location.reload(); return; }   // anderes Spielfeld
     if (location.hash === '#neu') {
-      const id = randomId(18);
+      const id = randomId(18); justStarted = true;
       store.set('seeschlacht-online-' + id + '-seite', 'blau');
       location.replace('#' + newKind() + '=' + id); return;
     }
@@ -3319,7 +3278,7 @@ const MAP = makeMap(boardFor(location.hash));
     const had = !!net;
     closeGame();
     selected = null; choices = []; showTargets(null);
-    if (m) { openGame(m[1], m[2]); return; }
+    if (m) { openGame(m[1], m[2]); if (justStarted) { justStarted = false; showInvite(); } return; }
     if (had) {
       STORE = LOCAL_STORE;
       loadLocal();
