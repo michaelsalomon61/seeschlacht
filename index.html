@@ -377,7 +377,7 @@
           </ul>
         </div>
         <h3>Computergegner</h3>
-        <p>Der Regler 🤖 oben (auf dem Handy im Menü) stellt die Stärke ein: Anfänger, Leicht, Mittel, Schwer oder Admiral. Er gilt sofort und nur, wenn der Computer mitspielt. Gewürfelt wird auf jeder Stufe gleich.</p>
+        <p>Der Regler 🤖 oben (auf dem Handy im Menü) stellt die Stärke ein: Anfänger, Leicht, Mittel, Schwer oder Admiral. Er gilt sofort und nur, wenn der Computer mitspielt. Ab Mittel plant er mit der ganzen Flotte: Er sammelt seine Schiffe, rückt gemeinsam vor und greift an, wenn es sich für ihn lohnt. Gewürfelt wird auf jeder Stufe gleich.</p>
       </div>
   </div>
   <div id="toast" role="status"></div>
@@ -2715,7 +2715,7 @@ const MAP = makeMap(boardFor(location.hash));
   const actor = () => state.step === 'return' ? OTHER[state.turn] : state.turn;
   const aiActive = () => !!state.ai && !net && state.phase !== 'over' && actor() === aiSide();
   let aiTimer = null;
-  // Stärke (Salo 31.12.2026), Regler oben: 1 Anfänger bis 5 Admiral. 3 ist die Spielweise, die der Computer vorher hatte.
+  // Stärke (Salo 31.12.2026), Regler oben: 1 Anfänger bis 5 Admiral. 1 und 2 denken Schiff für Schiff, ab 3 plant der Computer mit der ganzen Flotte.
   // Gewürfelt wird auf jeder Stufe gleich ehrlich, der Computer kennt auch auf Stufe 5 keine verborgenen U-Boote.
   const LEVELS = ['', 'Anfänger', 'Leicht', 'Mittel', 'Schwer', 'Admiral'], LEVEL_STORE = 'seeschlacht-staerke', levelBar = document.getElementById('level');
   const aiLevel = () => Number(levelBar.value) || 3;
@@ -2733,17 +2733,7 @@ const MAP = makeMap(boardFor(location.hash));
     }
     return sum / 36 * worth(t);
   }
-  // Wert eines Feldes für die Stufen 4 und 5: was das Schiff dort anrichtet, gegen das, was der Gegner im nächsten Zug zurückgeben kann
-  const STOP1 = .5, STOP2 = .04, CARE4 = 1, CARE5 = 2, NEAR = 1;
-  function outlook(s, cell, foes, care) {
-    const mates = shipsAt(...cell).filter(o => o !== s && o.owner === s.owner && o.type === s.type && !hasShot(o)).length;
-    let gain = 0;
-    if (!hasShot(s)) for (const f of foes) if (cheb(f.pos, cell) <= fireReach(s, f)) {
-      const full = expect(s, f, s.type === 'FT' ? 1 : Math.min(4, mates + 1)); gain = Math.max(gain, mates && s.type !== 'FT' ? full - expect(s, f, Math.min(4, mates)) * .8 : full);
-    }
-    const risks = foes.map(f => { const q = fireReach(f, s), d = cheb(f.pos, cell); return q < 0 || d > q + topSpeed(f) ? 0 : expect(f, s, multOf(f)) * (d <= q ? 1 : .7); }).sort((a, b) => b - a);
-    return gain * 4 - care * ((risks[0] || 0) + (risks[1] || 0) * .5);
-  }
+  const STOP1 = .15;
   const locked = () => aiActive() || onlineWait() || passWait();
   function maybeAI() {
     if (aiTimer || !aiActive() || busy || dragging) return;
@@ -2850,31 +2840,22 @@ const MAP = makeMap(boardFor(location.hash));
   // Punkteregeln: je Aufruf eine Handlung (ein Schuss oder ein Schiff), bis nichts Sinnvolles mehr übrig ist, dann Zug beenden
   function aiTurn30() {
     if (state.step === 'shoot') { state.step = 'move'; state.target = null; }
-    const LV = aiLevel(), smart = LV >= 4, most = LV === 1 ? 1 : LV === 2 ? 2 : MOVES;   // schwache Stufen fahren mit weniger Schiffen
-    if (LV < 3 && state.shots.length + state.moved.length && Math.random() < (LV === 1 ? STOP1 : STOP2)) { endTurn(); render(); return; }   // schwache Stufen hören oft zu früh auf
+    if (quietAt !== state.moveNo) { quietAt = state.moveNo; const k = state.ships.filter(s => s.pos).map(s => s.id + (s.troop ? '+' : '')).join(); quiet = k === quietKey ? quiet + 1 : 0; quietKey = k; }
+    const LV = aiLevel(), most = LV === 1 ? 2 : MOVES;   // Anfänger fahren mit weniger Schiffen
+    if (LV === 1 && state.shots.length + state.moved.length && Math.random() < STOP1) { endTurn(); render(); return; }   // und hören manchmal zu früh auf
     if (!state.moved.length) aiShips().filter(s => s.type === 'UB' && !s.damage).forEach(s => {   // fern vom Gegner aufgetaucht und schnell
       s.surfaced = !foeShips().some(f => cheb(f.pos, s.pos) <= 5);
     });
     if (land()) {   // Landungsschiffe zuerst, das übrige Guthaben in Kriegsschiffe
       while (state.troops[aiSide()] > 0 && aiShips().filter(s => s.type === 'LS').length < 3 && buildShip('LS'));
       if (!state.troops[aiSide()] || aiShips().filter(s => s.type === 'LS').length >= 3) while (buildShip('KR'));
-    } else for (const type of LV === 1 ? [] : LV === 2 ? ['ZR'] : ['SS', 'KR', 'ZR']) while (buildShip(type));
+    } else for (const type of LV === 1 ? ['ZR'] : ['SS', 'KR', 'ZR']) while (buildShip(type));
     const ts = shotTargets(), foes = foeShips();
+    if (LV >= 3) return aiPlan(LV);
     const killable = ts.filter(t => (t.damage || 0) + damageFor(t, 7).add >= 100);
-    if (smart && ts.length) return aiFire(ts.map(t => { const g = pickShooter(t); return [t, expect(g, t, multOf(g))]; }).sort((a, b) => b[1] - a[1])[0][0]);   // erst feuern, dann das Schiff in Sicherheit fahren
-    if (killable.length && LV > 1) return aiFire(bestTarget(killable));
+    if (killable.length) return aiFire(bestTarget(killable));
     const fit = state.moved.length >= most ? [] : aiShips().filter(mayGo);
-    if (land()) for (const s of fit.filter(s => s.type === 'LS')) {   // mit Truppen zur Insel, leer zurück in den Hafen
-      if (!s.troop && (inHarbor(s) || !state.troops[aiSide()])) continue;
-      const way = cell => s.troop ? islandDist(cell) : harborDist(aiSide(), cell);
-      const danger = cell => foes.filter(f => cheb(f.pos, cell) <= fireReach(f, s)).length;
-      const m = bestMove(s, cell => -way(cell) - .12 * danger(cell) + Math.random() * .05);
-      if (!m || way(m.cell) >= way(s.pos)) continue;
-      // erst Kriegsschiffe an die Insel, sonst fährt der Kahn allein ins Feuer; das Absetzen selbst geht immer vor
-      const lands = s.troop && way(m.cell) === 0, guards = aiShips().filter(o => FIRE_RANGE[o.type] > 0 && !(o.damage >= 40) && islandDist(o.pos) <= 2).length;
-      const alarm = foes.some(f => f.troop && islandDist(f.pos) <= 4);
-      if (lands || state.moved.length >= 2 || (guards >= 5 && !alarm)) return aiMove(s, m.cell);
-    }
+    if (land() && aiLanding(foes, fit)) return;
     const boats = land() ? foes.filter(f => f.troop) : [];
     // Schatz oder schweren Schaden in den Hafen bringen
     const home = s => harborDist(aiSide(), s.pos);
@@ -2895,16 +2876,113 @@ const MAP = makeMap(boardFor(location.hash));
         const d = Math.min(20, ...foes.map(f => cheb(f.pos, cell)));
         const adj = foes.filter(f => cheb(f.pos, cell) <= fireReach(s, f));
         const same = shipsAt(...cell).filter(o => o.owner === s.owner && o.type === s.type && o !== s).length;
-        if (smart) return outlook(s, cell, foes, LV === 5 ? CARE5 : CARE4) - NEAR * d + same * .5 + (s === fetcher ? 25 - 1.5 * toChest(cell) : 0) + landing(cell, adj);
         return (adj.length ? 10 + Math.max(...adj.map(f => f.damage || 0)) / 10 - adj.length + same * 3 : -d + same * .8)
           - .05 * harborDist(OTHER[aiSide()], cell) + (s === fetcher ? 25 - 1.5 * toChest(cell) : 0)
           + landing(cell, adj);
       };
-      const m = bestMove(s, cell => value(cell) + Math.random() * (LV === 1 ? 14 : LV === 2 ? 3 : LV === 4 ? 2.5 : .3)), gain = m ? m.score - value(s.pos) : 0;
+      const m = bestMove(s, cell => value(cell) + Math.random() * (LV === 1 ? 4 : .3)), gain = m ? m.score - value(s.pos) : 0;
       if (gain > .4 && (!best || gain > best.gain)) best = { ship: s, cell: m.cell, gain };
     }
     if (best) return aiMove(best.ship, best.cell);
-    if (ts.length) return aiFire(LV < 3 ? ts[Math.floor(Math.random() * ts.length)] : bestTarget(ts));   // schwache Stufen zielen nicht
+    if (ts.length) return aiFire(LV === 1 ? ts[Math.floor(Math.random() * ts.length)] : bestTarget(ts));   // Anfänger zielen nicht
+    endTurn(); render();
+  }
+  // Landungsschiffe; meldet, ob eines gefahren ist
+  function aiLanding(foes, fit) {
+    for (const s of fit.filter(s => s.type === 'LS')) {   // mit Truppen zur Insel, leer zurück in den Hafen
+      if (!s.troop && (inHarbor(s) || !state.troops[aiSide()])) continue;
+      const way = cell => s.troop ? islandDist(cell) : harborDist(aiSide(), cell);
+      const danger = cell => foes.filter(f => cheb(f.pos, cell) <= fireReach(f, s)).length;
+      const m = bestMove(s, cell => -way(cell) - .12 * danger(cell) + Math.random() * .05);
+      if (!m || way(m.cell) >= way(s.pos)) continue;
+      // erst Kriegsschiffe an die Insel, sonst fährt der Kahn allein ins Feuer; das Absetzen selbst geht immer vor
+      const lands = s.troop && way(m.cell) === 0, guards = aiShips().filter(o => FIRE_RANGE[o.type] > 0 && !(o.damage >= 40) && islandDist(o.pos) <= 2).length;
+      const alarm = foes.some(f => f.troop && islandDist(f.pos) <= 4);
+      if (lands || state.moved.length >= 2 || (guards >= 5 && !alarm)) { aiMove(s, m.cell); return true; }
+    }
+    return false;
+  }
+  // --- Flottenplanung für die Stufen 3 bis 5 (Salo 31.12.2026: „eine richtige Strategie“ statt einzeln ganze Verbände anzugreifen) ---
+  // Vor jeder Handlung wird die ganze Aufstellung nach bis zu drei Fahrten bewertet: was die Flotte gemeinsam trifft, gegen das, was der
+  // Gegner danach mit seinen besten drei Fahrten zurückgeben kann. Schiffe sammeln sich so knapp außerhalb seiner Reichweite und schlagen gemeinsam zu.
+  const BRAIN = { 3: { wide: 1, risk: .45, blur: 1.8 }, 4: { wide: 2, risk: .7, blur: .4 }, 5: { wide: 4, risk: .8, blur: 0 } };
+  const PLAN = { step: .07, hold: .035, group: .12, isle: .16, mass: .1 };
+  const SUMS = [1, 2, 3, 4, 5, 6, 5, 4, 3, 2, 1].map((n, i) => [i + 2, n / 36]);
+  let quiet = 0, quietAt = -1, quietKey = '';   // Runden ohne Versenkung oder Landung: der Computer wird allmählich mutiger, damit niemand ewig wartet
+  function planner(foes, brain) {
+    const me = aiSide(), pull = new Map();
+    const own = state.ships.filter(s => s.owner === me && s.pos && s.type !== 'TR'), at = own.map(s => s.pos);
+    const cellNo = p => p[0] * N + p[1], gun = own.map(s => FIRE_RANGE[s.type] >= 0), shot = own.map(hasShot);
+    const reach = foes.map(f => { const a = FIRE_RANGE[f.type] < 0 ? [] : [f.pos, ...reachable(f.pos, topSpeed(f))], m = new Uint8Array(N * N).fill(99);
+      for (let k = 0; k < N * N; k++) for (const p of a) { const d = Math.max(Math.abs(p[0] - (k / N | 0)), Math.abs(p[1] - k % N)); if (d < m[k]) m[k] = d; } return m; });
+    const price = own.map(worth), foePrice = foes.map(worth);
+    // Trefferwahrscheinlichkeiten: [Wert des Schusses, Chance zu versenken, mittlerer Schaden]
+    const punch = (s, t, n, left) => { const k = s.type === 'FT' ? 0 : powerOf(s) * n * bonusOn(s, t) / HP[t.type], lost = lostOf(s); let kill = 0, dmg = 0;
+      for (const [sum, w] of SUMS) { const q = s.type === 'FT' ? airDamage(sum - lost) / 100 : sum <= MISS_TO ? 0 : sum * k; if (q >= left - 1e-9) { kill += w; dmg += w * left; } else dmg += w * q; }
+      return [kill + (dmg - kill * left) * .6, kill, dmg]; };
+    const foeGroups = []; foes.forEach((f, i) => { if (FIRE_RANGE[f.type] < 0) return; const g = f.type !== 'FT' && foeGroups.find(g => g.s.type === f.type && cellNo(g.s.pos) === cellNo(f.pos)); if (g) g.n++; else foeGroups.push({ s: f, i, n: 1 }); });
+    const fr = own.map((_, j) => foeGroups.map(g => fireReach(g.s, own[j]))), or = own.map(s => foes.map(f => fireReach(s, f)));
+    const home = own.map(s => s.cargo || s.damage >= 40 || lostOf(s) >= 2);
+    const chests = eco() && !own.some(s => s.cargo) ? MAP.treasures.map((_, i) => i).filter(treasureAt) : [], toChest = c => Math.min(...chests.map(i => treasureDist(i, c)));
+    const fetcher = chests.length ? own.map((s, i) => [s, i]).filter(([s, i]) => gun[i] && topSpeed(s) > 2 && !home[i]).sort((a, b) => toChest(a[0].pos) - toChest(b[0].pos))[0]?.[1] : -1;
+    const boats = foes.filter(f => f.troop);
+    const lead = (state.score?.[me] || 0) - (state.score?.[OTHER[me]] || 0);
+    const care = brain.risk * Math.max(.35, 1 - .04 * Math.max(0, quiet - 8)) * (!land() && lead > 6 ? 1.15 : 1);
+    // Lage eines Schiffs unabhängig von den anderen: vorrücken, heimfahren, Schatz, Insel
+    const place = (i, p) => { const k = i * N * N + cellNo(p); if (pull.has(k)) return pull.get(k); const s = own[i]; let v = 0;
+      if (gun[i]) {
+        if (home[i]) v = -(s.cargo ? 1.2 : .3) * harborDist(me, p);
+        else { const d = Math.min(20, ...foes.map(f => cheb(f.pos, p))); v = -PLAN.step * d - PLAN.hold * d * (s.type === 'SS' || s.type === 'FT' ? 0 : 1);
+          if (s.damage > 0 && inHarbor({ ...s, pos: p })) v += .5;
+          if (i === fetcher) v += 3 - .25 * toChest(p);
+          if (land()) { v -= PLAN.isle * Math.max(0, islandDist(p) - 1); if (boats.length) v -= .12 * Math.min(8, ...boats.map(f => Math.max(0, cheb(f.pos, p) - FIRE_RANGE[s.type]))); } } }
+      pull.set(k, v); return v; };
+    const groupsOf = pos => { const m = new Map(); own.forEach((s, i) => { if (!gun[i] || shot[i]) return;
+      const go = p => or[i].some((q, j) => q >= 0 && cheb(foes[j].pos, p) <= q), p = go(pos[i]) ? pos[i] : at[i] !== pos[i] && go(at[i]) ? at[i] : null; if (!p) return;
+      const k = s.type === 'FT' ? 'F' + i : s.type + cellNo(p), g = m.get(k); if (g) { g.n = Math.min(4, g.n + 1); if (powerOf(s) > powerOf(own[g.i])) g.i = i; } else m.set(k, { i, n: 1, p }); }); return [...m.values()]; };
+    function score(pos) {
+      let v = 0; const left = foes.map(f => 1 - (f.damage || 0) / 100), alive = foes.map(() => 1);
+      // 1. eigene Salve, stärkste Gruppe zuerst, jede auf das Ziel mit dem größten Ertrag
+      for (const g of groupsOf(pos).sort((a, b) => powerOf(own[b.i]) * b.n - powerOf(own[a.i]) * a.n)) { let best = 0, bj = -1, bp;
+        foes.forEach((f, j) => { if (or[g.i][j] < 0 || cheb(f.pos, g.p) > or[g.i][j]) return; const p = punch(own[g.i], f, g.n, left[j]), e = p[0] * alive[j] * foePrice[j]; if (e > best) { best = e; bj = j; bp = p; } });
+        if (bj >= 0) { v += best; alive[bj] *= 1 - bp[1]; left[bj] = Math.max(.05, left[bj] - bp[2] * .8); } }
+      // 2. Antwort des Gegners: wer schon in Reichweite steht, feuert ohnehin, dazu die besten drei Fahrten
+      const mine = own.map(s => 1 - (s.damage || 0) / 100), live = own.map(() => 1), nos = pos.map(cellNo); let loss = 0, moves = MOVES; const later = [];
+      const hit = (g, gi, far) => { let best = 0, bj = -1, bp; own.forEach((s, j) => { const q = fr[j][gi]; if (q < 0 || (far ? reach[g.i][nos[j]] > q : cheb(g.s.pos, pos[j]) > q)) return;
+        const p = punch(g.s, s, far ? Math.min(g.n, moves) : g.n, mine[j]), e = p[0] * live[j] * price[j]; if (e > best) { best = e; bj = j; bp = p; } }); return [best, bj, bp]; };
+      const take = ([e, j, p], a) => { loss += e * a; live[j] *= 1 - p[1] * a; mine[j] = Math.max(.05, mine[j] - p[2] * .8 * a); };
+      foeGroups.forEach((g, gi) => { const h = hit(g, gi, false); if (h[1] >= 0) take(h, alive[g.i]); else later.push([g, gi]); });
+      while (moves > 0 && later.length) { let b = null, bi = 0; later.forEach(([g, gi], k) => { const h = hit(g, gi, true), n = Math.min(g.n, moves); if (h[1] >= 0 && (!b || h[0] / n > b.per)) { b = { h, per: h[0] / n, n, a: alive[g.i] }; bi = k; } }); if (!b) break; take(b.h, b.a); moves -= b.n; later.splice(bi, 1); }
+      v -= care * loss;
+      // 3. Ordnung: vorrücken, aber beieinander bleiben und gleiche Schiffe zusammenlegen
+      own.forEach((s, i) => { if (!gun[i]) return; v += place(i, pos[i]); if (home[i]) return; let same = 0, mates = 0;
+        own.forEach((o, j) => { if (j === i || !gun[j] || home[j]) return; if (nos[j] === nos[i] && o.type === s.type) same++; if (cheb(pos[j], pos[i]) <= 2) mates++; }); v += PLAN.group * Math.min(3, same) + PLAN.mass * Math.min(4, mates); });
+      return v;
+    }
+    // Suche: einzelne Fahrten und gemeinsame Fahrten gleicher Schiffe, die besten Ansätze weiter ausbauen
+    const roads = own.map(s => gun[own.indexOf(s)] && mayGo(s) ? reachable(s.pos, rangeOf(s)).filter(c => !whyNot(s, c)).map(([r, c]) => [r, c]) : []);
+    const base = { pos: at, moves: [], v: score(at) }; let best = base, front = [base]; const total = MOVES - state.moved.length;
+    for (let depth = 0; depth < total; depth++) {
+      const next = [];
+      for (const b of front) { const used = new Set(b.moves.map(m => m[0])), full = {}; b.pos.forEach(p => { const k = cellNo(p); full[k] = (full[k] || 0) + 1; });
+        const seen = new Set();
+        own.forEach((s, i) => { if (used.has(i) || !roads[i].length) return; const tag = s.type + cellNo(s.pos) + '|' + (s.damage || 0) + '|' + (s.kills || 0) + shot[i] + (i === fetcher) + !!s.cargo; if (seen.has(tag)) return; seen.add(tag);
+          const twins = own.map((o, j) => j).filter(j => j !== i && !used.has(j) && roads[j].length && own[j].type === s.type && cellNo(own[j].pos) === cellNo(s.pos) && shot[j] === shot[i] && !home[j]);
+          for (const c of roads[i]) for (let n = 1; n <= 1 + (brain.wide > 1 ? twins.length : 0) && b.moves.length + n <= total; n++) { if ((full[cellNo(c)] || 0) + n > MAX_PER_CELL) break; const pos = b.pos.slice(), add = [i, ...twins.slice(0, n - 1)]; add.forEach(j => { pos[j] = c; });
+            next.push({ pos, moves: [...b.moves, ...add.map(j => [j, c])], v: score(pos) + (brain.blur ? (Math.random() - .5) * brain.blur : 0) }); } }); }
+      if (!next.length) break; next.sort((a, b) => b.v - a.v); front = next.slice(0, brain.wide); if (front[0].v > best.v + .03) best = front[0];
+    }
+    return { moves: best.moves.map(([i, c]) => ({ ship: own[i], cell: c })), gain: best.v - base.v };
+  }
+  function aiPlan(LV) {
+    const foes = foeShips(), ts = shotTargets(), plan = planner(foes, BRAIN[LV]);
+    const inReach = (s, p) => foes.some(f => { const q = fireReach(s, f); return q >= 0 && cheb(f.pos, p) <= q; });
+    const value = (s, p) => { const n = s.type === 'FT' ? 1 : Math.min(4, 1 + aiShips().filter(o => o !== s && o.type === s.type && !hasShot(o) && cheb(o.pos, p) === 0).length); return Math.max(0, ...foes.filter(f => { const q = fireReach(s, f); return q >= 0 && cheb(f.pos, p) <= q; }).map(f => expect(s, f, n))); };
+    const strike = plan.moves.filter(m => !hasShot(m.ship) && inReach(m.ship, m.cell) && value(m.ship, m.cell) > value(m.ship, m.ship.pos) * 1.05);   // fährt in Schussposition
+    if (strike.length) return aiMove(strike[0].ship, strike[0].cell);
+    if (ts.length) return aiFire(ts.map(t => { const g = pickShooter(t); return [t, expect(g, t, multOf(g))]; }).sort((a, b) => b[1] - a[1])[0][0]);
+    if (land() && aiLanding(foes, aiShips().filter(mayGo))) return;
+    if (plan.moves.length) return aiMove(plan.moves[0].ship, plan.moves[0].cell);
     endTurn(); render();
   }
   function bestMove(ship, scoreFn) {
