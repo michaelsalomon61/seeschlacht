@@ -21,7 +21,6 @@
   p.sub { margin: 0 0 14px; color: #4c5b6b; font-size: 14px; }
   #info { color: #536476; font-size: 12.5px; flex: 1 1 0; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   #board { width: 100%; height: auto; display: block; margin: 0 auto; touch-action: none; }
-  .wave { opacity: 0; animation: wave 8s linear infinite; } @keyframes wave { 0% { opacity: 0; transform: translateX(-7px) } 30%, 60% { opacity: .8 } 92%, 100% { opacity: 0; transform: translateX(9px) } }
   .table { display: grid; grid-template-columns: 150px minmax(0, 1fr) 150px; gap: 14px; align-items: start; }
   .tray { background: #ffffff; border: 1px solid #d5e0ea; border-radius: 18px; padding: 12px 8px; box-shadow: 0 4px 18px rgba(28,60,100,.09); }
   .tray h2 { font-size: 15px; margin: 0 0 2px; text-align: center; }
@@ -191,7 +190,7 @@
   @keyframes shake { 25% { transform: translateX(-3px) rotate(-3deg) } 75% { transform: translateX(3px) rotate(3deg) } }
   .pop { animation: pop 1.1s ease-out forwards; }
   @keyframes pop { 0% { opacity: 0; transform: translateY(6px) } 15% { opacity: 1; transform: none } 80% { opacity: 1 } 100% { opacity: 0; transform: translateY(-8px) } }
-  .calm .wave { animation: none; opacity: .6; } .calm .ping, .calm .flame, .calm .smoke, .calm .dice-btn.ready, .calm .token .disc { animation: none; } .calm .ping { opacity: .6; } .calm .sink, .calm .bubble, .calm .flash, .calm .splash, .calm .shake { animation-duration: .01s !important; }
+  .calm .ping, .calm .flame, .calm .smoke, .calm .dice-btn.ready, .calm .token .disc { animation: none; } .calm .ping { opacity: .6; } .calm .sink, .calm .bubble, .calm .flash, .calm .splash, .calm .shake { animation-duration: .01s !important; }
   #toast { position: fixed; z-index: 30; left: 50%; bottom: 26px; transform: translateX(-50%); max-width: calc(100vw - 32px); padding: 10px 16px; border-radius: 999px; background: #22364f; color: #fff; font-size: 14px; font-weight: 600; box-shadow: 0 6px 20px rgba(0,0,0,.35); pointer-events: none; opacity: 0; transition: opacity .2s; } #toast.on { opacity: 1; }
   .online { background: #ffffff; border: 1px solid #d5e0ea; border-radius: 10px; padding: 10px 14px; margin: 0 0 12px; font-size: 14px; line-height: 1.45; }
   .online[hidden] { display: none; }
@@ -319,7 +318,8 @@
           <ul class="cv2">
             <li>Er hat nur 6 U-Boote und 4 Kreuzer und kann auch nur diese beiden Schiffe bauen.</li>
             <li>Seine Schiffe liegen von Beginn an rund um die Mittelinsel. Er stellt nicht selbst auf.</li>
-            <li>Jeder Schuss eines seiner U-Boote oder Kreuzer versenkt das Ziel mit 90 % Wahrscheinlichkeit sofort, sonst geht er daneben. Jedes Schiff feuert dabei einzeln.</li>
+            <li>Jeder Schuss eines seiner U-Boote oder Kreuzer versenkt das Ziel mit 90 % Wahrscheinlichkeit sofort, sonst geht er daneben.</li>
+            <li>Dafür darf er pro Zug nur einen einzigen Schuss abgeben, egal wie viele seiner Schiffe in Schussweite sind.</li>
             <li>Der Geleitzug hat die volle normale Flotte und schießt nach den üblichen Regeln. Nur seine Zerstörer finden getauchte U-Boote.</li>
           </ul>
           <p class="cv1"><b>Geleitzug: Eine Seite bringt 8 Frachter durch, die andere jagt sie.</b> Die Seite mit den Frachtern gewinnt, sobald 3 Frachter im Zielhafen sind. Die andere gewinnt, sobald sie 6 der 8 Frachter (75 %) versenkt hat, oder wenn nach 25 Runden noch keine 3 am Ziel sind. Wer keine Schiffe mehr hat und keines bauen kann, verliert ebenfalls. Die 35 Punkte zählen in diesem Szenario nicht.</p>
@@ -1016,7 +1016,6 @@ const MAP = makeMap(boardFor(location.hash));
     el('line', { x1: X(i), y1: Y(0), x2: X(i), y2: Y(N) }, grid);
     el('line', { x1: X(0), y1: Y(i), x2: X(N), y2: Y(i) }, grid);
   }
-  const waveLayer = el('g', { id: 'waves', 'pointer-events': 'none' });   // wird gefüllt, sobald die Inseln bekannt sind
 
   // --- Heimatgebiete: nur die Grenze zum offenen Meer zeichnen ---------------
   function borderPath(cells) {
@@ -1053,19 +1052,6 @@ const MAP = makeMap(boardFor(location.hash));
     el('text', { x: tx, y: ty + (mir ? 3 : 2), 'text-anchor': 'middle', 'font-size': 8.5, 'font-weight': 700, fill: mir ? '#b3261a' : '#1c4fd0', stroke: '#fff',
       'stroke-width': 2, 'paint-order': 'stroke', 'font-family': 'system-ui, sans-serif' }, g).textContent = 'Einfahrt';
   }
-  // --- Wellen (Salo): hier und da kleine Schaumkronen, reine Zierde ---
-  {
-    let seed = 42; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;   // bei jedem Laden gleich
-    const land = new Set([...MAP.islands.flatMap(i => i.cells), ...Object.values(MAP.harbors).flat(), ...Object.values(MAP.gates)].map(String)), sea = [];
-    for (let i = 0; i < N * N; i++) if (!land.has([Math.floor(i / N), i % N].join())) sea.push([Math.floor(i / N), i % N]);
-    for (let i = 0; i < 26; i++) {
-      const [r, c] = sea.splice(Math.floor(rnd() * sea.length), 1)[0], w = 9 + rnd() * 5, x = X(c) + 6 + rnd() * 8, y = Y(r) + 12 + rnd() * 26;
-      const g = el('g', { class: 'wave', style: `animation-duration:${(6 + rnd() * 5).toFixed(1)}s;animation-delay:-${(rnd() * 11).toFixed(1)}s` }, waveLayer);
-      const crest = (x, y, w) => { const h = w * .3, f = n => n.toFixed(1); return `M${f(x)} ${f(y)}q${f(w / 4)} ${f(-h)} ${f(w / 2)} 0t${f(w / 2)} 0t${f(w / 2)} 0t${f(w / 2)} 0`; };   // sanfte Wellenlinie
-      el('path', { d: crest(x, y + 1.6, w) + (i % 3 ? crest(x + w * .7, y + 8.6, w * .7) : ''), stroke: '#1d6c9c', 'stroke-opacity': .45, 'stroke-width': 2, fill: 'none', 'stroke-linecap': 'round' }, g);
-      el('path', { d: crest(x, y, w) + (i % 3 ? crest(x + w * .7, y + 7, w * .7) : ''), stroke: '#fff', 'stroke-width': 2, fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, g);
-    }
-  }
 
   // --- Koordinaten ------------------------------------------------------
   const coords = el('g', { class: 'coords', 'text-anchor': 'middle', 'dominant-baseline': 'central' });
@@ -1094,6 +1080,8 @@ const MAP = makeMap(boardFor(location.hash));
   const newConvoy = sz => sz === 'geleit' || sz === 'geleitrot';
   const hunts = owner => !!state.conv2 && !!convoy() && owner !== convoy();   // Angreifer nach den neuen Regeln
   const sure = sh => hunts(sh.owner);
+  const HUNT_SHOTS = 1;   // Salo 31.12.2026: Der Angreifer feuert nur einmal pro Zug, sonst gewinnt er fast immer
+  const spent = () => hunts(state.turn) && state.shots.length >= HUNT_SHOTS;
   const GOAL_CELLS = { blau: [[0, N - 2], [0, N - 1], [1, N - 2], [1, N - 1]], rot: [[N - 1, 1], [N - 1, 0], [N - 2, 1], [N - 2, 0]] };
   const FR_START = { blau: [[2, 0], [3, 0], [4, 0]], rot: [[N - 1, N - 4], [N - 2, N - 4], [N - 1, N - 5]] };
   const quest = () => land() || !!convoy();   // Szenarien, in denen die Siegpunkte nicht entscheiden
@@ -1445,7 +1433,7 @@ const MAP = makeMap(boardFor(location.hash));
     } else {
       const ts = shotTargets();
       const left = MOVES - movesUsed(), ships = `${left} ${left === 1 ? 'Schiff' : 'Schiffe'}`;
-      if (p30()) st.innerHTML = `<b>${side} ist am Zug:</b> ` + (left ? `${movesUsed() ? 'noch' : 'bis zu'} ${ships} ziehen` + (ts.length ? ', Ziel wählen' : '') : ts.length ? 'Ziel wählen oder „Runde fertig“' : '„Runde fertig“ drücken') + aims(ts);
+      if (p30()) st.innerHTML = `<b>${side} ist am Zug:</b> ` + (left ? `${movesUsed() ? 'noch' : 'bis zu'} ${ships} ziehen` + (ts.length ? ', Ziel wählen' : spent() ? ', Schuss ist verbraucht' : '') : ts.length ? 'Ziel wählen oder „Runde fertig“' : '„Runde fertig“ drücken') + aims(ts);
       else st.innerHTML = `<b>${side} ist am Zug:</b> ` + (ts.length ? 'Schiff ziehen oder Ziel wählen' + aims(ts) : 'Schiff ziehen');
       btn.hidden = true;
     }
@@ -1559,6 +1547,7 @@ const MAP = makeMap(boardFor(location.hash));
       if (!from || !from.pos) return [];
       return state.ships.filter(s => s.owner === state.turn && s.pos && near(from.pos, s.pos));
     }
+    if (spent()) return [];
     // Nach einem Zug darf nur das gezogene Schiff feuern, sonst jedes eigene Schiff in Position
     const mine = state.ships.filter(s => s.owner === state.turn && s.pos && !hasShot(s) && (!state.shooterId || s.id === state.shooterId));
     return state.ships.filter(s => s.owner !== state.turn && s.pos && seenBy(s, state.turn) && mine.some(m => inFireRange(m, s)));
@@ -2861,7 +2850,7 @@ const MAP = makeMap(boardFor(location.hash));
     if (convoy() !== aiSide()) return false;
     const guns = foes.filter(f => FIRE_RANGE[f.type] >= 0), danger = c => goalDist(c) === 0 ? 0 : guns.filter(f => cheb(f.pos, c) <= topSpeed(f) + Math.max(0, FIRE_RANGE[f.type])).length;
     for (const s of aiShips().filter(s => s.type === 'FR' && mayGo(s)).sort((a, b) => goalDist(a.pos) - goalDist(b.pos))) {
-      const slack = CONVOY.pace - roundNo() - goalDist(s.pos) / topSpeed(s), fear = CONVOY.fear * clamp01((slack - 1) / 8), v = c => -goalDist(c) - fear * danger(c);
+      const slack = CONVOY.pace - roundNo() - goalDist(s.pos) / topSpeed(s), fear = CONVOY.fear * clamp01((slack - 1) / 8) * (hunts(OTHER[convoy()]) ? 0 : 1), v = c => -goalDist(c) - fear * danger(c);
       const m = bestMove(s, v);
       if (m && m.score > v(s.pos) + .01) { aiMove(s, m.cell); return true; }
     }
@@ -2897,18 +2886,23 @@ const MAP = makeMap(boardFor(location.hash));
     const groupsOf = pos => { const m = new Map(); own.forEach((s, i) => { if (!gun[i] || shot[i]) return;
       const go = p => or[i].some((q, j) => q >= 0 && cheb(foes[j].pos, p) <= q), p = go(pos[i]) ? pos[i] : at[i] !== pos[i] && go(at[i]) ? at[i] : null; if (!p) return;
       const k = s.type === 'FT' || sure(s) ? 'F' + i : s.type + cellNo(p), g = m.get(k); if (g) { g.n = Math.min(4, g.n + 1); if (powerOf(s) > powerOf(own[g.i])) g.i = i; } else m.set(k, { i, n: 1, p }); }); return [...m.values()]; };
+    const single = hunts(me), foeSingle = hunts(OTHER[me]);   // Angreifer im Geleitzug: ein Schuss je Zug
     function score(pos) {
       let v = 0; const left = foes.map(f => 1 - (f.damage || 0) / 100), alive = foes.map(() => 1);
       // 1. eigene Salve, stärkste Gruppe zuerst, jede auf das Ziel mit dem größten Ertrag
-      for (const g of groupsOf(pos).sort((a, b) => powerOf(own[b.i]) * b.n - powerOf(own[a.i]) * a.n)) { let best = 0, bj = -1, bp;
+      let one = 0;   // bei nur einem Schuss zählt der beste
+      if (!single || !spent()) for (const g of groupsOf(pos).sort((a, b) => powerOf(own[b.i]) * b.n - powerOf(own[a.i]) * a.n)) { let best = 0, bj = -1, bp;
         foes.forEach((f, j) => { if (or[g.i][j] < 0 || cheb(f.pos, g.p) > or[g.i][j]) return; const p = punch(own[g.i], f, g.n, left[j]), e = p[0] * alive[j] * foePrice[j]; if (e > best) { best = e; bj = j; bp = p; } });
+        if (single) { one = Math.max(one, best); continue; }
         if (bj >= 0) { v += best; alive[bj] *= 1 - bp[1]; left[bj] = Math.max(.05, left[bj] - bp[2] * .8); } }
+      v += one;
       // 2. Antwort des Gegners: wer schon in Reichweite steht, feuert ohnehin, dazu die besten drei Fahrten
       const mine = own.map(s => 1 - (s.damage || 0) / 100), live = own.map(() => 1), nos = pos.map(cellNo); let loss = 0, moves = MOVES; const later = [];
       const hit = (g, gi, far) => { let best = 0, bj = -1, bp; own.forEach((s, j) => { const q = fr[j][gi]; if (q < 0 || (far ? reach[g.i][nos[j]] > q : cheb(g.s.pos, pos[j]) > q)) return;
         const p = punch(g.s, s, far ? Math.min(g.n, moves) : g.n, mine[j]), e = p[0] * live[j] * price[j]; if (e > best) { best = e; bj = j; bp = p; } }); return [best, bj, bp]; };
       const take = ([e, j, p], a) => { loss += e * a; live[j] *= 1 - p[1] * a; mine[j] = Math.max(.05, mine[j] - p[2] * .8 * a); };
-      foeGroups.forEach((g, gi) => { const h = hit(g, gi, false); if (h[1] >= 0) take(h, alive[g.i]); else later.push([g, gi]); });
+      if (foeSingle) loss = Math.max(0, ...foeGroups.map((g, gi) => hit(g, gi, true)[0] * alive[g.i]));
+      else foeGroups.forEach((g, gi) => { const h = hit(g, gi, false); if (h[1] >= 0) take(h, alive[g.i]); else later.push([g, gi]); });
       while (moves > 0 && later.length) { let b = null, bi = 0; later.forEach(([g, gi], k) => { const h = hit(g, gi, true), n = Math.min(g.n, moves); if (h[1] >= 0 && (!b || h[0] / n > b.per)) { b = { h, per: h[0] / n, n, a: alive[g.i] }; bi = k; } }); if (!b) break; take(b.h, b.a); moves -= b.n; later.splice(bi, 1); }
       v -= care * loss;
       // 3. Ordnung: vorrücken, aber beieinander bleiben und gleiche Schiffe zusammenlegen
@@ -2936,7 +2930,7 @@ const MAP = makeMap(boardFor(location.hash));
     const inReach = (s, p) => foes.some(f => { const q = fireReach(s, f); return q >= 0 && cheb(f.pos, p) <= q; });
     const value = (s, p) => { const n = s.type === 'FT' ? 1 : Math.min(4, 1 + aiShips().filter(o => o !== s && o.type === s.type && !hasShot(o) && cheb(o.pos, p) === 0).length); return Math.max(0, ...foes.filter(f => { const q = fireReach(s, f); return q >= 0 && cheb(f.pos, p) <= q; }).map(f => expect(s, f, n))); };
     const strike = plan.moves.filter(m => !hasShot(m.ship) && inReach(m.ship, m.cell) && value(m.ship, m.cell) > value(m.ship, m.ship.pos) * 1.05);   // fährt in Schussposition
-    if (strike.length) return aiMove(strike[0].ship, strike[0].cell);
+    if (strike.length && !spent()) return aiMove(strike[0].ship, strike[0].cell);
     if (ts.length) return aiFire(ts.map(t => { const g = pickShooter(t); return [t, expect(g, t, multOf(g))]; }).sort((a, b) => b[1] - a[1])[0][0]);
     if (land() && aiLanding(foes, aiShips().filter(mayGo))) return;
     if (plan.moves.length) return aiMove(plan.moves[0].ship, plan.moves[0].cell);
