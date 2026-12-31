@@ -318,15 +318,14 @@
           <ul class="cv2">
             <li>Er hat nur 6 U-Boote und 4 Kreuzer und kann auch nur diese beiden Schiffe bauen.</li>
             <li>Seine Schiffe liegen von Beginn an rund um die Mittelinsel. Er stellt nicht selbst auf.</li>
-            <li>Jeder Schuss eines seiner U-Boote oder Kreuzer versenkt das Ziel mit 90 % Wahrscheinlichkeit sofort, sonst geht er daneben.</li>
-            <li>Dafür darf er pro Zug nur einen einzigen Schuss abgeben, egal wie viele seiner Schiffe in Schussweite sind.</li>
+            <li>Jeder Schuss eines seiner U-Boote oder Kreuzer versenkt das Ziel mit 90 % Wahrscheinlichkeit sofort, sonst geht er daneben. Jedes Schiff feuert dabei einzeln.</li>
             <li>Der Geleitzug hat die volle normale Flotte und schießt nach den üblichen Regeln. Nur seine Zerstörer finden getauchte U-Boote.</li>
           </ul>
           <p class="cv1"><b>Geleitzug: Eine Seite bringt 8 Frachter durch, die andere jagt sie.</b> Die Seite mit den Frachtern gewinnt, sobald 3 Frachter im Zielhafen sind. Die andere gewinnt, sobald sie 6 der 8 Frachter (75 %) versenkt hat, oder wenn nach 25 Runden noch keine 3 am Ziel sind. Wer keine Schiffe mehr hat und keines bauen kann, verliert ebenfalls. Die 35 Punkte zählen in diesem Szenario nicht.</p>
           <h3>Frachter</h3>
           <ul>
             <li>In der Auswahl legst du fest, ob Blau oder Rot den Geleitzug führt. Blau fährt von oben links nach oben rechts, Rot von unten rechts nach unten links. Das Ziel ist mit Bojen und einer Zielflagge markiert.</li>
-            <li>Frachter fahren <span id="frSpeed"></span> pro Zug. </li>
+            <li>Frachter fahren <span class="cv2">bis zu 3 Felder</span><span class="cv1">1 Feld</span> pro Zug. </li>
             <li>Frachter im selben Feld fahren gemeinsam und zählen dabei als 1 der 3 Schiffe in deinem Zug. Es reicht, einen zu ziehen. Halte sie also beisammen.</li>
             <li>Erreicht ein Frachter den Zielhafen, ist er in Sicherheit.</li>
             <li>Ein Frachter hat keine Geschütze und hält 12 Treffer aus. Wer ihn versenkt, bekommt 1 Punkt zum Bauen. Neue Frachter kann man nicht bauen.</li>
@@ -1080,10 +1079,8 @@ const MAP = makeMap(boardFor(location.hash));
   const newConvoy = sz => sz === 'geleit' || sz === 'geleitrot';
   const hunts = owner => !!state.conv2 && !!convoy() && owner !== convoy();   // Angreifer nach den neuen Regeln
   const sure = sh => hunts(sh.owner);
-  const HUNT_SHOTS = 1;   // Salo 31.12.2026: Der Angreifer feuert nur einmal pro Zug, sonst gewinnt er fast immer
-  const spent = () => hunts(state.turn) && state.shots.length >= HUNT_SHOTS;
   const GOAL_CELLS = { blau: [[0, N - 2], [0, N - 1], [1, N - 2], [1, N - 1]], rot: [[N - 1, 1], [N - 1, 0], [N - 2, 1], [N - 2, 0]] };
-  const FR_START = { blau: [[2, 0], [3, 0], [4, 0]], rot: [[N - 1, N - 4], [N - 2, N - 4], [N - 1, N - 5]] };
+  const FR_START = { blau: [[2, 0], [3, 0], [4, 0]], rot: [[N - 3, N - 1], [N - 4, N - 1], [N - 5, N - 1]] };
   const quest = () => land() || !!convoy();   // Szenarien, in denen die Siegpunkte nicht entscheiden
   const eco = () => net ? net.eco : !!state.eco;
   // Punkteregeln (Salo 26.12.2026): bis zu 3 Schiffe je Zug, Sieg bei 35 Punkten (Salo 28.12.2026, vorher 40), kein Treibstoff. Ältere Partien laufen nach ihren alten Regeln weiter
@@ -1201,7 +1198,7 @@ const MAP = makeMap(boardFor(location.hash));
     delete s.lost; state.log.push(`✈️ Hafen: ${s.type}${s.n} hat wieder alle Flugzeuge`);
   }
   const airDamage = sum => sum >= 10 ? 100 : sum >= 8 ? 50 : 0;
-  const RANGE = { FT: 3, SS: 2, KR: 3, ZR: 3, UB: 1, LS: 1, TR: 0, FR: 1 };   // Felder pro Zug je Schiffstyp
+  const RANGE = { FT: 3, SS: 2, KR: 3, ZR: 3, UB: 1, LS: 1, TR: 0, get FR() { return state.conv2 ? 3 : 1; } };   // Felder pro Zug je Schiffstyp
   const surfacedRange = () => p30() ? 3 : 2;   // aufgetauchtes U-Boot: schneller, aber sichtbar (Salo 28.12.2026: 3 Felder)
   const isUp = s => s.type === 'UB' && !!s.pos && (!!s.surfaced || s.damage > 0);   // beschädigte U-Boote müssen oben bleiben
   const SLOW_AT = 51;   // Salo 28.12.2026: erst ab 51 % Schaden fährt ein Schiff nur noch 1 Feld (gerundet, wie angezeigt)
@@ -1433,7 +1430,7 @@ const MAP = makeMap(boardFor(location.hash));
     } else {
       const ts = shotTargets();
       const left = MOVES - movesUsed(), ships = `${left} ${left === 1 ? 'Schiff' : 'Schiffe'}`;
-      if (p30()) st.innerHTML = `<b>${side} ist am Zug:</b> ` + (left ? `${movesUsed() ? 'noch' : 'bis zu'} ${ships} ziehen` + (ts.length ? ', Ziel wählen' : spent() ? ', Schuss ist verbraucht' : '') : ts.length ? 'Ziel wählen oder „Runde fertig“' : '„Runde fertig“ drücken') + aims(ts);
+      if (p30()) st.innerHTML = `<b>${side} ist am Zug:</b> ` + (left ? `${movesUsed() ? 'noch' : 'bis zu'} ${ships} ziehen` + (ts.length ? ', Ziel wählen' : '') : ts.length ? 'Ziel wählen oder „Runde fertig“' : '„Runde fertig“ drücken') + aims(ts);
       else st.innerHTML = `<b>${side} ist am Zug:</b> ` + (ts.length ? 'Schiff ziehen oder Ziel wählen' + aims(ts) : 'Schiff ziehen');
       btn.hidden = true;
     }
@@ -1547,7 +1544,6 @@ const MAP = makeMap(boardFor(location.hash));
       if (!from || !from.pos) return [];
       return state.ships.filter(s => s.owner === state.turn && s.pos && near(from.pos, s.pos));
     }
-    if (spent()) return [];
     // Nach einem Zug darf nur das gezogene Schiff feuern, sonst jedes eigene Schiff in Position
     const mine = state.ships.filter(s => s.owner === state.turn && s.pos && !hasShot(s) && (!state.shooterId || s.id === state.shooterId));
     return state.ships.filter(s => s.owner !== state.turn && s.pos && seenBy(s, state.turn) && mine.some(m => inFireRange(m, s)));
@@ -2850,7 +2846,7 @@ const MAP = makeMap(boardFor(location.hash));
     if (convoy() !== aiSide()) return false;
     const guns = foes.filter(f => FIRE_RANGE[f.type] >= 0), danger = c => goalDist(c) === 0 ? 0 : guns.filter(f => cheb(f.pos, c) <= topSpeed(f) + Math.max(0, FIRE_RANGE[f.type])).length;
     for (const s of aiShips().filter(s => s.type === 'FR' && mayGo(s)).sort((a, b) => goalDist(a.pos) - goalDist(b.pos))) {
-      const slack = CONVOY.pace - roundNo() - goalDist(s.pos) / topSpeed(s), fear = CONVOY.fear * clamp01((slack - 1) / 8) * (hunts(OTHER[convoy()]) ? 0 : 1), v = c => -goalDist(c) - fear * danger(c);
+      const slack = CONVOY.pace - roundNo() - goalDist(s.pos) / topSpeed(s), fear = CONVOY.fear * clamp01((slack - 1) / 8), v = c => -goalDist(c) - fear * danger(c);
       const m = bestMove(s, v);
       if (m && m.score > v(s.pos) + .01) { aiMove(s, m.cell); return true; }
     }
@@ -2886,23 +2882,18 @@ const MAP = makeMap(boardFor(location.hash));
     const groupsOf = pos => { const m = new Map(); own.forEach((s, i) => { if (!gun[i] || shot[i]) return;
       const go = p => or[i].some((q, j) => q >= 0 && cheb(foes[j].pos, p) <= q), p = go(pos[i]) ? pos[i] : at[i] !== pos[i] && go(at[i]) ? at[i] : null; if (!p) return;
       const k = s.type === 'FT' || sure(s) ? 'F' + i : s.type + cellNo(p), g = m.get(k); if (g) { g.n = Math.min(4, g.n + 1); if (powerOf(s) > powerOf(own[g.i])) g.i = i; } else m.set(k, { i, n: 1, p }); }); return [...m.values()]; };
-    const single = hunts(me), foeSingle = hunts(OTHER[me]);   // Angreifer im Geleitzug: ein Schuss je Zug
     function score(pos) {
       let v = 0; const left = foes.map(f => 1 - (f.damage || 0) / 100), alive = foes.map(() => 1);
       // 1. eigene Salve, stärkste Gruppe zuerst, jede auf das Ziel mit dem größten Ertrag
-      let one = 0;   // bei nur einem Schuss zählt der beste
-      if (!single || !spent()) for (const g of groupsOf(pos).sort((a, b) => powerOf(own[b.i]) * b.n - powerOf(own[a.i]) * a.n)) { let best = 0, bj = -1, bp;
+      for (const g of groupsOf(pos).sort((a, b) => powerOf(own[b.i]) * b.n - powerOf(own[a.i]) * a.n)) { let best = 0, bj = -1, bp;
         foes.forEach((f, j) => { if (or[g.i][j] < 0 || cheb(f.pos, g.p) > or[g.i][j]) return; const p = punch(own[g.i], f, g.n, left[j]), e = p[0] * alive[j] * foePrice[j]; if (e > best) { best = e; bj = j; bp = p; } });
-        if (single) { one = Math.max(one, best); continue; }
         if (bj >= 0) { v += best; alive[bj] *= 1 - bp[1]; left[bj] = Math.max(.05, left[bj] - bp[2] * .8); } }
-      v += one;
       // 2. Antwort des Gegners: wer schon in Reichweite steht, feuert ohnehin, dazu die besten drei Fahrten
       const mine = own.map(s => 1 - (s.damage || 0) / 100), live = own.map(() => 1), nos = pos.map(cellNo); let loss = 0, moves = MOVES; const later = [];
       const hit = (g, gi, far) => { let best = 0, bj = -1, bp; own.forEach((s, j) => { const q = fr[j][gi]; if (q < 0 || (far ? reach[g.i][nos[j]] > q : cheb(g.s.pos, pos[j]) > q)) return;
         const p = punch(g.s, s, far ? Math.min(g.n, moves) : g.n, mine[j]), e = p[0] * live[j] * price[j]; if (e > best) { best = e; bj = j; bp = p; } }); return [best, bj, bp]; };
       const take = ([e, j, p], a) => { loss += e * a; live[j] *= 1 - p[1] * a; mine[j] = Math.max(.05, mine[j] - p[2] * .8 * a); };
-      if (foeSingle) loss = Math.max(0, ...foeGroups.map((g, gi) => hit(g, gi, true)[0] * alive[g.i]));
-      else foeGroups.forEach((g, gi) => { const h = hit(g, gi, false); if (h[1] >= 0) take(h, alive[g.i]); else later.push([g, gi]); });
+      foeGroups.forEach((g, gi) => { const h = hit(g, gi, false); if (h[1] >= 0) take(h, alive[g.i]); else later.push([g, gi]); });
       while (moves > 0 && later.length) { let b = null, bi = 0; later.forEach(([g, gi], k) => { const h = hit(g, gi, true), n = Math.min(g.n, moves); if (h[1] >= 0 && (!b || h[0] / n > b.per)) { b = { h, per: h[0] / n, n, a: alive[g.i] }; bi = k; } }); if (!b) break; take(b.h, b.a); moves -= b.n; later.splice(bi, 1); }
       v -= care * loss;
       // 3. Ordnung: vorrücken, aber beieinander bleiben und gleiche Schiffe zusammenlegen
@@ -2930,7 +2921,7 @@ const MAP = makeMap(boardFor(location.hash));
     const inReach = (s, p) => foes.some(f => { const q = fireReach(s, f); return q >= 0 && cheb(f.pos, p) <= q; });
     const value = (s, p) => { const n = s.type === 'FT' ? 1 : Math.min(4, 1 + aiShips().filter(o => o !== s && o.type === s.type && !hasShot(o) && cheb(o.pos, p) === 0).length); return Math.max(0, ...foes.filter(f => { const q = fireReach(s, f); return q >= 0 && cheb(f.pos, p) <= q; }).map(f => expect(s, f, n))); };
     const strike = plan.moves.filter(m => !hasShot(m.ship) && inReach(m.ship, m.cell) && value(m.ship, m.cell) > value(m.ship, m.ship.pos) * 1.05);   // fährt in Schussposition
-    if (strike.length && !spent()) return aiMove(strike[0].ship, strike[0].cell);
+    if (strike.length) return aiMove(strike[0].ship, strike[0].cell);
     if (ts.length) return aiFire(ts.map(t => { const g = pickShooter(t); return [t, expect(g, t, multOf(g))]; }).sort((a, b) => b[1] - a[1])[0][0]);
     if (land() && aiLanding(foes, aiShips().filter(mayGo))) return;
     if (plan.moves.length) return aiMove(plan.moves[0].ship, plan.moves[0].cell);
@@ -2983,11 +2974,10 @@ const MAP = makeMap(boardFor(location.hash));
   }
   aiBtn.addEventListener('click', () => { state.ai = !state.ai; render(); });
 
-  document.getElementById('frSpeed').textContent = `${RANGE.FR} ${RANGE.FR === 1 ? 'Feld' : 'Felder'}`;
   document.getElementById('gateRot').textContent = cellName(MAP.gates.rot);
   // Schiffstabelle in den Regeln
   document.getElementById('weightsBody').innerHTML = TYPES.map(t => `<tr${t.id === 'FT' ? ' class="airnew"' : t.id === 'LS' ? ' class="landnew"' : t.id === 'FR' ? ' class="convnew"' : ''}><td>${t.name}</td><td>${t.id === 'FT' ? 'Flugzeuge' : POWER[t.id] === 0 ? 'keine' : fmt(POWER[t.id] * 100) + ' %'}</td>
-    <td>${HP[t.id]}</td><td>${FIRE_RANGE[t.id] < 0 ? '–' : `${FIRE_RANGE[t.id]} ${FIRE_RANGE[t.id] === 1 ? 'Feld' : 'Felder'}`}</td><td>${RANGE[t.id]} ${RANGE[t.id] === 1 ? 'Feld' : 'Felder'}${t.id === 'UB' ? `, aufgetaucht ${surfacedRange()}` : ''}</td></tr>`).join('');
+    <td>${HP[t.id]}</td><td>${FIRE_RANGE[t.id] < 0 ? '–' : `${FIRE_RANGE[t.id]} ${FIRE_RANGE[t.id] === 1 ? 'Feld' : 'Felder'}`}</td><td>${t.id === 'FR' ? '<span class="cv2">3 Felder</span><span class="cv1">1 Feld</span>' : `${RANGE[t.id]} ${RANGE[t.id] === 1 ? 'Feld' : 'Felder'}`}${t.id === 'UB' ? `, aufgetaucht ${surfacedRange()}` : ''}</td></tr>`).join('');
   // --- Online zu zweit ----------------------------------------------------------
   // Der Link enthält hinter dem # einen Zufallsschlüssel. Daraus entstehen das "Postfach" und die
   // Verschlüsselung (AES-GCM); der Teil hinter # wird nie an einen Server gesendet.
